@@ -12,7 +12,16 @@
   const GCOL = { 1: '#e9e5dd', 2: '#4fb0ff', 3: '#b86cff', 4: '#ffc22a', 5: '#ff5a3c' }, GDK = { 1: '#8d8a84', 2: '#1f6fc0', 3: '#6a2fb8', 4: '#c07a00', 5: '#b8261a' };
   const ROM = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
   const stars = g => `<span class="pc-stars g${g}">${'★'.repeat(g)}<i>${'★'.repeat(5 - g)}</i></span>`;
-  const trIco = k => `<i class="tri t-${k}" style="--c:${TRC[k]}"></i>`;
+  const TRSVG = {
+    fire: '<path d="M0-7Q6-1 4 4Q2 7 0 7Q-5 6-4.5 2Q-4-2 0-7Z" fill="#181b3a"/>',
+    ice: '<g stroke="#181b3a" stroke-width="2.2" stroke-linecap="round"><path d="M7 0H-7"/><path d="M3.5 6.06L-3.5-6.06"/><path d="M-3.5 6.06L3.5-6.06"/></g>',
+    corrode: '<path d="M0-7Q6 1 0 6Q-6 1 0-7Z" fill="#181b3a"/>',
+    gatling: '<g stroke="#181b3a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M-6-5L-1 0L-6 5"/><path d="M0-5L5 0L0 5"/></g>',
+    bolt: '<path d="M2-7L-4 1H0L-2 7L4-1H0Z" fill="#181b3a"/>',
+    combo: '<text x="0" y="5" text-anchor="middle" font-size="14" font-family="Jua, sans-serif" fill="#181b3a">×2</text>',
+    light: '<g stroke="#181b3a" stroke-width="2.2" stroke-linecap="round"><path d="M-5 5L5-5"/><path d="M-5 1L-1 5"/></g>',
+  };
+  const trIco = k => `<i class="tri svg" style="--c:${TRC[k]}"><svg viewBox="-13.5 -13.5 27 27" width="100%" height="100%"><circle r="13" fill="#181b3a"/><circle r="11" fill="${TRC[k]}"/>${TRSVG[k] || ''}</svg></i>`;
   const face = (type, g) => `<img src="v3/img/px/ally2/${FAM2[type]}_${g}.png" alt="">`;
   const gOf = tw => GRADE[tw.tier] || 1;
   const nameOf = tw => (D.CHAR && D.CHAR[tw.type] ? D.CHAR[tw.type].tiers[tw.tier] : FAMN[tw.type]);
@@ -194,7 +203,7 @@
       <div class="pc-role"><b>${F.role || ''}</b><span class="gd">강: ${F.good || '-'}</span><span class="bd">약: ${F.bad || '-'}</span></div>
       <div class="pc-sec">흔적 <b>${tw.tr.length} / ${S}</b>${tw.lunch ? `<span class="pc-lunch">도시락 +${tw.lunch} · 먹이면 흔적 +${tw.lunch}</span>` : ''}</div><div class="pc-slots">${slots.join('')}</div>
       ${nxt}
-      <div class="pc-foot"><span>강화 <b>Lv ${upg}</b> <small>(${FAMN[tw.type]} 계열 전체 · 아래 [강화] 버튼)</small></span><span>초당 총피해 <b>${num(st.dps)}</b></span></div>`;
+      <div class="pc-foot"><span>계열 강화 <b>Lv ${upg}</b> <small>(${FAMN[tw.type]} 전체)</small></span><span>초당 <b>${num(st.dps)}</b></span></div>`;
   };
 
   // ---------------------------------------------------------------- [v4] 웨이브 피해 순위(슬롯바운드 '최고 유닛' · 랜다2 기여도처럼 — 누가 좋은지 한눈에) · 준비 시간 동안 판 오른쪽 위
@@ -242,6 +251,7 @@
     const m = this.open(`<div class="mbox prepg synsheet"><div class="lr-tag">계열 시너지</div><h2>서로 다른 계열 ${I.n} / ${I.max}</h2>
       <p class="sub">판 위에 서로 다른 계열이 많을수록 <b>모든 아군</b>이 세져요. 단계 효과는 더해져요.</p><div class="ss-fam">${ic}</div>${rows}
       <div class="ss-hab"><b>${g.chapter}장 습성</b> ${this.habText().hab}<br><small>추천: ${this.habText().good}</small></div>
+      <div class="lr-tag" style="margin-top:12px">흔적 보석 뜻(다른 계열을 먹이면 생겨요 · 점 = 단계 Ⅰ~Ⅲ)</div><div class="ss-trs">${Object.keys(PR.TR).filter(k => g.deck.includes(k)).map(k => `<span>${trIco(k)}<b>${PR.TR[k].n}</b><small>${FAMN[k]} 계열 · ${PR.TR[k].d(1)}</small></span>`).join('')}</div>
       <div class="ss-cap">판 위 아군 <b>${g.towersList().length} / ${g.capOf()}</b> — 한도가 차면 소환이 막혀요. 먹여서 자리를 만드세요.</div>
       <div class="lr-tag" style="margin-top:14px">이번 판 규칙 카드</div>${rc}
       <div class="btns"><button class="btn green" data-act="ok">닫기</button></div></div>`, 'prepm');

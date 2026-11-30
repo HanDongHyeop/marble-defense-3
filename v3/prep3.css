@@ -232,3 +232,8 @@ body.prepmode.stonewave #gauge { box-shadow: 0 0 0 3px #d86cff, 0 0 14px #d86cff
 #dmgRank .dr-row em { font-style: normal; font-size: 18px; color: #c9cdf5; } #dmgRank .dr-row b { font-size: 17px; text-align: right; font-weight: normal; }
 #dmgRank .pf-face.s img { width: 40px; height: 40px; object-fit: contain; display: block; }
 #dmgRank .dr-bar { height: 12px; border-radius: 6px; background: #2e3366; overflow: hidden; } #dmgRank .dr-bar i { display: block; height: 100%; border-radius: 6px; }
+/* [v4] 흔적 아이콘 = 판 위 보석과 같은 그림(SVG) · 시너지 창 흔적 뜻 */
+.tri.svg { background: none !important; border: none !important; } .tri.svg::after { content: none !important; } .tri.svg svg { display: block; }
+#infoBox.pinfo .pc-slot i.tri.svg { background: none; border: none; }
+.ss-trs { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; text-align: left; } .ss-trs span { display: grid; grid-template-columns: 30px auto 1fr; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 10px; background: #181b3a; }
+.ss-trs b { font-size: 18px; color: #fff; font-weight: normal; } .ss-trs small { font-size: 14px; color: #c9cdf5; }
