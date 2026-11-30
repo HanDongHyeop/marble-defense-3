@@ -33,7 +33,9 @@
     cap: 8,                           // 판 위 아군 최대 수(넘으면 소환 · 미니릴 · 행운 뽑기가 막힘 → 먹여서 자리 만들기)
     syn: [3, 4, 5],                   // 서로 다른 계열 수 → 시너지 1 · 2 · 3단계(덱은 5계열)
     synFx: [{ aps: 0.2 }, { dmg: 0.35 }, { dmg: 0.4, proc: 0.15 }],   // 단계마다 더해짐(3단계 = 공속 +20% · 피해 +75% · 흔적 확률 +15%p) — 봇: 같은 체력에서 고르게 키우기 100% vs 몰아주기 81%
-    short: { fire: 1.2, light: 1.2 }, shortPow: 1.5,   // 단거리(용 · 기사): 반경 120px(길에 붙은 칸에서만 닿음) · 피해 ×1.5
+    short: { fire: 1.2, light: 1.2 }, shortPow: 1.5,
+    // [2026-11-30 사용자: 반경이 너무 넓어 위쪽에만 둬도 아래로 내려오지 않음] 반경(100px = 1) — 가장자리 칸에서 길까지 74~92px · 안쪽 칸 150px+. 위쪽 줄에서 아래 길까지는 안 닿게
+    rng: { corrode: [1.6, 1.6, 1.8, 1.9, 2.0], bolt: [1.7, 1.8, 1.9, 2.0, 2.2], gatling: [1.8, 1.9, 2.0, 2.2, 2.4], ice: [1.7, 1.7, 1.9, 2.0, 2.2], combo: [2.0, 2.1, 2.3, 2.5, 2.7] },   // 단거리(용 · 기사): 반경 120px(길에 붙은 칸에서만 닿음) · 피해 ×1.5
     rcAt: [2, 5, 8, 11, 14, 17],
     // [2026-11-30 사용자] 전설 · 신화 문턱: 레벨 + 조건. 피해 게이지 = 그 등급 상태로 '직접 넣은 피해'(막타 아님 · 한 피해는 한 캐릭터에게만 기록 → 겹쳐 세지 않음)
     //   전설: Lv30 + 신화석 1 + 영웅으로 넣은 피해 legDmg(일반 몬스터 legDmg마리 몫 — 웨이브 체력 기준이라 웨이브가 지나도 같은 느낌)
@@ -48,8 +50,8 @@
   if (isNode) { on = !!process.env.PREP; if (process.env.PREPX) Object.assign(P, JSON.parse(process.env.PREPX)); }
   else try {
     const q = new URLSearchParams(location.search);
-    const md = q.get('mode'); if (md) { if (md === 'prep') localStorage.setItem('mdv3_mode', 'prep'); else localStorage.removeItem('mdv3_mode'); }
-    on = localStorage.getItem('mdv3_mode') === 'prep';
+    const md = q.get('mode'); if (md) { if (md === 'prep') localStorage.removeItem('mdv3_mode'); else localStorage.setItem('mdv3_mode', 'rt'); }
+    on = localStorage.getItem('mdv3_mode') !== 'rt';   // [2026-11-30] 기본 = 준비 · 전투 모드
   } catch (e) { /* 저장 막힘 */ }
 
   // 흔적(05 확정안) — 확률형(화상 · 얼음 · 저주 · 튐 · 한 번 더)과 공속형(기계 · 기사)
@@ -279,7 +281,7 @@
         const c0 = this.rollCost; this._summoning = true; let ok;
         try { ok = super.summon(); } finally { this._summoning = false; }
         if (!ok) return ok;
-        if (this._luck) { const t = this.towersList().find(q => q.tower.born === this.t && q.tower.tier === this._luck); this.emit('luckSummon', { i: t ? t.i : -1, tier: this._luck }); this._luck = 0; }
+        if (this._luck) { const t = this.towersList().find(q => q.tower.born === this.t && q.tower.tier === this._luck); if (t) t.tower.newT = this.t; this.emit('luckSummon', { i: t ? t.i : -1, tier: this._luck }); this._luck = 0; }
         this.costAcc += ECON.rollStep * this.stepMul; const add = Math.floor(this.costAcc); this.costAcc -= add; this.rollCost = c0 + add;
         if (this.twinP && this.r() < this.twinP && !this.capFull()) { const e = this.tiles.filter(t => !t.tower && !t.blocked); if (e.length) { const t = this.pickOne(e); this.build(t.i, this.buildPick(), 1); this.emit('summon', { i: t.i, twin: 1 }); } }
         this._synT = null; this.synMods();
@@ -311,7 +313,7 @@
       dmgMul(i) { const m = super.dmgMul(i); if (!this.prepOn) return m; const tw = this.tiles[i].tower, o = this.mods(tw); const S = this.synMods(); return m * this.lvMul(tw) * (1 + this.mainV * (tw.mainUp || 0)) * (1 + o.dmg) * (1 + S.dmg) * (P.short[tw.type] ? P.shortPow : 1) * (this.lone && this.towersList().length <= 5 ? 1.4 : 1); }
       lvMul(tw) { const g = gOf(tw); return P.gx[g] * (1 + P.slope[g] * Math.max(0, (tw.lv || 1) - P.lvStart[g])); }
       apsOf(i) { const a = super.apsOf(i); if (!this.prepOn) return a; return Math.min(10, a * (1 + this.mods(this.tiles[i].tower).aps + this.synMods().aps)); }
-      rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const base = P.short[tw.type] && !this.allRange ? P.short[tw.type] * 100 / UPX - 1 : r; return base + this.mods(tw).rng * 100 / UPX; }
+      rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const RG = P.rng[tw.type], base = this.allRange ? r : P.short[tw.type] ? P.short[tw.type] * 100 / UPX - 1 : RG ? RG[gOf(tw) - 1] * 100 / UPX - 1 : r; return base + this.mods(tw).rng * 100 / UPX; }
       srcOf(i) { const s = super.srcOf(i); if (this.prepOn) s.critChance += this.mods(this.tiles[i].tower).crit; return s; }
       credit(tw, m, dealt) {   // 등급업 조건 게이지(영웅: 일반 몬스터 몇 마리 몫 · 전설: 보스 체력의 몇 배)
         if (!tw || !(dealt > 0)) return; const g = gOf(tw);
@@ -333,6 +335,7 @@
       procs(tw, m, amt, dtype, src, add) {
         for (const t of tw.tr) {
           const T = TR[t.k]; if (!T || T.aps || this.r() >= P.trP * t.lv + (add || 0)) continue;
+          if (!m._tp || this.t - (m._tp[t.k] || -9) > 0.3) { (m._tp = m._tp || {})[t.k] = this.t; this.emit('tproc', { k: t.k, x: m.x, y: m.y - 30 * (m.g || 1) }); }
           if (t.k === 'fire') { if (m.alive) this.burn(m, amt * 0.12); }
           else if (t.k === 'ice') { if (m.alive) this.addFreeze(m, 1); }
           else if (t.k === 'corrode') { if (m.alive) this.addCorrode(m, 1, 3); }

@@ -15,6 +15,11 @@
   if (!R || !A3) return;
   try { if (new URLSearchParams(location.search).get('anim3') === '0') return; } catch (e) { }   // 끄기(비교 · 문제 생길 때): ?anim3=0
   const TAU = Math.PI * 2, SPR = 0.52, OUT = '#1d1b3a';
+  // [크기 키우기 2026-11-30 오너 "타일 대비 캐릭터가 좀 작다"] 모든 등급 같은 배율(머리 위 표시 · 등급 테두리 · 이펙트 · 발사 자리는 charScale을 따라 같이 커짐)
+  //   비교용 주소 ?csz=1.2 · 1.3 / 발 위치 = geom3.js MAPS.foot(판석 윗면 안) · 검사 tools/qa_feet3.py
+  let CHAR_K = 1.25;
+  try { const q = parseFloat(new URLSearchParams(location.search).get('csz')); if (q > 0.5 && q < 2) CHAR_K = q; } catch (e) { }
+  root.CHAR_K = CHAR_K;
   let CALM = root.ANIM3_CALM || null;
   try { if (new URLSearchParams(location.search).get('calm') === '0') CALM = null; } catch (e) { }
   const MON_KEEP = CALM ? CALM.keep : 1;   // 코드로 더하는 몬스터 흔들림(밀림 · 숨쉬기)도 같은 몫만 남김
@@ -40,6 +45,10 @@
     c.drawImage(im, (cell % A.cols) * cw, Math.floor(cell / A.cols) * ch, cw, ch, -A.ax * sc, -A.ay * sc, A.w * sc, A.h * sc);
     return true;
   };
+  const baseAllySize = R.allySize;
+  R.allySize = function (tier) { return baseAllySize.call(this, tier) * CHAR_K; };
+  // 발밑 빛 · 고리 크기(칸 크기를 따라감 — 판석 윗면 밖으로 안 나가게). cy = 발 기준점에서 위로
+  R.groundGeo = function () { const s = G.CFG.cell || 100; return { rx: s * 0.4, ry: s * 0.11, cy: 6, glowRx: s * 0.44, glowRy: s * 0.12 }; };
   R.charScale = function (tw) { const ch = A3.chars[keyOf(tw)]; return this.allySize(tw.tier) * SPR / ((ch && ch.canvas) || 208); };
   // 판이 뜨면 그 판의 컨셉 몬스터 · 덱 캐릭터 시트를 미리 받음(아직 못 받은 동안은 정지 그림)
   R.preload3 = function (game) {
@@ -148,18 +157,19 @@
     if (pop >= 0 && pop < 0.35) { const k = pop / 0.35, b = Math.sin(k * Math.PI); sx = 1 + b * 0.22; sy = 1 - b * 0.14; if (k < 0.25) { sx *= 0.6 + k * 1.6; sy *= 0.6 + k * 1.6; } }
     const dis = game.disabled ? game.disabled(t.i) : false, stop = game.t < (t.stopUntil || 0);
     const col = GC[g][1];
+    const GG = this.groundGeo();
     if (drg) { oy -= 14; sx *= 1.1; sy *= 1.1;
-      if (this.drag.moveTo != null) { const h = G.tiles[this.drag.moveTo].tower, hy = h[1] + G.CFG.cell * 0.3 - 4, b = 0.5 + 0.5 * Math.sin(T * 9); c.save(); c.strokeStyle = 'rgba(255,255,255,' + (0.6 + 0.4 * b) + ')'; c.lineWidth = 4; c.setLineDash([10, 7]); c.lineDashOffset = -T * 30; c.beginPath(); c.ellipse(h[0], hy, 34, 12, 0, 0, TAU); c.stroke(); c.restore(); } }
+      if (this.drag.moveTo != null) { const h = G.tiles[this.drag.moveTo].tower, hy = h[1] + G.CFG.FOOT - GG.cy, b = 0.5 + 0.5 * Math.sin(T * 9); c.save(); c.strokeStyle = 'rgba(255,255,255,' + (0.6 + 0.4 * b) + ')'; c.lineWidth = 4; c.setLineDash([10, 7]); c.lineDashOffset = -T * 30; c.beginPath(); c.ellipse(h[0], hy, GG.rx, GG.ry, 0, 0, TAU); c.stroke(); c.restore(); } }
     // 합칠 짝 표시(fx3와 같음)
     const src = this.drag ? this.drag.from : this.sel, mate = game.dragMode && src != null && src !== t.i && game.canMerge(src, t.i), tgt = this.drag && this.drag.target === t.i;
-    if (mate) { const b = 0.5 + 0.5 * Math.sin(T * 9); oy -= 3 * b; c.save(); c.strokeStyle = rgba(tgt ? '#ffffff' : GC[g][0], tgt ? 1 : 0.55 + 0.4 * b); c.lineWidth = tgt ? 6 : 4; c.beginPath(); c.ellipse(x, y - 4, 36 + 4 * b + (tgt ? 6 : 0), 13 + 1.5 * b + (tgt ? 2 : 0), 0, 0, TAU); c.stroke(); c.restore(); }
+    if (mate) { const b = 0.5 + 0.5 * Math.sin(T * 9); oy -= 3 * b; c.save(); c.strokeStyle = rgba(tgt ? '#ffffff' : GC[g][0], tgt ? 1 : 0.55 + 0.4 * b); c.lineWidth = tgt ? 6 : 4; c.beginPath(); c.ellipse(x, y - GG.cy, GG.rx - 3 + 3 * b + (tgt ? 3 : 0), GG.ry - 1 + b + (tgt ? 1 : 0), 0, 0, TAU); c.stroke(); c.restore(); }
     // 발밑 등급 빛(그림자는 그림 안에 있음 — 들었을 때만 옅은 그림자)
     c.save();
-    if (drg || !ch) { c.fillStyle = 'rgba(20,10,30,' + (drg ? 0.16 : 0.26) + ')'; c.beginPath(); c.ellipse(x, y - 2, drg ? 24 : 30, drg ? 7 : 9, 0, 0, TAU); c.fill(); }
-    if (g >= 2) { const gl = c.createRadialGradient(x, y - 4, 2, x, y - 4, 46); gl.addColorStop(0, rgba(col, g >= 4 ? 0.6 : 0.4)); gl.addColorStop(1, rgba(col, 0)); c.fillStyle = gl; c.beginPath(); c.ellipse(x, y - 4, 46, 16, 0, 0, TAU); c.fill(); }
+    if (drg || !ch) { c.fillStyle = 'rgba(20,10,30,' + (drg ? 0.16 : 0.26) + ')'; c.beginPath(); c.ellipse(x, y - 4, GG.rx * (drg ? 0.6 : 0.75), GG.ry * 0.7, 0, 0, TAU); c.fill(); }
+    if (g >= 2) { const gl = c.createRadialGradient(x, y - GG.cy, 2, x, y - GG.cy, GG.glowRx); gl.addColorStop(0, rgba(col, g >= 4 ? 0.6 : 0.4)); gl.addColorStop(1, rgba(col, 0)); c.fillStyle = gl; c.beginPath(); c.ellipse(x, y - GG.cy, GG.glowRx, GG.glowRy, 0, 0, TAU); c.fill(); }
     if (g >= 4) {
-      c.strokeStyle = rgba(GC[g][0], 0.9); c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -T * 34; c.beginPath(); c.ellipse(x, y - 4, 38, 13, 0, 0, TAU); c.stroke(); c.setLineDash([]);
-      if (g >= 5) for (let k = 0; k < 3; k++) { const a = T * 1.6 + k * TAU / 3, px = x + Math.cos(a) * 40, py = y - 6 + Math.sin(a) * 13 - 10 * Math.abs(Math.sin(T * 2 + k)); this.star(c, px, py, 4, '#fff2b0'); }
+      c.strokeStyle = rgba(GC[g][0], 0.9); c.lineWidth = 3; c.setLineDash([9, 7]); c.lineDashOffset = -T * 34; c.beginPath(); c.ellipse(x, y - GG.cy, GG.rx, GG.ry, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+      if (g >= 5) for (let k = 0; k < 3; k++) { const a = T * 1.6 + k * TAU / 3, px = x + Math.cos(a) * GG.rx, py = y - GG.cy + Math.sin(a) * GG.ry - 10 * Math.abs(Math.sin(T * 2 + k)); this.star(c, px, py, 4, '#fff2b0'); }
     }
     c.restore();
     // 동작 고르기

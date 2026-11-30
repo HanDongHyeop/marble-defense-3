@@ -190,7 +190,7 @@
     box.innerHTML = `<button class="pc-lock ${tw.locked ? 'on' : ''}" data-lock="1">${tw.locked ? '🔒 잠김' : '🔓 잠금'}</button><div class="pc-top"><div class="pc-pic g${gg}">${face(tw.type, gg)}</div>
         <div class="pc-name"><b>${nameOf(tw)}</b><span class="pc-tags"><em class="fam">${FAMN[tw.type]}</em><em class="g${gg}">${GN[gg]}</em></span><span class="pc-stars g${gg}">${'★'.repeat(gg)}<i>${'★'.repeat(5 - gg)}</i></span></div></div>
       <div class="pc-lv"><b>Lv ${tw.lv}</b><div class="pc-bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div><span>${goal}</span></div>
-      <div class="pc-stats"><div><span>힘</span><b>×${st.dps >= 100 ? Math.round(st.dps) : st.dps.toFixed(1)}</b></div><div><span>공격 속도</span><b>${st.aps.toFixed(2)}</b></div><div><span>반경</span><b>${st.rng.toFixed(1)}칸</b></div></div>
+      <div class="pc-stats"><div><span>힘</span><b>×${st.dps >= 100 ? Math.round(st.dps) : st.dps.toFixed(1)}</b></div><div><span>공격 속도</span><b>${st.aps.toFixed(2)}</b></div></div>
       ${(() => { const Gi = g.gateInfo(tw); if (!Gi || gg < 3) return ''; return `<div class="pc-sec">${GN[gg + 1]} 등급업 조건</div><div class="pc-gate">${Gi.list.map(q => `<span class="${q.ok ? 'ok' : ''}">${q.ok ? '✔' : '✘'} ${q.txt}${q.need != null ? ` <b>${Math.min(q.cur, q.need)} / ${q.need}</b>` : ''}</span>`).join('')}</div>`; })()}
       <div class="pc-sec">흔적 칸 <b>${tw.tr.length} / ${PR.P.slots[gg]}</b></div><div class="pc-slots">${slots}</div>
       ${chips.length ? `<div class="pc-chips">${chips.join('')}</div>` : ''}${awk}`;
@@ -337,6 +337,7 @@
     if (e.ev === 'prep' && e.stoneNext) setTimeout(() => this.toast('다음은 신화석 웨이브!', '몬스터를 ' + PR.P.stoneLeak + '마리 넘게 놓치지 않으면 신화석 +1', '실패해도 수정은 안 깎여요', false, 2.4), 2300);
     if (e.ev === 'reelPend') { this.toast('미니릴', '계열을 먼저 고르세요', '소환 단추 자리에서 골라요', true, 1.2); }
     if (e.ev === 'reelLunch') { R.banner('도시락 +' + e.v + ' 소환!', '#ffb04a'); }
+    if (e.ev === 'tproc') { const col = TRC[e.k]; R.ring(e.x, e.y, 16, col, 0.35, 4); if (Math.random() < 0.35) R.say(PR.TR[e.k].n, col, e.x, e.y - 18, 0.55, 17); }
     if (e.ev === 'gateNo') this.toast('아직 등급업 조건이 남았어요', '캐릭터를 눌러 조건을 보세요', '', true, 1.4);
     if (e.ev === 'mythStone' && e.n > 0) this.toast('신화석 +' + e.n, e.why || '', '전설 · 신화 등급업에 써요', false, 1.6);
     if (e.ev === 'lock') { this.toast(e.on ? '🔒 잠금' : '잠금 풀림', e.on ? '자기보다 낮은 등급에는 먹여지지 않아요' : '이제 아무 캐릭터에게나 먹일 수 있어요', '', false, 1.4); if (this.infoI === e.i && !$('infoBox').hidden) this.showInfo(e.i); }
@@ -365,7 +366,40 @@
   const patchR = R => {
     if (!R || R._prep) return; R._prep = 1;
     const baseDraw = R.drawAlly, baseBadge = R.lvBadge;
-    R.drawAlly = function (c, game, t, hi) { this._ptw = game && game.prepOn ? t.tower : null; this._pg = game; try { return baseDraw.call(this, c, game, t, hi); } finally { this._ptw = null; } };
+    R.drawAlly = function (c, game, t, hi) {
+      const tw = t.tower, T = this.time;
+      // 미니릴 · 등급 운으로 나온 캐릭터: 4초 동안 빛기둥 + 'NEW!'(몸 뒤 기둥 · 위 글씨)
+      const nk = tw && tw.newT != null && game ? (game.t - tw.newT) : 99, newOn = nk >= 0 && nk < 4;
+      let px = null;
+      if (newOn) { px = this.drawPos(game, t.i, tw); const a = nk < 3 ? 1 : 4 - nk, col = (GRADE[tw.tier] || 1) >= 3 ? '200,140,255' : (GRADE[tw.tier] || 1) === 2 ? '120,200,255' : '255,220,120';
+        const gr = c.createLinearGradient(0, px[1] - 170, 0, px[1]); gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(1, 'rgba(' + col + ',' + (0.55 * a).toFixed(2) + ')');
+        c.save(); c.fillStyle = gr; c.fillRect(px[0] - 34, px[1] - 170, 68, 170); c.strokeStyle = 'rgba(' + col + ',' + (0.9 * a).toFixed(2) + ')'; c.lineWidth = 4; c.beginPath(); c.ellipse(px[0], px[1] - 4, 40 + Math.sin(T * 8) * 3, 14, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
+      this._ptw = game && game.prepOn ? tw : null; this._pg = game;
+      try { baseDraw.call(this, c, game, t, hi); } finally { this._ptw = null; }
+      if (newOn) { const a = nk < 3 ? 1 : 4 - nk, b = Math.abs(Math.sin(T * 6)) * 6; c.save(); c.globalAlpha = a; c.font = '24px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#181b3a'; c.strokeText('NEW!', px[0], px[1] - 128 - b); c.fillStyle = '#ffe14a'; c.fillText('NEW!', px[0], px[1] - 128 - b); c.restore(); }
+      // 끌어서 짝 위에 올렸을 때: 먹이면 어떻게 되는지 말풍선(슬롯바운드 흡수 미리보기처럼)
+      if (game && game.prepOn && this.drag && this.drag.target === t.i && this.drag.from != null && game.tiles[this.drag.from].tower) {
+        const I = game.feedInfo(this.drag.from, t.i), p2 = this.drawPos(game, t.i, tw), gain = I.base + ((I.kind === 'max' || I.kind === 'mainMax') ? I.conv : 0);
+        const tr = I.kind === 'main' || I.kind === 'mainMax' ? '메인 강화' + (I.kind === 'mainMax' ? ' 최대 → 레벨로' : ' +1') : I.kind === 'up' ? PR.TR[I.k].n + ' Lv' + (I.lv + 1) : I.kind === 'max' ? PR.TR[I.k].n + ' 최대 → 레벨로' : I.kind === 'empty' ? '새 흔적 ' + PR.TR[I.k].n : '칸 가득 → 고르기';
+        const l1 = 'Lv ' + tw.lv + ' → ' + (tw.lv + gain), w = Math.max(c.measureText ? 150 : 150, 18 * Math.max(l1.length, tr.length) * 0.62 + 24), bx = p2[0] - w / 2, by = p2[1] - 196;
+        c.save(); c.fillStyle = '#181b3a'; this.rr(c, bx - 3, by - 3, w + 6, 64, 12); c.fill(); c.fillStyle = '#2e3366'; this.rr(c, bx, by, w, 58, 10); c.fill();
+        c.beginPath(); c.moveTo(p2[0] - 9, by + 60); c.lineTo(p2[0] + 9, by + 60); c.lineTo(p2[0], by + 72); c.closePath(); c.fillStyle = '#181b3a'; c.fill();
+        c.font = '22px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffe14a'; c.fillText(l1, p2[0], by + 25); c.font = '18px Disp, Jua, sans-serif'; c.fillStyle = I.kind === 'main' || I.kind === 'mainMax' ? '#ffffff' : TRC[I.k]; c.fillText(tr, p2[0], by + 49); c.restore();
+      }
+    };
+    // 몬스터 상태 표식: 화상(불꽃) · 얼음 칸(1~4, 5칸이면 얼어붙음) · 저주 칸 — 흔적 · 메인 효과가 눈에 보이게
+    const baseMon = R.drawMonster;
+    if (baseMon && !R._pmon) { R._pmon = 1; R.drawMonster = function (c, game, m) {
+      baseMon.call(this, c, game, m); if (!game || m.kind === 'truck') return;
+      const T = this.time, x = m.x, y = m.y, sz = m.boss ? 124 : 58, top = y - sz * 0.95;
+      c.save();
+      if (m.burn && game.t < m.burn.until) for (let k = 0; k < 3; k++) { const ph = (T * 2.2 + k / 3) % 1, fx = x + (k - 1) * 10, fy = y - sz * 0.35 - ph * 22, r = 6 * (1 - ph); c.globalAlpha = 0.9 * (1 - ph); c.fillStyle = k === 1 ? '#ffd23a' : '#ff6a2a'; c.beginPath(); c.arc(fx, fy, r + 2, 0, Math.PI * 2); c.fill(); }
+      c.globalAlpha = 1;
+      const pip = (n, max, col, yy) => { const w = 9, x0 = x - (max * w) / 2; for (let k = 0; k < max; k++) { c.fillStyle = '#181b3a'; c.fillRect(x0 + k * w, yy, w - 2, 7); if (k < n) { c.fillStyle = col; c.fillRect(x0 + k * w + 1, yy + 1, w - 4, 5); } } };
+      if (m.frz > 0) pip(m.frz, 5, '#7fd8ff', top - 10);
+      if (m.cor > 0) pip(Math.min(m.cor, 6), Math.max(3, Math.min(6, m.cor)), '#c07aff', top - (m.frz > 0 ? 20 : 10));
+      c.restore();
+    }; }
     R.lvBadge = function (c, x, y, g, age, seed) {
       const tw = this._ptw; if (!tw) return;   // [2026-11-30 사용자] 실시간 모드도 머리 위 'Lv.1~MAX'(= 등급) 글씨를 지움 — 등급은 캐릭터 테두리 색으로
       const GT = { 1: '#ffffff', 2: '#8fd0ff', 3: '#d9a8ff', 4: '#ffc35a', 5: '#ff7a8a' }, OUT = '#181b3a';
@@ -374,7 +408,7 @@
       const txt = '', ty = y + lift - 6;
       c.save(); c.font = '24px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
       // 흔적 점(계열 색 · 레벨만큼 진하게) — 글씨 아래
-      const n = tw.tr.length; if (n) { const w = 14, x0 = x - (n - 1) * w / 2; if (tw.locked) { /* 자물쇠 아래로 */ } for (let k = 0; k < n; k++) { const t = tw.tr[k]; c.beginPath(); c.arc(x0 + k * w, ty + 12, 5.5, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(x0 + k * w, ty + 12, 4, 0, Math.PI * 2); c.globalAlpha = 0.45 + 0.55 * t.lv / 3; c.fillStyle = TRC[t.k]; c.fill(); c.globalAlpha = 1; if (t.lv >= 3) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); } } }
+      const n = tw.tr.length; if (n) { const w = 20, x0 = x - (n - 1) * w / 2; for (let k = 0; k < n; k++) { const t = tw.tr[k]; c.beginPath(); c.arc(x0 + k * w, ty + 12, 8.5, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(x0 + k * w, ty + 12, 6.5, 0, Math.PI * 2); c.fillStyle = TRC[t.k]; c.fill(); c.font = '11px Disp, Jua, sans-serif'; c.fillStyle = OUT; c.textAlign = 'center'; c.fillText(String(t.lv), x0 + k * w, ty + 16); if (t.lv >= 3) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(x0 + k * w, ty + 12, 8.5, 0, Math.PI * 2); c.stroke(); } } }   // [2026-11-30] 흔적 점을 크게 + 레벨 숫자
       // 달성(눌러서 등급업 · 각성) = 노랑 ⬆ / 분홍 ✦ 말풍선(통통 튐) · 미달성(레벨은 찼는데 조건이 남음) = 회색 자물쇠 + 진행 고리
       if (tw.ready || tw.awkReady) {
         const b = Math.abs(Math.sin(this.time * 5)) * 6, cx = x, cy = ty - 22 - b, col = tw.awkReady ? '#ff9ad0' : '#ffe14a';

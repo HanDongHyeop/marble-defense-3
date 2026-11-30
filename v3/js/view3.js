@@ -88,7 +88,7 @@
       return { x: p[0] - s / 2, y: p[1] - s * 0.86, w: s, h: s, cx: p[0], cy: p[1] };
     }
     allySize(tier) { return Math.max(80, G.CFG.cell) * 1.34; }   // [v3.9] 칸이 작은 맵(용암 76)도 캐릭터는 너무 작아지지 않게   // 그림 칸(정사각) 한 변 — 같은 계열 6단계를 같은 창으로 잘라 단계 간 크기 비율은 그림에 들어 있음
-    drawPos(g, i, tw) { const h = G.tiles[i].tower; if (!tw) return [h[0], h[1] + G.CFG.cell * 0.3]; const p = this.pos[tw.id]; return p ? [p.x, p.y] : [h[0], h[1] + G.CFG.cell * 0.3]; }
+    drawPos(g, i, tw) { const h = G.tiles[i].tower; if (!tw) return [h[0], h[1] + G.CFG.FOOT]; const p = this.pos[tw.id]; return p ? [p.x, p.y] : [h[0], h[1] + G.CFG.FOOT]; }
 
     // ---------------------------------------------------------------- 사건 → 연출 · 소리
     consume(game, events, A) {
@@ -131,7 +131,7 @@
           case 'cryHit': this.cryHit = this.time; this.shake = Math.max(this.shake, e.boss ? 12 : 5); { const c = this.cryPos(); for (let n = 0; n < 8; n++) this.shard(c[0], c[1] - 30); } break;
           case 'poof': this.burst(e.x, e.y - 10, 22, '#ffffff'); break;
           case 'piggy': this.banner('저금통 보너스 +' + e.gold, '#ffd23a'); A && A.jackpot && A.jackpot(); break;
-          case 'legend': { const h = G.tiles[e.i].tower; for (const f of e.from || []) { const a = G.tiles[f.i].tower; this.ghosts.push({ type: f.type, tier: f.tier, x: a[0], y: a[1] + G.CFG.cell * 0.3, tx: h[0], ty: h[1] + G.CFG.cell * 0.3, t: this.time, life: 0.45 }); } this.mergeFx(game, e.i, 5); this.banner('전설 탄생!', '#ffb43a'); this.shake = 8; A && A.jackpot && A.jackpot(); break; }
+          case 'legend': { const h = G.tiles[e.i].tower; for (const f of e.from || []) { const a = G.tiles[f.i].tower; this.ghosts.push({ type: f.type, tier: f.tier, x: a[0], y: a[1] + G.CFG.FOOT, tx: h[0], ty: h[1] + G.CFG.FOOT, t: this.time, life: 0.45 }); } this.mergeFx(game, e.i, 5); this.banner('전설 탄생!', '#ffb43a'); this.shake = 8; A && A.jackpot && A.jackpot(); break; }
           case 'mythic': this.mergeFx(game, e.i, 6); this.banner('신화 각성!', '#ff5a6a'); this.flash = 0.35; this.shake = 12; A && A.jackpot && A.jackpot(); break;
           case 'mythStone': { const c0 = this.cryPos(); this.say('신화석 +' + e.n, '#e9a8ff', 360, 300, 1.2, 30); A && A.good && A.good(); break; }
           case 'labWave': if (e.round > 1) this.waveArrows = { t: this.time, L: e.L }; break;
@@ -167,7 +167,7 @@
     coinFly(x, y) { this.coins.push({ x, y, t: this.time }); if (this.coins.length > 30) this.coins.shift(); }
     summonFx(game, i) {
       const tw = game.tiles[i] && game.tiles[i].tower; if (!tw) return;
-      const h = G.tiles[i].tower; this.pos[tw.id] = { x: h[0], y: h[1] + G.CFG.cell * 0.3 };
+      const h = G.tiles[i].tower; this.pos[tw.id] = { x: h[0], y: h[1] + G.CFG.FOOT };
       this.pop[tw.id] = this.time;
       this.ring(h[0], h[1] + 10, 50, '#ffffff', 0.35, 5);
       for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; this.parts.push({ x: h[0], y: h[1] + 10, vx: Math.cos(a) * 140, vy: Math.sin(a) * 90 - 60, g: 200, t: this.time, life: 0.4, r: 5, col: '#fffbe0', star: 1 }); }
@@ -182,11 +182,11 @@
     }
     slidFx(game, e) {
       // 밀린 아군: 그려지는 자리(pos)는 이전 칸에 둔 채 → frame에서 새 칸으로 미끄러짐
-      for (const mv of e.moves) { const a = G.tiles[mv.from].tower; if (!this.pos[mv.id]) this.pos[mv.id] = { x: a[0], y: a[1] + G.CFG.cell * 0.3 }; }
+      for (const mv of e.moves) { const a = G.tiles[mv.from].tower; if (!this.pos[mv.id]) this.pos[mv.id] = { x: a[0], y: a[1] + G.CFG.FOOT }; }
       for (const mg of e.merges) {
         const a = G.tiles[mg.from].tower, b = G.tiles[mg.to].tower;
-        const p = this.pos[mg.id] || { x: a[0], y: a[1] + G.CFG.cell * 0.3 };
-        this.ghosts.push({ type: mg.type || (game.tiles[mg.to].tower && game.tiles[mg.to].tower.type), tier: mg.tier, x: p.x, y: p.y, tx: b[0], ty: b[1] + G.CFG.cell * 0.3, t: this.time });
+        const p = this.pos[mg.id] || { x: a[0], y: a[1] + G.CFG.FOOT };
+        this.ghosts.push({ type: mg.type || (game.tiles[mg.to].tower && game.tiles[mg.to].tower.type), tier: mg.tier, x: p.x, y: p.y, tx: b[0], ty: b[1] + G.CFG.FOOT, t: this.time });
         delete this.pos[mg.id];
       }
       this.slideAt = { t: this.time, dir: e.dir };
@@ -445,7 +445,7 @@
       const k = Math.min(1, dt * 16), live = new Set();
       for (const t of game.tiles) {
         const tw = t.tower; if (!tw || t.blocked) continue; live.add(tw.id);
-        const h = G.tiles[t.i].tower, tx = h[0], ty = h[1] + G.CFG.cell * 0.3;
+        const h = G.tiles[t.i].tower, tx = h[0], ty = h[1] + G.CFG.FOOT;
         const p = this.pos[tw.id] || (this.pos[tw.id] = { x: tx, y: ty });
         if (dt === 0) continue;
         p.x += (tx - p.x) * k; p.y += (ty - p.y) * k;

@@ -147,7 +147,7 @@
     const dis = game.disabled ? game.disabled(t.i) : false, stop = game.t < (t.stopUntil || 0);
     const col = GC[g][1];
     if (drg) { oy -= 14; sx *= 1.1; sy *= 1.1;
-      if (this.drag.moveTo != null) { const h = G.tiles[this.drag.moveTo].tower, hy = h[1] + G.CFG.cell * 0.3 - 4, b = 0.5 + 0.5 * Math.sin(T * 9); c.save(); c.strokeStyle = 'rgba(255,255,255,' + (0.6 + 0.4 * b) + ')'; c.lineWidth = 4; c.setLineDash([10, 7]); c.lineDashOffset = -T * 30; c.beginPath(); c.ellipse(h[0], hy, 34, 12, 0, 0, TAU); c.stroke(); c.restore(); } }
+      if (this.drag.moveTo != null) { const h = G.tiles[this.drag.moveTo].tower, hy = h[1] + G.CFG.FOOT - 4, b = 0.5 + 0.5 * Math.sin(T * 9); c.save(); c.strokeStyle = 'rgba(255,255,255,' + (0.6 + 0.4 * b) + ')'; c.lineWidth = 4; c.setLineDash([10, 7]); c.lineDashOffset = -T * 30; c.beginPath(); c.ellipse(h[0], hy, 34, 12, 0, 0, TAU); c.stroke(); c.restore(); } }
     // [v3.7] 합칠 수 있는 짝 표시: 고르거나 든 아군과 같은 계열 · 같은 등급이면 발밑 고리가 뛰고 살짝 들썩임(든 아군이 닿은 짝은 더 밝게)
     const src = this.drag ? this.drag.from : this.sel, mate = game.dragMode && src != null && src !== t.i && game.canMerge(src, t.i), tgt = this.drag && this.drag.target === t.i;
     if (mate) { const b = 0.5 + 0.5 * Math.sin(T * 9); oy -= 3 * b; c.save(); c.strokeStyle = rgba(tgt ? '#ffffff' : GC[g][0], tgt ? 1 : 0.55 + 0.4 * b); c.lineWidth = tgt ? 6 : 4; c.beginPath(); c.ellipse(x, y - 4, 36 + 4 * b + (tgt ? 6 : 0), 13 + 1.5 * b + (tgt ? 2 : 0), 0, 0, TAU); c.stroke(); c.restore(); }

@@ -203,7 +203,7 @@
         let best = null, bd = 78, any = 1e9;   // 든 아군 발밑에서 78px 안의 '합칠 수 있는' 가장 가까운 짝(어긋나게 놔도 됨)
         for (const t of g.tiles) {
           if (!t.tower || t.i === d.from) continue;
-          const q = G.tiles[t.i].tower, dd = Math.hypot(q[0] - d.fx, q[1] + G.CFG.cell * 0.3 - d.fy);
+          const q = G.tiles[t.i].tower, dd = Math.hypot(q[0] - d.fx, q[1] + G.CFG.FOOT - d.fy);
           any = Math.min(any, dd);
           if (dd < bd && g.canMerge(d.from, t.i)) { bd = dd; best = t.i; }
         }
@@ -211,7 +211,7 @@
         d.target = best; d.wrong = best == null && any < 40;
         // 합칠 짝이 없으면: 든 아군 발밑에서 가장 가까운 빈 칸(64px 안) = 자리 옮기기
         d.moveTo = null;
-        if (g.canMove && best == null && !d.wrong) { let md = 64; for (const t of g.tiles) { if (t.tower || t.blocked) continue; const q = G.tiles[t.i].tower, dd = Math.hypot(q[0] - d.fx, q[1] + G.CFG.cell * 0.3 - d.fy); if (dd < md) { md = dd; d.moveTo = t.i; } } }
+        if (g.canMove && best == null && !d.wrong) { let md = 64; for (const t of g.tiles) { if (t.tower || t.blocked) continue; const q = G.tiles[t.i].tower, dd = Math.hypot(q[0] - d.fx, q[1] + G.CFG.FOOT - d.fy); if (dd < md) { md = dd; d.moveTo = t.i; } } }
       }
     };
     U.dragUp = function (e) {
