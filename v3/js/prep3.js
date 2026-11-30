@@ -60,7 +60,8 @@
     shieldHits: 3, armorCut: 0.6,
     // 습성마다 잘 맞는 계열(판 고르기 추천 · 봇 주력 고르기 공통)
     habGood: { swarm: ['fire', 'bolt'], fast: ['ice', 'gatling'], armor: ['light', 'corrode'], shield: ['gatling', 'bolt', 'combo'], giant: ['light', 'gatling', 'corrode'], fly: ['gatling', 'combo', 'bolt'] },
-    hpLate2: 0.14, bossK: 0.5,             // 웨이브마다 일반 몹 체력 +hpLate2(중후반 압박) · 보스 체력 배율
+    hpLate2: 0.14, bossK: 0.5,
+    chK: [1, 1, 1.0, 1.65, 1.85, 2.05, 2.25],   // [2026-11-30] 장별 체력 배율(판 밖 성장이 의미 있게 — 봇: 3장 성장 없음 = 중간이던 것을 벌림). 목표 = 1장 무성장 75% · 3장 중간 70% · 6장 높음 70%             // 웨이브마다 일반 몹 체력 +hpLate2(중후반 압박) · 보스 체력 배율
     // [2026-11-30 사용자] 신화석 = 보스(확정) + 신화석 웨이브(조건을 채워야). 판 미션의 신화석 보상은 금화로 바꿈(일반 판 중 미션이 섞이면 헷갈림)
     //   신화석 웨이브: 한 판에 2~3번 · 3웨이브부터 · 보스 웨이브(5의 배수) 제외 · 서로 3웨이브 이상 떨어짐. 수정 대신 신화석이 길 끝에 놓이고, 몬스터를 stoneLeak마리보다 많이 놓치면 실패(수정은 안 깎임 · 판은 안 끝남)
     stoneMin: 2, stoneMax: 3, stoneFrom: 3, stoneGap: 3, stoneLeak: 6, misGold: 60,          // [2026-11-30 사용자] 소환 등급 운: 일반 소환이 희귀 8% · 영웅 1.5%로 나옴(그 등급 시작 레벨) — 잭팟 · 판 밖 성장으로 올릴 거리      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
@@ -276,7 +277,7 @@
       // 보스 라운드: 준비 시간을 이미 가졌으니 기다리지 않고 바로 등장
       spawnBoss() { if (!this.prepOn) return super.spawnBoss(); this.bossWait = null; this.bossGap = null; this.spawnBossNow(); }
       cntMul(r) { const k = Math.min(1, ((r || this.round) - 1) / Math.max(1, P.countRamp - 1)); return P.countFrom + (P.count - P.countFrom) * k; }
-      hpR(r) { const h = super.hpR(r); if (!this.prepOn) return h; const k = Math.min(1, (Math.max(1, r || this.round) - 1) / 4); return h * P.hp * P.hpMul * (P.earlyHp + (1 - P.earlyHp) * k) * (1 + P.hpLate2 * (Math.max(1, r || this.round) - 1)); }
+      hpR(r) { const h = super.hpR(r); if (!this.prepOn) return h; const k = Math.min(1, (Math.max(1, r || this.round) - 1) / 4); return h * P.hp * P.hpMul * (P.earlyHp + (1 - P.earlyHp) * k) * (1 + P.hpLate2 * (Math.max(1, r || this.round) - 1)) * (P.chK[this.chapter] || 1); }
       habits() { return (P.hab[this.chapter] || P.hab[1]).slice(); }
       spawnMonster(kind, f, w, extra) {
         if (this.prepOn && typeof kind === 'string' && kind.startsWith('h_')) {
