@@ -200,7 +200,7 @@
     box.innerHTML = `<button class="pc-lock ${tw.locked ? 'on' : ''}" data-lock="1">${tw.locked ? '🔒 먹이 안 됨' : '🔓 먹이 잠금'}</button>
       <div class="pc-top"><div class="pc-pic g${gg}">${face(tw.type, gg)}</div>
         <div class="pc-name"><b>${nameOf(tw)}</b><span class="pc-tags"><em class="fam" style="--c:${TRC[tw.type]}">${FAMN[tw.type]} 계열</em><em class="gr g${gg}">${GN[gg]}</em></span>${stars(gg)}</div></div>
-      <div class="pc-stats"><div class="atk"><span>공격력</span><b>${num(st.hit)}${st.n > 1 ? `<small>×${st.n}발</small>` : ''}</b><em class="rk">판 ${myRank}위 / ${rankAll.length}명</em></div><div><span>공격 속도</span><b>${st.aps.toFixed(1)}<small>/초</small></b></div><div><span>사거리</span><b>${st.rng.toFixed(1)}<small>칸</small></b></div></div>
+      <div class="pc-stats"><div class="atk"><span>공격력</span><b>${num(st.hit)}${st.n > 1 ? `<small>×${st.n}발</small>` : ''}</b><em class="rk">세기 판 ${myRank}위 / ${rankAll.length}명</em></div><div><span>공격 속도</span><b>${st.aps.toFixed(1)}<small>/초</small></b></div><div><span>사거리</span><b>${st.rng.toFixed(1)}<small>칸</small></b></div></div>
       <div class="pc-role"><b>${F.role || ''}</b><span class="gd">강: ${F.good || '-'}</span><span class="bd">약: ${F.bad || '-'}</span></div>
       <div class="pc-sec">흔적 <b>${tw.tr.length} / ${S}</b>${tw.lunch ? `<span class="pc-lunch">도시락 +${tw.lunch} · 먹이면 흔적 +${tw.lunch}</span>` : ''}</div><div class="pc-slots">${slots.join('')}</div>
       ${nxt}
@@ -214,7 +214,7 @@
     if (!el) { el = document.createElement('div'); el.id = 'dmgRank'; $('stage').appendChild(el); el.addEventListener('click', e => { const r = e.target.closest('[data-i]'); if (!r) return; e.stopPropagation(); const ui = root.App.ui, i = +r.dataset.i; if (ui.g.tiles[i] && ui.g.tiles[i].tower) ui.showInfo(i); }); }
     const sig = L.round + ':' + L.list.map(q => q.id).join(',');
     if (el._sig !== sig) { el._sig = sig; const top = L.list[0].dmg || 1;
-      el.innerHTML = `<b class="dr-h">${L.round}웨이브 피해 순위</b>` + L.list.map((q, n) => { const tw = g.towersList().find(t => t.tower.id === q.id), i = tw ? tw.i : -1, gg = GRADE[q.tier] || 1;
+      el.innerHTML = `<b class="dr-h">${L.round}웨이브에 실제로 넣은 피해</b>` + L.list.map((q, n) => { const tw = g.towersList().find(t => t.tower.id === q.id), i = tw ? tw.i : -1, gg = GRADE[q.tier] || 1;
         return `<div class="dr-row" data-i="${i}"><em>${n + 1}</em><span class="pf-face s g${gg}">${face(q.type, gg)}</span><span class="dr-bar"><i style="width:${Math.max(6, q.dmg / top * 100).toFixed(0)}%;background:${GCOL[gg]}"></i></span><b>${Math.round(q.dmg / Math.max(1, L.tot) * 100)}%</b></div>`; }).join(''); }
     if (el.hidden) el.hidden = false;
   };
