@@ -26,7 +26,7 @@
     countFrom: 1.0, countRamp: 5,     // 마릿수 배율은 1웨이브 ×1.0에서 5웨이브 ×1.5까지 늘어남(초반엔 합치기가 없어 힘이 약함)
     earlyHp: 0.75,                    // 1웨이브 체력 ×0.75 → 5웨이브 ×1(한 명을 키우기 전 구간이 가장 약함)
     startGold: 60,                    // 준비 시간에 먼저 소환하라고 시작 금화 +60
-    hpMul: 1.8,                       // 밸런스(2026-11-30 시너지 · 한도 · 소환 운 · 전설/신화 문턱 뒤 봇: 1장 보통 88% · 3장 92% — 지는 판은 15~19웨이브 보스)
+    hpMul: 2.1,                       // 밸런스(2026-11-30 신화석 웨이브까지 넣은 뒤 봇: 1장 · 3장 보통 88% · 첫 전설 5.5W · 첫 신화 10.5W)
     interestPer: 25, interestMax: 8,  // 이자 = 가진 금화 25마다 +1(최대 +8)
     prepTime: 10, firstPrep: 15,      // 웨이브 사이 준비 시간(초) · 첫 웨이브 전
     // [2026-11-30 사용자] 배치 한도 · 계열 시너지 · 판 규칙 카드 · 준비 시간 자리 옮기기 · 단거리
@@ -39,7 +39,10 @@
     //   전설: Lv30 + 신화석 1 + 영웅으로 넣은 피해 legDmg(일반 몬스터 legDmg마리 몫 — 웨이브 체력 기준이라 웨이브가 지나도 같은 느낌)
     //   신화: Lv45 + 신화석 2 + 전설로 보스에게 넣은 피해(보스 체력의 mythBoss배) + 판 밖 성장 탭에서 그 계열 신화 해금
     legStones: 1, legDmg: 60, mythStones: 2, mythBoss: 0.5,
-    sumOdds: [0.08, 0.015],          // [2026-11-30 사용자] 소환 등급 운: 일반 소환이 희귀 8% · 영웅 1.5%로 나옴(그 등급 시작 레벨) — 잭팟 · 판 밖 성장으로 올릴 거리      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
+    sumOdds: [0.08, 0.015],
+    // [2026-11-30 사용자] 신화석 = 보스(확정) + 신화석 웨이브(조건을 채워야). 판 미션의 신화석 보상은 금화로 바꿈(일반 판 중 미션이 섞이면 헷갈림)
+    //   신화석 웨이브: 한 판에 2~3번 · 3웨이브부터 · 보스 웨이브(5의 배수) 제외 · 서로 3웨이브 이상 떨어짐. 수정 대신 신화석이 길 끝에 놓이고, 몬스터를 stoneLeak마리보다 많이 놓치면 실패(수정은 안 깎임 · 판은 안 끝남)
+    stoneMin: 2, stoneMax: 3, stoneFrom: 3, stoneGap: 3, stoneLeak: 6, misGold: 60,          // [2026-11-30 사용자] 소환 등급 운: 일반 소환이 희귀 8% · 영웅 1.5%로 나옴(그 등급 시작 레벨) — 잭팟 · 판 밖 성장으로 올릴 거리      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
   };
   let on = false;
   if (isNode) { on = !!process.env.PREP; if (process.env.PREPX) Object.assign(P, JSON.parse(process.env.PREPX)); }
@@ -124,7 +127,12 @@
         this.stats.feeds = 0; this.stats.gradeUps = 0; this.stats.battleT = []; this.battleT0 = 0;
         this.gold += P.startGold;
         Object.assign(this, { rc: [], rcOffer: null, slotAdd: 0, lunchMul: 1, feedAdd: 0, stepMul: 1, capAdd: 0, bond: 0, mainMax: 3, mainV: P.mainUp, goldw: 0, intPer: P.interestPer, intMax: P.interestMax,
-          procAdd: 0, thrMul: 1, bossAdd: 0, rareP: 0, lone: 0, waveK: 1, twinP: 0, blaze: 0, prepT: P.prepTime, costAcc: 0, synStep: 0 });
+          procAdd: 0, thrMul: 1, bossAdd: 0, rareP: 0, lone: 0, waveK: 1, twinP: 0, blaze: 0, prepT: P.prepTime, costAcc: 0, synStep: 0, stoneWave: null, reelPend: null });
+        // 신화석 웨이브 정하기(판 시작에 미리 · 시드로 같게)
+        const el = []; for (let w = P.stoneFrom; w < 20; w++) if (w % 5) el.push(w);
+        const want = P.stoneMin + (this.r() < 0.5 ? 1 : 0), pick = [];
+        for (let tries = 0; tries < 60 && pick.length < want; tries++) { const w = el[this.rand(el.length)]; if (pick.every(q => Math.abs(q - w) >= P.stoneGap)) pick.push(w); }
+        this.stoneW = new Set(pick.sort((a, b) => a - b));
       }
       // ---------------------------------------------------------------- 배치 한도 · 계열 시너지
       capOf() { return P.cap + (this.capAdd || 0); }
@@ -210,7 +218,8 @@
         if (this.rcOffer) this.rcPick(this.rcOffer[0]);   // 안 고르고 시작하면 첫 장
         this.phase = 'battle'; this.battleT0 = this.t;
         this._go = true; try { this.startRound(); } finally { this._go = false; }
-        this.emit('battle', { round: this.round, boss: this.round % 5 === 0 });
+        if (this.stoneW && this.stoneW.has(this.round)) { this.stoneWave = { leaks: 0, max: P.stoneLeak }; this.emit('stoneWave', { round: this.round, max: P.stoneLeak }); }
+        this.emit('battle', { round: this.round, boss: this.round % 5 === 0, stone: !!this.stoneWave });
         return true;
       }
       startRound() {
@@ -235,7 +244,8 @@
         const it = Math.min(this.intMax, Math.floor(this.gold / this.intPer));
         this.gold += pay + it;
         this.stats.battleT.push(+(this.t - this.battleT0).toFixed(1)); this.prepEnd = this.t + this.prepT;
-        this.emit('prep', { round: this.round, pay, interest: it, next: this.round + 1, boss: (this.round + 1) % 5 === 0 });
+        if (this.stoneWave) { const sw = this.stoneWave; this.stoneWave = null; if (sw.leaks <= sw.max) this.addMyth(1, '신화석 웨이브'); else this.emit('stoneFail', { leaks: sw.leaks, max: sw.max }); }
+        this.emit('prep', { round: this.round, pay, interest: it, next: this.round + 1, boss: (this.round + 1) % 5 === 0, stoneNext: !!(this.stoneW && this.stoneW.has(this.round + 1)) });
         if (P.rcAt.includes(this.round) && !this.over) this.rcMake();
       }
       // 보스 라운드: 준비 시간을 이미 가졌으니 기다리지 않고 바로 등장
@@ -254,8 +264,17 @@
         if (got > 0) { this.gold = g0; const kg = this.goldw ? 0 : P.killGold; this.kAcc += got * kg; const k = Math.floor(this.kAcc); this.kAcc -= k; this.gold += k; this.debt += got * (1 - kg); }
       }
 
+      reachCrystal(m) {
+        if (this.prepOn && this.stoneWave && !m.boss && m.kind !== 'truck') { m.alive = false; this.stoneWave.leaks++; this.emit('stoneLeak', { leaks: this.stoneWave.leaks, max: this.stoneWave.max, x: m.x, y: m.y }); return; }
+        return super.reachCrystal(m);
+      }
+      addMyth(n, why) {
+        if (this.prepOn && n > 0 && why !== '보스 처치' && why !== '신화석 웨이브') { const gg = P.misGold * n; this.gold += gg; this.emit('gold', { amt: gg, why: (why || '미션') + ' 보상' }); return; }
+        return super.addMyth(n, why);
+      }
       summon() {
         if (!this.prepOn) return super.summon();
+        if (this.reelPend) { this.emit('reelPend', {}); return false; }
         if (this.capFull()) { this.emit('capFull', { cap: this.capOf() }); return false; }
         const c0 = this.rollCost; this._summoning = true; let ok;
         try { ok = super.summon(); } finally { this._summoning = false; }
@@ -375,7 +394,7 @@
         let prog = 1;
         if (g === 3) {
           L.push({ k: 'stone', ok: this.mythStones >= P.legStones, cur: this.mythStones, need: P.legStones, txt: '신화석' });
-          const v = tw.gHero || 0; prog = Math.min(1, v / P.legDmg); L.push({ k: 'dmg', ok: v >= P.legDmg, cur: Math.floor(v), need: P.legDmg, txt: '영웅으로 넣은 피해' });
+          const v = tw.gHero || 0; prog = Math.min(1, v / P.legDmg); L.push({ k: 'dmg', ok: v >= P.legDmg, cur: Math.floor(v), need: P.legDmg, txt: '영웅으로 쓰러뜨린 몫(몬스터 마리)' });
         }
         if (g === 4) {
           L.push({ k: 'stone', ok: this.mythStones >= P.mythStones, cur: this.mythStones, need: P.mythStones, txt: '신화석' });

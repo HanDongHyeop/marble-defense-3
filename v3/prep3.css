@@ -158,3 +158,29 @@ body.prepmode #rollBtn.capfull::after { content: attr(data-cap); position: absol
 #infoBox.pinfo .pc-gate { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; } #infoBox.pinfo .pc-gate span { font-size: 16px; color: #ff9a9a; background: #181b3a; border-radius: 8px; padding: 3px 9px; }
 #infoBox.pinfo .pc-gate span.ok { color: #8ef08c; } #infoBox.pinfo .pc-gate b { color: #fff; }
 .prepg .sub b.gem { color: #d9a8ff; }
+
+/* [2026-11-30] 신화석 웨이브: 시작 연출(잠깐 멈춤 · 수정 → 신화석) · 위쪽 칸 이름 */
+#stoneIntro { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; background: rgba(20, 10, 40, .45); pointer-events: auto; animation: siIn .25s ease-out; }
+#stoneIntro.out { animation: siOut .35s ease-in forwards; }
+#stoneIntro .si-box { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 22px 28px 20px; border-radius: 22px; background: #2a1f5a; border: 4px solid #181b3a; box-shadow: inset 0 4px 0 #5a4aa8, 0 8px 0 #181b3a, 0 0 40px #d86cff88; font-family: Jua, sans-serif; text-align: center; }
+#stoneIntro b { font-size: 44px; color: #ffd8ff; text-shadow: 0 3px 0 #181b3a, 0 0 18px #d86cff; }
+#stoneIntro span { font-size: 23px; color: #fff; } #stoneIntro em { font-style: normal; color: #ffd23a; } #stoneIntro small { font-size: 18px; color: #c9cdf5; }
+#stoneIntro .si-morph { position: relative; width: 120px; height: 120px; }
+#stoneIntro .si-morph .cr { position: absolute; left: 50%; top: 50%; width: 92px; transform: translate(-50%, -50%); animation: siCr 1.1s ease-in forwards; image-rendering: pixelated; }
+#stoneIntro .si-morph .gm { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%, -50%) rotate(45deg) scale(0); border-radius: 10px; background: linear-gradient(135deg, #ffd8ff, #d86cff 55%, #8a2ad0); border: 5px solid #181b3a; box-shadow: 0 0 0 3px #ffd23a inset, 0 0 24px #ff8cff; animation: siGm .5s .95s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+#stoneIntro .si-morph .fl { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); opacity: 0; animation: siFl .45s .85s ease-out; }
+@keyframes siIn { from { opacity: 0; } } @keyframes siOut { to { opacity: 0; transform: scale(1.05); } }
+@keyframes siCr { 0% { transform: translate(-50%, -50%); filter: none; } 60% { transform: translate(-50%, -50%) scale(1.08); filter: brightness(1.8); } 100% { transform: translate(-50%, -50%) scale(.2); opacity: 0; filter: brightness(3); } }
+@keyframes siGm { to { transform: translate(-50%, -50%) rotate(45deg) scale(1); } }
+@keyframes siFl { 0% { opacity: 1; width: 10px; height: 10px; } 100% { opacity: 0; width: 170px; height: 170px; } }
+body.prepmode.stonewave #gauge::before { content: '신화석 지키기'; color: #ffd8ff; }
+body.prepmode.stonewave #gauge { box-shadow: 0 0 0 3px #d86cff, 0 0 14px #d86cff; }
+
+/* 미니릴 계열 고르기(소환 단추 자리 · 시간 제한 없음) */
+#reelPick { position: absolute; inset: 0; z-index: 8; border-radius: 26px; background: #262a50; border: 4px solid #181b3a; box-shadow: inset 0 4px 0 #3b4180; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-family: Jua, sans-serif; animation: rpIn .25s cubic-bezier(.3, 1.4, .5, 1); }
+#reelPick.g3 { box-shadow: inset 0 4px 0 #8a5ad8, 0 0 22px #c08cff; } #reelPick.g2 { box-shadow: inset 0 4px 0 #4a8ad8, 0 0 18px #5aa8e8; }
+#reelPick .rp-t { font-size: 22px; color: #fff; text-shadow: 0 2px 0 #181b3a; } #reelPick.g3 .rp-t { color: #e8c8ff; } #reelPick.g2 .rp-t { color: #bfe2ff; }
+#reelPick .rp-row { display: flex; gap: 8px; }
+#reelPick .rp-b { width: 78px; height: 84px; border-radius: 14px; border: 3px solid #181b3a; background: #3b4180; box-shadow: 0 5px 0 #181b3a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: Jua, sans-serif; }
+#reelPick .rp-b:active { transform: translateY(4px); box-shadow: 0 1px 0 #181b3a; } #reelPick .rp-b img { width: 46px; height: 46px; object-fit: contain; } #reelPick .rp-b em { font-style: normal; font-size: 15px; color: #fff; }
+@keyframes rpIn { from { transform: scale(.85); } }

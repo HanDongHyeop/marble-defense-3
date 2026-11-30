@@ -19,6 +19,21 @@
     TEASE: 0.45,
   };
   root.REEL3 = R;
+  // [2026-11-30 사용자] 준비 · 전투 모드 미니릴 = '고르는 소환'. 문양은 계열이 아닌 일반 오브젝트 5종(7 · 체리 · 종 · 보석 · 클로버)
+  //   다 다름 = 꽝 · 2개 같음 = 도시락(계열 무작위 일반 + 도시락 +1~3) · 7 말고 3개 같음 = 원하는 계열 희귀(4~5번에 한 번) · 777 = 원하는 계열 영웅(더 드묾)
+  //   계열 고르기는 소환 단추 자리에서(판을 가리지 않음) · 시간 제한 없음 · 고르기 전엔 일반 소환 · 미니릴 모두 잠김 · 배치 한도 안일 때만 돌릴 수 있음
+  const P2 = { miss: 0.34, pair: 0.40, three: 0.22, seven: 0.04 };
+  const SVGI = s => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">' + s + '</svg>');
+  const OB = {
+    seven: SVGI('<text x="24" y="40" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="40" fill="#ff3b4a" stroke="#181b3a" stroke-width="4" paint-order="stroke">7</text>'),
+    cherry: SVGI('<path d="M24 8C26 16 30 20 36 22M24 8C22 16 18 22 14 26" stroke="#3a8a2a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="14" cy="32" r="9" fill="#ff3b5a" stroke="#181b3a" stroke-width="3.5"/><circle cx="34" cy="30" r="9" fill="#ff3b5a" stroke="#181b3a" stroke-width="3.5"/><circle cx="11" cy="29" r="2.5" fill="#fff"/><circle cx="31" cy="27" r="2.5" fill="#fff"/>'),
+    bell: SVGI('<path d="M24 6c-9 0-13 8-13 16v8l-4 6h34l-4-6v-8c0-8-4-16-13-16z" fill="#ffd23a" stroke="#181b3a" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="40" r="4.5" fill="#ffd23a" stroke="#181b3a" stroke-width="3"/><path d="M17 16c1-3 3-5 6-6" stroke="#fff5b0" stroke-width="3" fill="none" stroke-linecap="round"/>'),
+    gem: SVGI('<path d="M12 10h24l8 10-20 22L4 20z" fill="#4ad8ff" stroke="#181b3a" stroke-width="3.5" stroke-linejoin="round"/><path d="M4 20h40M17 10l-3 10 10 22 10-22-3-10" stroke="#181b3a" stroke-width="2" fill="none"/><path d="M14 13l-4 6h6z" fill="#d8f8ff"/>'),
+    clover: SVGI('<g fill="#4cc152" stroke="#181b3a" stroke-width="3"><circle cx="24" cy="14" r="8"/><circle cx="14" cy="24" r="8"/><circle cx="34" cy="24" r="8"/><circle cx="24" cy="32" r="7"/></g><path d="M24 30l4 14" stroke="#2a7a2a" stroke-width="4" stroke-linecap="round"/>'),
+  };
+  const OBK = Object.keys(OB);
+  const isPrep = g => !!(g && g.prepOn);
+  const symIcon = (g, k) => isPrep(g) ? OB[k] || OB.seven : icon(k);
   const FAMK = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
   const SYM = { fire: 1, mech: 1, storm: 1, frost: 1, knight: 1 };   // v3/img/sym 에 있는 계열(없으면 1등급 그림)
   const icon = k => { const f = FAMK[k] || 'fire'; return SYM[f] ? `v3/img/sym/${f}.png` : `v3/img/px/ally2/${f}_1.png`; };
@@ -53,6 +68,7 @@
     const s = sfx(ui); if (s && s.init) s.init();
     if (st.on) { st.on = false; s && s.click && s.click(); hap('tap'); paint(ui, true); return; }
     const chip = $('reelBtn');
+    if (g.reelPend) { shake(chip); hap('deny'); s && s.error && s.error(); return; }
     if (!st.open) { shake(chip); hap('deny'); s && s.error && s.error(); const tip = chip.querySelector('.tip'); tip.classList.remove('show'); void tip.offsetWidth; tip.classList.add('show'); return; }
     if (g.t < st.readyAt) { shake(chip); s && s.error && s.error(); hap('deny'); return; }
     if (g.gold < cost(g)) { shake(chip); s && s.error && s.error(); hap('deny'); ui.toast && ui.toast('미니 릴', '금화가 모자라요', `${fmt(cost(g))} 필요`, true, 1.1); return; }
@@ -88,11 +104,18 @@
     if (!st.on) rb._idle = 0;
   }
   function idleIcons(g) {
-    const deck = g.deck || D.DECK;
-    document.querySelectorAll('#reelFace .win').forEach((w, n) => { w.className = 'win'; w.querySelector('img').src = icon(deck[(n * 2) % deck.length]); });
+    const deck = isPrep(g) ? OBK : (g.deck || D.DECK);
+    document.querySelectorAll('#reelFace .win').forEach((w, n) => { w.className = 'win'; w.querySelector('img').src = symIcon(g, isPrep(g) ? 'seven' : deck[(n * 2) % deck.length]); });
   }
 
   // ---------------------------------------------------------------- 결과 정하기
+  function decide2() {
+    const x = Math.random(), pk = arr => arr.splice(Math.floor(Math.random() * arr.length), 1)[0], sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    if (x < P2.seven) return { kind: 'seven', sym: ['seven', 'seven', 'seven'] };
+    if (x < P2.seven + P2.three) { const k = OBK.filter(q => q !== 'seven')[Math.floor(Math.random() * 4)]; return { kind: 'three', sym: [k, k, k] }; }
+    if (x < P2.seven + P2.three + P2.pair) { const o = OBK.slice(), a = pk(o), b = pk(o); return { kind: 'pair', sym: sh([a, a, b]), a }; }
+    const o = OBK.slice(); return { kind: 'miss', sym: sh([pk(o), pk(o), pk(o)]) };
+  }
   function decide(g) {
     const deck = (g.deck || D.DECK).filter(k => D.TOWERS[k]);
     const x = Math.random(), [p0, p1] = R.P, sum = R.P.reduce((a, b) => a + b, 0);
@@ -116,9 +139,9 @@
     if (g.gold < c) { st.on = false; paint(ui, true); g.emit('nogold'); return true; }
     g.gold -= c; g.emit('spend', { amt: c, why: 'roll' });
     st.on = false; st.spin = true; st.readyAt = g.t + R.CD;
-    const res = decide(g);
+    const res = isPrep(g) ? decide2() : decide(g);
     paint(ui, true);
-    const wins = [...document.querySelectorAll('#reelFace .win')], deck = (g.deck || D.DECK);
+    const wins = [...document.querySelectorAll('#reelFace .win')], deck = isPrep(g) ? OBK : (g.deck || D.DECK);
     clearFx();
     wins.forEach(w => { w.className = 'win spin'; });
     snd(ui, 'dice', 0.5, 1.15); hap('tap');
@@ -133,12 +156,12 @@
       wins.forEach((w, n) => {
         if (landed[n]) return;
         if (el >= stops[n]) {
-          landed[n] = true; w.querySelector('img').src = icon(res.sym[n]);
+          landed[n] = true; w.querySelector('img').src = symIcon(g, res.sym[n]);
           w.className = 'win land'; snd(ui, 'card', 0.28, 0.9 + n * 0.12); hap('select');
           if (n === 1 && tease) wins[2].classList.add('tease');
           return;
         }
-        if (k % 2 === n % 2) w.querySelector('img').src = icon(deck[Math.floor(Math.random() * deck.length)]);
+        if (k % 2 === n % 2) w.querySelector('img').src = symIcon(g, deck[Math.floor(Math.random() * deck.length)]);
       });
       if (landed.every(Boolean)) { setTimeout(() => resolve(ui, g, res, c), 160); return; }
       requestAnimationFrame(tick);
@@ -152,6 +175,7 @@
     const done = ms => setTimeout(() => { st.spin = false; wins.forEach(w => { w.className = 'win'; }); paint(ui, true); }, ms);
     if (st.g !== g || g.over) { st.spin = false; return; }
     g.rollCost += (root.DATA.ECON && root.DATA.ECON.rollStep) || 2; g.rolls++; g.stats.rolls++; g.lastRollT = g.t;   // 꽝이어도 소환 비용은 오름
+    if (isPrep(g)) return resolve2(ui, g, res, wins, fx, done);
     if (res.kind === 0) {   // 꽝: 펑
       wins.forEach(w => w.classList.add('miss'));
       fx.innerHTML = '<div class="puff">' + Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg;--d:${i % 2 ? 46 : 62}px"></i>`).join('') + '<b>꽝!</b></div>';
@@ -176,6 +200,51 @@
       done(1500);
     }
   }
+  function resolve2(ui, g, res, wins, fx, done) {
+    if (res.kind === 'miss') {
+      wins.forEach(w => w.classList.add('miss'));
+      fx.innerHTML = '<div class="puff">' + Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45}deg;--d:${i % 2 ? 46 : 62}px"></i>`).join('') + '<b>꽝!</b></div>';
+      snd(ui, 'thud', 0.55, 1.1); hap('deny'); done(950); return;
+    }
+    if (res.kind === 'pair') {   // 도시락: 계열 무작위 일반 + 도시락 +1~3
+      const e = empties(g); if (!e.length) { done(300); return; }
+      const t = g.pickOne(e); g.build(t.i, g.buildPick(), 1); const tw = g.tiles[t.i].tower;
+      if (tw) { let x = Math.random(); tw.lunch = 3; for (const [v, p] of (root.PREP3 ? root.PREP3.P.lunchV : [[1, 0.5], [2, 0.3], [3, 0.2]])) { x -= p; if (x <= 0) { tw.lunch = v; break; } } }
+      g.emit('summon', { i: t.i }); g.emit('reelLunch', { i: t.i, v: tw ? tw.lunch : 1 });
+      wins.forEach((w, n) => { if (res.sym[n] === res.a) w.classList.add('hit2'); else w.classList.add('dim'); });
+      fx.innerHTML = `<div class="pair"><b>도시락 +${tw ? tw.lunch : 1}!</b></div>`;
+      snd(ui, 'coin', 0.3, 1.1); done(800); return;
+    }
+    // 3개 같음: 원하는 계열 고르기(희귀) · 777 = 영웅
+    const tier = res.kind === 'seven' ? 3 : 2;
+    wins.forEach(w => w.classList.add('hit3'));
+    if (tier === 3) {
+      const conf = Array.from({ length: 18 }, (_, i) => `<i style="--x:${Math.round(Math.cos(i / 18 * 6.283) * (120 + (i % 3) * 50))}px;--y:${Math.round(-60 - Math.abs(Math.sin(i / 18 * 6.283)) * (90 + (i % 4) * 30))}px;--r:${i * 47}deg;--c:${['#ffd23a', '#ff6a8a', '#6fd8ff', '#8ff28a', '#c08cff'][i % 5]}"></i>`).join('');
+      fx.innerHTML = `<div class="rays"></div><div class="conf">${conf}</div><div class="lucky"><b>777!</b><small>영웅 계열을 고르세요</small></div>`;
+      const stg = $('stage'); if (stg) { const fl = document.createElement('div'); fl.className = 'reelFlash'; stg.appendChild(fl); setTimeout(() => fl.remove(), 600); }
+      snd(ui, 'jackpot', 0.75); setTimeout(() => snd(ui, 'tierup', 0.5), 220); hap('slam');
+    } else { fx.innerHTML = '<div class="lucky"><b>3개!</b><small>희귀 계열을 고르세요</small></div>'; snd(ui, 'jackpot', 0.5); hap('select'); }
+    g.reelPend = { tier };
+    setTimeout(() => { st.spin = false; wins.forEach(w => { w.className = 'win'; }); clearFx(); paint(ui, true); pickOpen(ui, g, tier); }, tier === 3 ? 1300 : 800);
+  }
+  // 계열 고르기: 소환 단추 자리 위(판을 가리지 않음) · 시간 제한 없음
+  function pickOpen(ui, g, tier) {
+    const rb = $('rollBtn'); if (!rb || !g.reelPend) return;
+    let pk = $('reelPick'); if (pk) pk.remove();
+    pk = document.createElement('div'); pk.id = 'reelPick'; pk.className = 'g' + tier;
+    const deck = (g.deck || D.DECK).slice(0, 5);
+    pk.innerHTML = `<div class="rp-t">${tier === 3 ? '영웅' : '희귀'} 소환 — 계열을 고르세요</div><div class="rp-row">${deck.map(k => `<button class="rp-b" data-k="${k}"><img src="${icon(k)}" alt=""><em>${nameOf(k)}</em></button>`).join('')}</div>`;
+    rb.appendChild(pk);
+    const stop = e => e.stopPropagation();
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend'].forEach(ev => pk.addEventListener(ev, stop));
+    pk.addEventListener('click', e => {
+      e.stopPropagation(); const b = e.target.closest('[data-k]'); if (!b || !g.reelPend) return;
+      const e2 = g.tiles.filter(t => !t.tower && !t.blocked); if (!e2.length) { ui.toast && ui.toast('미니릴', '빈 칸이 없어요', '', true, 1); return; }
+      const t = g.pickOne(e2), tr = g.reelPend.tier; g.reelPend = null;
+      g.build(t.i, b.dataset.k, tr); g.emit('summon', { i: t.i }); g.emit('luckSummon', { i: t.i, tier: tr, reel: 1 });
+      pk.remove(); snd(ui, 'tierup', 0.5); hap('select'); paint(ui, true);
+    });
+  }
   // 첫 보스 처치 = 미니릴 열림(열리는 순간 자물쇠가 깨지며 톡 튐)
   function watchBoss(ui, g) {
     if (st.open || g._reelW) return; g._reelW = 1;
@@ -195,6 +264,7 @@
   // ---------------------------------------------------------------- 소환 단추에 끼우기
   const baseRoll = U.doRoll;
   U.doRoll = function (auto, aim) {
+    if (this.g && this.g.reelPend) { const s = sfx(this); s && s.error && s.error(); if (!$('reelPick')) pickOpen(this, this.g, this.g.reelPend.tier); return; }   // 미니릴 계열 고르기 중: 고르기 전엔 소환 잠김
     if (st.spin) { const s = sfx(this); s && s.error && s.error(); return; }   // 도는 동안 다른 소환 막음
     if (st.on && this.g && !(this.app.net && this.app.net.ls)) { go(this); return; }
     return baseRoll.call(this, auto, aim);
@@ -203,5 +273,5 @@
   const baseUpd = U.update;
   U.update = function () { this.auto = false; const r = baseUpd.apply(this, arguments); try { mount(); paint(this); } catch (e) { /* 그리기 실패는 판을 멈추지 않음 */ } return r; };
   const baseReset = U.reset;
-  if (baseReset) U.reset = function () { st.g = null; st.on = false; st.spin = false; clearFx(); return baseReset.apply(this, arguments); };
+  if (baseReset) U.reset = function () { st.g = null; st.on = false; st.spin = false; clearFx(); const pk = $('reelPick'); if (pk) pk.remove(); return baseReset.apply(this, arguments); };
 })(window);

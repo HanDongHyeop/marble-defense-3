@@ -40,10 +40,13 @@
     document.body.classList.toggle('inprep', prep);
     if (b.hidden === prep) b.hidden = !prep;
     this.synPaint(g);
+    const sw = g.stoneWave; document.body.classList.toggle('stonewave', !!sw);
+    if (sw) { const t = `놓침 ${sw.leaks} / ${sw.max}`; if ($('gaugeTxt').textContent !== t) $('gaugeTxt').textContent = t; $('gauge').classList.toggle('warn', sw.leaks >= sw.max - 1); }
     if (prep) {
       const nx = g.round + 1, boss = nx % 5 === 0, pend = g.towersList().filter(t => t.tower.ready || t.tower.awkReady).length;
       const left = g.prepLeft(), sec = Math.ceil(left), full = g.round ? PR.P.prepTime : PR.P.firstPrep;
-      const t1 = `다음 ${nx}웨이브${boss ? '(보스)' : ''}까지 ${sec}초`, t2 = g.rcOffer ? '판 규칙 카드를 고르세요' : pend ? `등급업 ${pend}명 — 머리 위 ⬆ 캐릭터를 누르세요` : '먹이기 · 자리 옮기기(전투가 시작되면 잠겨요)', t3 = (g.rcOffer || pend) ? '카드 고르기' : '바로 시작';
+      const stoneNx = g.stoneW && g.stoneW.has(nx);
+      const t1 = `다음 ${nx}웨이브${boss ? '(보스)' : stoneNx ? '(신화석)' : ''}까지 ${sec}초`, t2 = g.rcOffer ? '판 규칙 카드를 고르세요' : stoneNx && !pend ? `신화석 웨이브! 몬스터를 ${PR.P.stoneLeak}마리 넘게 놓치지 않으면 신화석 +1` : pend ? `등급업 ${pend}명 — 머리 위 ⬆ 캐릭터를 누르세요` : '먹이기 · 자리 옮기기(전투가 시작되면 잠겨요)', t3 = (g.rcOffer || pend) ? '카드 고르기' : '바로 시작';
       $('pbFill').style.width = Math.max(0, Math.min(100, left / full * 100)) + '%'; $('prepBar').classList.toggle('hurry', sec <= 3);
       if ($('pbTitle').textContent !== t1) $('pbTitle').textContent = t1;
       if ($('pbSub').textContent !== t2) $('pbSub').textContent = t2;
@@ -271,6 +274,37 @@
     }, 650);
   };
 
+  // ---------------------------------------------------------------- 신화석 웨이브
+  U.stoneIntro = function (e) {
+    const A = this.app, Rr = A.renderer; Rr._stoneT = 1e9; A.paused = true; this.dropHold && this.dropHold(); this.hideInfo && this.hideInfo();
+    let ov = $('stoneIntro'); if (ov) ov.remove();
+    ov = document.createElement('div'); ov.id = 'stoneIntro';
+    ov.innerHTML = `<div class="si-box"><div class="si-morph"><img class="cr" src="v3/img/obj/crystal.png" alt=""><i class="gm"></i><i class="fl"></i></div><b>신화석 웨이브!</b><span>몬스터를 <em>${e.max}마리</em> 넘게 놓치지 않으면 <em>신화석 +1</em></span><small>이번 웨이브는 놓쳐도 수정이 깎이지 않아요</small></div>`;
+    $('stage').appendChild(ov);
+    root.SFX.card && root.SFX.card(); if (root.HAPTIC) root.HAPTIC.play('select');
+    setTimeout(() => { ov.classList.add('out'); }, 2300);
+    setTimeout(() => { ov.remove(); Rr._stoneT = Rr.time; if (A.game && A.game.stoneWave) A.paused = false; }, 2650);   // 연출이 끝나면 길 끝 신화석이 톡 커지며 나타남
+  };
+  // 길 끝: 신화석 웨이브 동안 수정 대신 신화석(마젠타 마름모 · 금테 · 반짝 · 위에 '놓침 n/m')
+  const patchCry = R0 => {
+    if (!R0 || R0._stoneP) return; R0._stoneP = 1;
+    const baseCry = R0.drawCrystal;
+    R0.drawCrystal = function (c, game) {
+      if (!game || !game.stoneWave) return baseCry.call(this, c, game);
+      const [x, y] = this.cryPos(), T = this.time, k0 = this._stoneT != null ? Math.max(0, Math.min(1, (T - this._stoneT) / 0.6)) : 1, s = (0.6 + 0.4 * k0) * (1 + Math.sin(T * 3) * 0.04), cy = y - 46 + Math.sin(T * 2) * 3;
+      c.save(); c.fillStyle = 'rgba(20,10,30,0.28)'; c.beginPath(); c.ellipse(x, y, 30, 9, 0, 0, Math.PI * 2); c.fill();
+      const gl = c.createRadialGradient(x, cy, 4, x, cy, 60); gl.addColorStop(0, 'rgba(255,140,255,0.45)'); gl.addColorStop(1, 'rgba(255,140,255,0)'); c.fillStyle = gl; c.beginPath(); c.arc(x, cy, 60, 0, Math.PI * 2); c.fill();
+      c.translate(x, cy); c.scale(s, s); c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(0, -36); c.lineTo(30, 0); c.lineTo(0, 36); c.lineTo(-30, 0); c.closePath(); c.fillStyle = '#d86cff'; c.fill(); c.lineWidth = 7; c.strokeStyle = '#181b3a'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#ffd23a'; c.stroke();
+      c.beginPath(); c.moveTo(0, -28); c.lineTo(-20, 0); c.lineTo(0, 0); c.closePath(); c.fillStyle = '#f6c8ff'; c.fill();
+      c.restore();
+      for (let q = 0; q < 3; q++) { const ph = (T / 1.6 + q / 3) % 1; if (ph > 0.25) continue; const a = Math.sin(ph / 0.25 * Math.PI), px = x + [-22, 20, 2][q], py = cy + [-20, -6, -34][q], sz = 2 + a * 4; c.fillStyle = 'rgba(255,255,255,' + a.toFixed(2) + ')'; c.fillRect(px - sz, py - 1, sz * 2, 2); c.fillRect(px - 1, py - sz, 2, sz * 2); }
+      const sw = game.stoneWave, t = `놓침 ${sw.leaks}/${sw.max}`; c.save(); c.font = '22px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#181b3a'; c.strokeText(t, x, cy - 50); c.fillStyle = sw.leaks > sw.max ? '#ff6a6a' : '#ffd8ff'; c.fillText(t, x, cy - 50); c.restore();
+      if (k0 > 0 && k0 < 1) { c.save(); c.globalAlpha = (1 - k0) * 0.8; c.strokeStyle = '#ffd8ff'; c.lineWidth = 6; c.beginPath(); c.arc(x, cy, 40 + 60 * k0, 0, Math.PI * 2); c.stroke(); c.restore(); }
+    };
+  };
+  { const tryC = () => { const A = root.App; if (A && A.renderer && A.renderer.drawCrystal) { patchCry(A.renderer); return true; } return false; }; if (!tryC()) { const iv = setInterval(() => { if (tryC()) clearInterval(iv); }, 150); } }
+
   // ---------------------------------------------------------------- 알림
   const baseEv = U.onEvent;
   U.onEvent = function (e) {
@@ -297,11 +331,17 @@
     }
     if (e.ev === 'capFull') { this.toast('아군 한도 ' + e.cap + '명', '먹여서 자리를 만드세요', '캐릭터를 다른 캐릭터에 끌어 놓기', true, 1.5); root.SFX.error && root.SFX.error(); flashEl($('synBar'), 'rcfx'); }
     if (e.ev === 'luckSummon') { R.banner(e.tier >= 3 ? '영웅 소환!' : '희귀 소환!', e.tier >= 3 ? '#d9a8ff' : '#8fd0ff'); const p = posOf(e.i); if (p) { R.ring(p[0], p[1] - 40, 60, e.tier >= 3 ? '#c08cff' : '#5aa8e8', 0.9, 8); if (R.mergeFx) R.mergeFx(g, e.i, g.tiles[e.i].tower.tier); } root.SFX.jackpot && root.SFX.jackpot(); }
+    if (e.ev === 'stoneWave') this.stoneIntro(e);
+    if (e.ev === 'stoneLeak') { R.say('놓침 ' + e.leaks + '/' + e.max, e.leaks > e.max ? '#ff6a6a' : '#ffb0e0', e.x, e.y - 40, 0.9, 24); if (e.leaks === e.max + 1) this.toast('신화석 웨이브 실패…', '몬스터를 ' + e.max + '마리 넘게 놓쳤어요', '수정은 그대로 · 판은 계속돼요', true, 2); }
+    if (e.ev === 'mythStone' && e.why === '신화석 웨이브') { R.banner('신화석 획득!', '#e08cff'); const cp = R.cryPos ? R.cryPos() : null; if (cp) { R.ring(cp[0], cp[1] - 40, 70, '#e08cff', 1, 8); R.ring(cp[0], cp[1] - 40, 130, '#ffd8ff', 1.2, 4); } root.SFX.jackpot && root.SFX.jackpot(); }
+    if (e.ev === 'prep' && e.stoneNext) setTimeout(() => this.toast('다음은 신화석 웨이브!', '몬스터를 ' + PR.P.stoneLeak + '마리 넘게 놓치지 않으면 신화석 +1', '실패해도 수정은 안 깎여요', false, 2.4), 2300);
+    if (e.ev === 'reelPend') { this.toast('미니릴', '계열을 먼저 고르세요', '소환 단추 자리에서 골라요', true, 1.2); }
+    if (e.ev === 'reelLunch') { R.banner('도시락 +' + e.v + ' 소환!', '#ffb04a'); }
     if (e.ev === 'gateNo') this.toast('아직 등급업 조건이 남았어요', '캐릭터를 눌러 조건을 보세요', '', true, 1.4);
     if (e.ev === 'mythStone' && e.n > 0) this.toast('신화석 +' + e.n, e.why || '', '전설 · 신화 등급업에 써요', false, 1.6);
     if (e.ev === 'lock') { this.toast(e.on ? '🔒 잠금' : '잠금 풀림', e.on ? '자기보다 낮은 등급에는 먹여지지 않아요' : '이제 아무 캐릭터에게나 먹일 수 있어요', '', false, 1.4); if (this.infoI === e.i && !$('infoBox').hidden) this.showInfo(e.i); }
     if (e.ev === 'awaken') R.banner('각성 ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][e.s] + '!', '#ff9ad0');
-    if (e.ev === 'battle') { this.toast(e.round + ' 웨이브', e.boss ? '보스 등장!' : '전투 시작!', '전투 중에도 소환 · 먹이기는 돼요', false, 1.6); this.hideInfo && this.hideInfo(); }
+    if (e.ev === 'battle' && !e.stone) { this.toast(e.round + ' 웨이브', e.boss ? '보스 등장!' : '전투 시작!', '전투 중에도 소환 · 먹이기는 돼요', false, 1.6); this.hideInfo && this.hideInfo(); }
     if (e.ev === 'prep') { this.toast(e.round + ' 웨이브 끝!', '금화 +' + (e.pay + e.interest), `웨이브 보상 ${e.pay} · 이자 ${e.interest} · 준비 ${PR.P.prepTime}초`, false, 2.2); root.SFX.good && root.SFX.good(); }
   };
 
