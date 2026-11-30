@@ -237,3 +237,6 @@ body.prepmode.stonewave #gauge { box-shadow: 0 0 0 3px #d86cff, 0 0 14px #d86cff
 #infoBox.pinfo .pc-slot i.tri.svg { background: none; border: none; }
 .ss-trs { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; text-align: left; } .ss-trs span { display: grid; grid-template-columns: 30px auto 1fr; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 10px; background: #181b3a; }
 .ss-trs b { font-size: 18px; color: #fff; font-weight: normal; } .ss-trs small { font-size: 14px; color: #c9cdf5; }
+#infoBox.pinfo .pc-stats .atk span em.rk { font-style: normal; font-size: 13px; color: #181b3a; background: #ffe14a; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+#infoBox.pinfo .pc-stats .atk em.rk { align-self: flex-start; margin: 2px 0 0 0; font-size: 13px; }
+#infoBox.pinfo .pc-stats .atk em.rk { font-style: normal; color: #ffe14a; }

@@ -10,7 +10,7 @@
   const FAM2 = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
   const TRC = { fire: '#ff7a3a', gatling: '#ff86d6', bolt: '#ffe14a', ice: '#7fd8ff', light: '#e9eef8', corrode: '#c07aff', combo: '#7affc8' };   // [v4] 빨라짐 분홍 · 강타 은색(얼음 · 튐과 헷갈림 — 7차 인지 테스트)
   const GCOL = { 1: '#e9e5dd', 2: '#4fb0ff', 3: '#b86cff', 4: '#ffc22a', 5: '#ff5a3c' }, GDK = { 1: '#8d8a84', 2: '#1f6fc0', 3: '#6a2fb8', 4: '#c07a00', 5: '#b8261a' };
-  const ROM = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
+  const ROM = ['', '1단계', '2단계', '3단계'];   // [v4] 로마 숫자는 작으면 안 읽힘(8차 인지 테스트)
   const stars = g => `<span class="pc-stars g${g}">${'★'.repeat(g)}<i>${'★'.repeat(5 - g)}</i></span>`;
   const TRSVG = {
     fire: '<path d="M0-7Q6-1 4 4Q2 7 0 7Q-5 6-4.5 2Q-4-2 0-7Z" fill="#181b3a"/>',
@@ -182,6 +182,7 @@
     const box = $('infoBox'); if (!box) return;
     box.classList.toggle('pinfo', !!(g && g.prepOn && tw));
     if (!g || !g.prepOn || !tw) return;
+    const rankAll = g.towersList().map(q => ({ i: q.i, d: g.statOf(q.i).dps })).sort((a, b) => b.d - a.d), myRank = rankAll.findIndex(q => q.i === i) + 1;
     const gg = gOf(tw), st = g.statOf(i), F = PR.P.fam[tw.type] || {}, S = g.slotsOf(tw), upg = (g.upg && g.upg[tw.type]) || 0;
     const unlockAt = n => { for (let q = 1; q <= 5; q++) if (PR.P.slots[q] + (g.slotAdd || 0) >= n) return GN[q]; return ''; };
     const nSlot = Math.max(S, Math.min(4, tw.tr.length + 1), gg < 5 ? PR.P.slots[gg + 1] + (g.slotAdd || 0) : S);
@@ -199,7 +200,7 @@
     box.innerHTML = `<button class="pc-lock ${tw.locked ? 'on' : ''}" data-lock="1">${tw.locked ? '🔒 먹이 안 됨' : '🔓 먹이 잠금'}</button>
       <div class="pc-top"><div class="pc-pic g${gg}">${face(tw.type, gg)}</div>
         <div class="pc-name"><b>${nameOf(tw)}</b><span class="pc-tags"><em class="fam" style="--c:${TRC[tw.type]}">${FAMN[tw.type]} 계열</em><em class="gr g${gg}">${GN[gg]}</em></span>${stars(gg)}</div></div>
-      <div class="pc-stats"><div class="atk"><span>공격력</span><b>${num(st.hit)}${st.n > 1 ? `<small>×${st.n}발</small>` : ''}</b></div><div><span>공격 속도</span><b>${st.aps.toFixed(1)}<small>/초</small></b></div><div><span>사거리</span><b>${st.rng.toFixed(1)}<small>칸</small></b></div></div>
+      <div class="pc-stats"><div class="atk"><span>공격력</span><b>${num(st.hit)}${st.n > 1 ? `<small>×${st.n}발</small>` : ''}</b><em class="rk">판 ${myRank}위 / ${rankAll.length}명</em></div><div><span>공격 속도</span><b>${st.aps.toFixed(1)}<small>/초</small></b></div><div><span>사거리</span><b>${st.rng.toFixed(1)}<small>칸</small></b></div></div>
       <div class="pc-role"><b>${F.role || ''}</b><span class="gd">강: ${F.good || '-'}</span><span class="bd">약: ${F.bad || '-'}</span></div>
       <div class="pc-sec">흔적 <b>${tw.tr.length} / ${S}</b>${tw.lunch ? `<span class="pc-lunch">도시락 +${tw.lunch} · 먹이면 흔적 +${tw.lunch}</span>` : ''}</div><div class="pc-slots">${slots.join('')}</div>
       ${nxt}
@@ -440,7 +441,7 @@
     // 레벨 점(Ⅰ~Ⅲ): 아래 테두리에 박힘
     { const bx = r * 0.98, by = r * 0.9, col = lv >= 3 ? '#ffd23a' : lv === 2 ? '#e6ecff' : '#d9a066';   // 단계 배지 Ⅰ 구리 · Ⅱ 은 · Ⅲ 금(점은 작아 못 센다 — 5차 인지 테스트)
       c.beginPath(); c.arc(bx, by, 10, 0, Math.PI * 2); c.fillStyle = O; c.fill(); c.beginPath(); c.arc(bx, by, 8, 0, Math.PI * 2); c.fillStyle = col; c.fill();
-      c.fillStyle = O; c.font = '15px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][Math.max(1, Math.min(3, lv))], bx, by + 0.5); }
+      c.fillStyle = O; c.font = '15px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '16px Disp, Jua, sans-serif'; c.fillText(String(Math.max(1, Math.min(3, lv))), bx, by + 1); }
     c.restore();
   }
   function bubble(R, c, bx, by, w, h, tipX, col) {
