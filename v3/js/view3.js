@@ -238,11 +238,11 @@
     // ---------------------------------------------------------------- 바탕
     // [v3.9] 맵 바탕 = 확정 시안의 '길 없는 바탕'(px_<컨셉>.png · 720×990). 없는 컨셉(공장 · 신전 · 심연)은 예전 그림
     pxOf(game) { const name = BG[game.chapter || 1] || 'meadow'; return PXART[name] ? name : null; }
-    pbOf(game) { const name = BG[game.chapter || 1] || 'meadow'; return PB_ON && PB[name] && this.pic('pb_' + name, 'v3/img/map/pb_' + name + '.png') ? name : null; }
+    pbOf(game) { const name = BG[game.chapter || 1] || 'meadow'; return PB_ON && PB[name] ? name : null; }   // 그림을 아직 못 받았어도 새 판으로 취급(예전 길 · 칸이 잠깐 비치지 않게 — 받는 동안은 바탕색만)
     pat(c, key, path) { const im = this.pic(key, path); if (!im) return null; this._pat = this._pat || {}; return this._pat[key] || (this._pat[key] = c.createPattern(im, 'repeat')); }
     drawGround(c, game) {
       const name = BG[game.chapter || 1] || 'meadow', pal = PAL[name], pb = this.pbOf(game), px = this.pxOf(game), H = FH();
-      if (pb) { if (this._gtopFor !== name + 'pb') { this._gtopFor = name + 'pb'; document.body.style.setProperty('--gtop', PB[pb].top); } const im = this.pic('pb_' + pb, ''); c.drawImage(im, 0, 0, 720, im.naturalHeight / 3 * 4 / 3); return; }
+      if (pb) { if (this._gtopFor !== name + 'pb') { this._gtopFor = name + 'pb'; document.body.style.setProperty('--gtop', PB[pb].top); } const im = this.pic('pb_' + pb, 'v3/img/map/pb_' + pb + '.png'); if (im) c.drawImage(im, 0, 0, 720, im.naturalHeight / 3 * 4 / 3); else { c.fillStyle = PB[pb].top; c.fillRect(0, 0, 720, H); } return; }
       const im = px ? this.pic('px_' + px, 'v3/img/map/px_' + px + '.png') : this.bgPic(name);
       const top = px ? PXART[px].top : pal.ground[0];
       if (this._gtopFor !== name) { this._gtopFor = name; document.body.style.setProperty('--gtop', top); }
@@ -314,7 +314,7 @@
           for (let q = 0; q < 3; q++) { const ph = (T / 2.4 + q / 3) % 1; if (ph > 0.16) continue; const a = Math.sin(ph / 0.16 * Math.PI), s = Math.round(2 + a * 3), px = Math.round(x + P[q][0] + jig), py = Math.round(y - h * 0.92 + h * (1 + P[q][1]) - h * 0.08);
             c.fillStyle = 'rgba(255,248,255,' + (a * 0.9).toFixed(2) + ')'; c.fillRect(px - s, py - 1, s * 2, 2); c.fillRect(px - 1, py - s, 2, s * 2); }
         } }
-      else {
+      else if (!PB_ON) {
         c.save(); c.translate(x + jig, y - 40 + bob);
         const gr = c.createLinearGradient(-30, -50, 30, 40); gr.addColorStop(0, '#f5e6ff'); gr.addColorStop(0.5, '#b788ff'); gr.addColorStop(1, '#6a3fd0');
         c.fillStyle = gr; c.beginPath(); c.moveTo(0, -58); c.lineTo(30, -12); c.lineTo(18, 36); c.lineTo(-18, 36); c.lineTo(-30, -12); c.closePath(); c.fill();
