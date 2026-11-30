@@ -53,6 +53,11 @@
     document.body.classList.toggle('inprep', prep);
     if (b.hidden === prep) b.hidden = !prep;
     this.synPaint(g); this.rankPaint(g);
+    // [v4] 강화 안내: 준비 시간에 판이 꽉 찼는데 금화가 남아 있으면(소환 3번 몫 이상) 한 판에 2번까지 — E2E에서 강화를 모르면 금화만 쌓이고 짐
+    if (!this.app.bot && !g.over && g.phase === 'prep' && g.capFull() && g.gold >= g.rollCost * 3 && (this._upHint || 0) < 2 && (!this._upHintT || g.t - this._upHintT > 60)) {
+      const top = g.deck.slice().sort((a, b) => g.upgradeCost(a) - g.upgradeCost(b))[0];
+      if (top && g.gold >= g.upgradeCost(top)) { this._upHint = (this._upHint || 0) + 1; this._upHintT = g.t; this.toast('금화가 남아요!', '아래 [강화]로 계열 전체를 세게', '판이 꽉 찼을 때는 강화가 이득이에요', false, 2.6); flashEl($('upBtn'), 'rcfx'); }
+    }
     if (!this.app.bot && !g.over && !this._pairHinted && !(this.app.renderer && this.app.renderer.drag)) {
       let seen = 0; try { seen = +(localStorage.getItem('mdv3_v4hint') || 0); } catch (e) { /* 저장 막힘 */ }
       if (seen < 3) { const L = g.towersList(); let pr = null;
@@ -291,7 +296,7 @@
       Rr.banner(e.n + ' 적용!', col);
       const hit = t => e.fx === 'all' ? true : e.fx === 'fire' ? (t.tower.type === 'fire' || t.tower.tr.some(q => q.k === 'fire')) : e.fx === 'trace' ? t.tower.tr.length > 0 : false;
       let k = 0;
-      for (const t of g.towersList()) if (hit(t)) { const p = Rr.drawPos(g, t.i, t.tower); setTimeout(() => { Rr.ring(p[0], p[1] - 40, 46, col, 0.7, 6); if (Rr.mergeFx) Rr.mergeFx(g, t.i, t.tower.tier); if (e.tag) Rr.say(e.tag, col, p[0], p[1] - 130, 1.3, 22); }, 120 + k * 70); k++; }
+      for (const t of g.towersList()) if (hit(t)) { const p = Rr.drawPos(g, t.i, t.tower); setTimeout(() => { Rr.ring(p[0], p[1] - 40, 46, col, 0.7, 6); if (Rr.mergeFx && t.tower) Rr.mergeFx(g, t.i, t.tower.tier); if (e.tag) Rr.say(e.tag, col, p[0], p[1] - 130, 1.3, 22); }, 120 + k * 70); k++; }
       if (e.fx === 'summon') flashEl($('rollBtn'), 'rcfx');
       if (e.fx === 'gold') flashEl($('goldRow'), 'rcfx');
       if (e.fx === 'syn') flashEl($('synBar'), 'rcfx');
