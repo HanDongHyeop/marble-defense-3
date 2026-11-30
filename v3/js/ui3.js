@@ -32,7 +32,7 @@
   const GR = root.GRADE3;
   const FAM2 = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
   const NAME2 = { fire: '불꽃', gatling: '기계', bolt: '폭풍', ice: '서리', light: '기사' };
-  const face = (type, grade) => '<img src="v3/img/ally2/' + FAM2[type] + '_' + grade + '.png" alt="">';   // [v3.9e] 예전 그림으로 대신하지 않음
+  const face = (type, grade) => '<img src="v3/img/px/ally2/' + FAM2[type] + '_' + grade + '.png" alt="">';   // [v3.9e] 예전 그림으로 대신하지 않음
 
   // 강화 단추 · 창
   const baseBind = U.bind;

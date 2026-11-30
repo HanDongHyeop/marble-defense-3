@@ -55,7 +55,9 @@
     c.restore();
   };
   const basePre = R.preload;
-  R.preload = function () { basePre.call(this); for (const n in (root.FXSHEETS || {})) root.FXSHEETS[n].sheets.forEach((s, k) => this.pic('fx_' + n + k, 'v3/img/fx/' + s)); for (const f of Object.values(FAM)) for (let g = 1; g <= 5; g++) { this.pic('a2k_' + f + g, 'v3/img/px/ally2/' + f + '_' + g + '_atk.png'); if (g >= 2) { this.pic('ol_' + f + g, 'v3/img/px/ally2/' + f + '_' + g + '_ol.png'); this.pic('olk_' + f + g, 'v3/img/px/ally2/' + f + '_' + g + '_atk_ol.png'); } } };
+  // [2026-11-30] 공격 자세 한 장(_atk) · 예전 구운 타격 시트(pixelfx)는 PixelLab 동작 · 이펙트(anim3_view.js)로 바뀌어 받지 않음. 정지 그림 테두리만(시트를 받기 전 대신 그림)
+  R.preload = function () { basePre.call(this); for (const f of Object.values(FAM)) for (let g = 2; g <= 5; g++) this.pic('ol_' + f + g, 'v3/img/px/ally2/' + f + '_' + g + '_ol.png'); };
+  R.atkPic = function () { return null; };
   // 발사 위치(화면 좌표): 공격 그림 안의 점(입 · 손 · 총구 · 무기 끝)을 그 캐릭터가 보는 방향에 맞춰 옮김
   R.muzzle = function (game, i) {
     const t = game.tiles[i], tw = t && t.tower; if (!tw || !FAM[tw.type]) return null;

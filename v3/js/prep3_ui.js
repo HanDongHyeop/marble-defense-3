@@ -9,7 +9,7 @@
   const FAMN = { fire: '불', gatling: '기계', bolt: '폭풍', ice: '서리', light: '기사', corrode: '악마', combo: '마법사' };
   const FAM2 = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
   const TRC = { fire: '#ff7a3a', gatling: '#9fb3c8', bolt: '#ffe14a', ice: '#7fd8ff', light: '#ffd27a', corrode: '#c07aff', combo: '#7affc8' };
-  const face = (type, g) => `<img src="v3/img/ally2/${FAM2[type]}_${g}.png" alt="">`;
+  const face = (type, g) => `<img src="v3/img/px/ally2/${FAM2[type]}_${g}.png" alt="">`;
   const gOf = tw => GRADE[tw.tier] || 1;
   const nameOf = tw => (D.CHAR && D.CHAR[tw.type] ? D.CHAR[tw.type].tiers[tw.tier] : FAMN[tw.type]);
   const on = () => { const a = root.App, g = a && a.game; return !!(g && g.prepOn); };
