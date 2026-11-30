@@ -26,15 +26,20 @@
     countFrom: 1.0, countRamp: 5,     // 마릿수 배율은 1웨이브 ×1.0에서 5웨이브 ×1.5까지 늘어남(초반엔 합치기가 없어 힘이 약함)
     earlyHp: 0.75,                    // 1웨이브 체력 ×0.75 → 5웨이브 ×1(한 명을 키우기 전 구간이 가장 약함)
     startGold: 60,                    // 준비 시간에 먼저 소환하라고 시작 금화 +60
-    hpMul: 0.9,                       // 밸런스(봇: 0.85 → 1장 보통 94% · 1.0 → 58%)
+    hpMul: 1.8,                       // 밸런스(2026-11-30 시너지 · 한도 · 소환 운 · 전설/신화 문턱 뒤 봇: 1장 보통 88% · 3장 92% — 지는 판은 15~19웨이브 보스)
     interestPer: 25, interestMax: 8,  // 이자 = 가진 금화 25마다 +1(최대 +8)
     prepTime: 10, firstPrep: 15,      // 웨이브 사이 준비 시간(초) · 첫 웨이브 전
     // [2026-11-30 사용자] 배치 한도 · 계열 시너지 · 판 규칙 카드 · 준비 시간 자리 옮기기 · 단거리
     cap: 8,                           // 판 위 아군 최대 수(넘으면 소환 · 미니릴 · 행운 뽑기가 막힘 → 먹여서 자리 만들기)
     syn: [3, 4, 5],                   // 서로 다른 계열 수 → 시너지 1 · 2 · 3단계(덱은 5계열)
-    synFx: [{ aps: 0.15 }, { dmg: 0.25 }, { dmg: 0.25, proc: 0.15 }],   // 단계마다 더해짐(3단계 = 공속 +15% · 피해 +50% · 흔적 확률 +15%p)
+    synFx: [{ aps: 0.2 }, { dmg: 0.35 }, { dmg: 0.4, proc: 0.15 }],   // 단계마다 더해짐(3단계 = 공속 +20% · 피해 +75% · 흔적 확률 +15%p) — 봇: 같은 체력에서 고르게 키우기 100% vs 몰아주기 81%
     short: { fire: 1.2, light: 1.2 }, shortPow: 1.5,   // 단거리(용 · 기사): 반경 120px(길에 붙은 칸에서만 닿음) · 피해 ×1.5
-    rcAt: [2, 5, 8, 11, 14, 17],      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
+    rcAt: [2, 5, 8, 11, 14, 17],
+    // [2026-11-30 사용자] 전설 · 신화 문턱: 레벨 + 조건. 피해 게이지 = 그 등급 상태로 '직접 넣은 피해'(막타 아님 · 한 피해는 한 캐릭터에게만 기록 → 겹쳐 세지 않음)
+    //   전설: Lv30 + 신화석 1 + 영웅으로 넣은 피해 legDmg(일반 몬스터 legDmg마리 몫 — 웨이브 체력 기준이라 웨이브가 지나도 같은 느낌)
+    //   신화: Lv45 + 신화석 2 + 전설로 보스에게 넣은 피해(보스 체력의 mythBoss배) + 판 밖 성장 탭에서 그 계열 신화 해금
+    legStones: 1, legDmg: 60, mythStones: 2, mythBoss: 0.5,
+    sumOdds: [0.08, 0.015],          // [2026-11-30 사용자] 소환 등급 운: 일반 소환이 희귀 8% · 영웅 1.5%로 나옴(그 등급 시작 레벨) — 잭팟 · 판 밖 성장으로 올릴 거리      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
   };
   let on = false;
   if (isNode) { on = !!process.env.PREP; if (process.env.PREPX) Object.assign(P, JSON.parse(process.env.PREPX)); }
@@ -81,7 +86,7 @@
   const awkText = (c, s) => c.d.replace('{v}', c.raw ? c.v[s] : Math.round(c.v[s] * 100));
 
   // 계열 시너지 단계 문구(화면 · 문서 공통)
-  const SYN_TXT = ['공격 속도 +15%', '피해 +25%', '피해 +25% · 흔적 확률 +15%p'];
+  const SYN_TXT = ['공격 속도 +20%', '피해 +35%', '피해 +40% · 흔적 확률 +15%p'];
   // 판 규칙 카드(보스 코어를 가볍게) — fx = 고른 순간 무엇이 반짝일지(all 아군 · summon 소환 버튼 · gold 금화 · syn 시너지 띠 · fire 불 계열/화상 · trace 흔적 가진 아군)
   const RC = [
     { id: 'pocket', n: '넓은 주머니', d: '모든 캐릭터의 흔적 칸 +1', fx: 'all', tag: '흔적 칸 +1' },
@@ -186,10 +191,10 @@
       // ---------------------------------------------------------------- 흐름: 준비 ↔ 전투
       step(dt) {
         if (!this.prepOn) return super.step(dt);
-        if (this.phase !== 'prep') { super.step(dt); this.stepBattle(); return; }
+        if (this.phase !== 'prep') { super.step(dt); this.gateTick(); this.stepBattle(); return; }
         if (this.over || this.paused) return;
         this.t += dt;   // 준비 시간: 몬스터 없음(남은 탄만 마저 날아감) · 시간이 다 되면 다음 웨이브(판 규칙 카드를 고르는 중이면 기다림)
-        this.updateShots(dt); this.synMods();
+        this.updateShots(dt); this.synMods(); this.gateTick();
         if (this.t >= this.prepEnd && !this.rcOffer) this.startBattle();
       }
       // 전투: 판에 몬스터가 하나도 안 남으면(처치 · 수정 도착) 바로 준비 시간으로(실험실의 '3초 뒤 다음 라운드'를 기다리지 않음)
@@ -198,6 +203,7 @@
         if (this.spawnQ.length || this.bossWait != null || (this.bossesLeft && this.bossesLeft()) || this.monsters.some(m => m.alive && m.kind !== 'truck')) return;
         this.endBattle();
       }
+      gateTick() { if (this._gT != null && this.t - this._gT < 0.25) return; this._gT = this.t; for (const t of this.towersList()) this.checkUp(t.i); }
       prepLeft() { return this.prepOn && this.phase === 'prep' ? Math.max(0, this.prepEnd - this.t) : 0; }
       startBattle() {
         if (!this.prepOn || this.phase !== 'prep' || this.over) return false;
@@ -254,6 +260,7 @@
         const c0 = this.rollCost; this._summoning = true; let ok;
         try { ok = super.summon(); } finally { this._summoning = false; }
         if (!ok) return ok;
+        if (this._luck) { const t = this.towersList().find(q => q.tower.born === this.t && q.tower.tier === this._luck); this.emit('luckSummon', { i: t ? t.i : -1, tier: this._luck }); this._luck = 0; }
         this.costAcc += ECON.rollStep * this.stepMul; const add = Math.floor(this.costAcc); this.costAcc -= add; this.rollCost = c0 + add;
         if (this.twinP && this.r() < this.twinP && !this.capFull()) { const e = this.tiles.filter(t => !t.tower && !t.blocked); if (e.length) { const t = this.pickOne(e); this.build(t.i, this.buildPick(), 1); this.emit('summon', { i: t.i, twin: 1 }); } }
         this._synT = null; this.synMods();
@@ -266,7 +273,7 @@
       }
       // ---------------------------------------------------------------- 캐릭터 상태
       build(i, type, tier) {
-        if (this.prepOn && this._summoning && tier === 1 && this.rareP && this.r() < this.rareP) tier = 2;
+        if (this.prepOn && this._summoning && tier === 1) { const x = this.r(), [p2, p3] = P.sumOdds; if (x < p3) tier = 3; else if (x < p3 + p2 + (this.rareP || 0)) tier = 2; if (tier > 1) this._luck = tier; }
         const r = super.build(i, type, tier), tw = this.tiles[i].tower;
         if (this.prepOn && tw) {
           const g = gOf(tw);
@@ -287,7 +294,16 @@
       apsOf(i) { const a = super.apsOf(i); if (!this.prepOn) return a; return Math.min(10, a * (1 + this.mods(this.tiles[i].tower).aps + this.synMods().aps)); }
       rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const base = P.short[tw.type] && !this.allRange ? P.short[tw.type] * 100 / UPX - 1 : r; return base + this.mods(tw).rng * 100 / UPX; }
       srcOf(i) { const s = super.srcOf(i); if (this.prepOn) s.critChance += this.mods(this.tiles[i].tower).crit; return s; }
+      credit(tw, m, dealt) {   // 등급업 조건 게이지(영웅: 일반 몬스터 몇 마리 몫 · 전설: 보스 체력의 몇 배)
+        if (!tw || !(dealt > 0)) return; const g = gOf(tw);
+        if (g === 3 && !m.boss) tw.gHero = (tw.gHero || 0) + dealt / Math.max(1, this.hpR());
+        if (g === 4 && m.boss) tw.gBoss = (tw.gBoss || 0) + dealt / Math.max(1, m.maxHp);
+      }
       damage(m, amt, dtype, src, opts) {
+        if (this.prepOn && src && src.tile != null && m && m.alive) { const tw0 = this.tiles[src.tile] && this.tiles[src.tile].tower, hp0 = m.hp; const r0 = this._dmgIn(m, amt, dtype, src, opts); this.credit(tw0, m, Math.min(hp0, Math.max(0, hp0 - m.hp))); return r0; }
+        return this._dmgIn(m, amt, dtype, src, opts);
+      }
+      _dmgIn(m, amt, dtype, src, opts) {
         if (!this.prepOn || !src || src.tile == null || (opts && opts.tr)) return super.damage(m, amt, dtype, src, opts);
         const tw = this.tiles[src.tile] && this.tiles[src.tile].tower, o = tw ? this.mods(tw) : null;
         if (o && m.boss && (o.boss || this.bossAdd)) amt *= 1 + o.boss + this.bossAdd;
@@ -352,10 +368,26 @@
         this.checkUp(b); this._synT = null; this.synMods();
         return true;
       }
+      // 다음 등급 조건(화면 · 판정 공통): list = [{k, ok, cur, need, txt}] · ok = 모두 채움 · prog = 피해 게이지 진행(0~1)
+      gateInfo(tw) {
+        const g = gOf(tw); if (g >= 5) return null;
+        const L = [{ k: 'lv', ok: tw.lv >= this.thrOf(g), cur: tw.lv, need: this.thrOf(g), txt: '레벨' }];
+        let prog = 1;
+        if (g === 3) {
+          L.push({ k: 'stone', ok: this.mythStones >= P.legStones, cur: this.mythStones, need: P.legStones, txt: '신화석' });
+          const v = tw.gHero || 0; prog = Math.min(1, v / P.legDmg); L.push({ k: 'dmg', ok: v >= P.legDmg, cur: Math.floor(v), need: P.legDmg, txt: '영웅으로 넣은 피해' });
+        }
+        if (g === 4) {
+          L.push({ k: 'stone', ok: this.mythStones >= P.mythStones, cur: this.mythStones, need: P.mythStones, txt: '신화석' });
+          const v = tw.gBoss || 0; prog = Math.min(1, v / P.mythBoss); L.push({ k: 'boss', ok: v >= P.mythBoss, cur: Math.round(v * 100), need: Math.round(P.mythBoss * 100), txt: '전설로 보스에게 넣은 피해(%)' });
+          const open = !this.mythOpen || this.mythOpen.has(tw.type); L.push({ k: 'open', ok: open, txt: open ? '신화 해금됨' : '성장 탭에서 이 계열 신화 해금 필요' });
+        }
+        return { list: L, ok: L.every(q => q.ok), lvOk: L[0].ok, prog };
+      }
       checkUp(i) {
         const tw = this.tiles[i] && this.tiles[i].tower; if (!tw || !this.prepOn) return;
         const g = gOf(tw);
-        if (g < 5 && !tw.ready && tw.lv >= this.thrOf(g)) { tw.ready = 1; this.emit('upReady', { i, g }); }
+        if (g < 5) { const Gi = this.gateInfo(tw); tw.gateWait = Gi.lvOk && !Gi.ok ? 1 : 0; tw.gateProg = Gi.prog; if (!tw.ready && Gi.ok) { tw.ready = 1; this.emit('upReady', { i, g }); } else if (tw.ready && !Gi.ok) tw.ready = 0; }
         if (g >= 5 && !tw.awkReady && tw.awk.length < 3 && tw.lv >= P.awk[tw.awk.length]) { tw.awkReady = 1; tw.awkOpts = this.awkOffer(tw); this.emit('awkReady', { i }); }
       }
       nextLv(tw) { const g = gOf(tw); return g < 5 ? this.thrOf(g) : tw.awk.length < 3 ? P.awk[tw.awk.length] : null; }
@@ -375,8 +407,10 @@
       }
       gradeUp(i, br) {
         const tw = this.tiles[i] && this.tiles[i].tower; if (!tw || !tw.ready || this.over || this.phase !== 'prep') return false;
+        const Gi = this.gateInfo(tw); if (!Gi || !Gi.ok) { tw.ready = 0; this.emit('gateNo', { i }); return false; }
         if (!this.branches(i).includes(br)) br = this.branches(i)[0];
         const g = gOf(tw) + 1;
+        if (g === 4) this.mythStones -= P.legStones; if (g === 5) this.mythStones -= P.mythStones;
         tw.ready = 0; tw.br.push(br);
         this.setTier(i, TIER_OF[g], 'merge'); this.stats.gradeUps++;
         if (g === 4) { this.stats.legendsMade++; this.stats.legends = (this.stats.legends || 0) + 1; if (!this._firstLeg) this._firstLeg = this.round; this.misAdd('legend2', 1); this.emit('legend', { i, type: tw.type, from: [] }); }

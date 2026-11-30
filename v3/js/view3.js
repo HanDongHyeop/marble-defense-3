@@ -32,6 +32,10 @@
     volcano: { top: '#322a36', edge: '#1c1622', rim: '#5f2c36', face: '#7c3e48', lite: '#864852', mark: '#562630', kind: 'crack', slot: ['#4d4854', '#3f3a46'] },
     snow: { top: '#dbebfe', edge: '#3a70b6', rim: '#86bcec', face: '#a8d2f6', lite: '#b8dcfa', mark: '#d8eeff', kind: 'wave', slot: ['#c2d6ee', '#aac2e0'] },
   };
+  // [v3.13 · 2026-11-30] 판 그림 PixelLab 교체: 바탕 · 길 · 칸 판석 · 동굴 · 장식을 한 장으로 구운 그림(img/map/pb_<컨셉>.png · art_src/pixellab/map/tools/compose_map.py)
+  //   그림 1px = 무대 1.333px(540 격자, 캐릭터와 같은 밀도) · 3배 NEAREST. 길 · 칸은 이 그림에 들어 있어 코드로 그리지 않고, 막힌 칸만 구멍 그림(hole_<컨셉>.png)을 덮음. 끄기 ?pb=0
+  const PB = { meadow: { top: '#719426' }, snow: { top: '#deedfb' }, volcano: { top: '#5e4c57' } };
+  const PB_ON = !(typeof location !== 'undefined' && /[?&]pb=0/.test(location.search));
   const OUT = '#1d1b3a';   // 윤곽 남색(그림 시안과 같은 색)
 
   // 결정적 난수(길 돌 크기 흔들림 — 매 프레임 같은 모양)
@@ -66,11 +70,12 @@
     monPic(cpt, kind, lv) { return this.pic('m_' + cpt + kind + lv, 'v3/img/px/mon/' + cpt + '_' + kind + '_' + lv + '.png'); }
     bossPic(cpt) { return this.pic('b_' + cpt, 'v3/img/px/mon/' + cpt + '_boss.png'); }
     bgPic(name) { return this.pic('bg_' + name, 'v3/img/map/bg_' + name + '.jpg'); }
-    objPic(name) { return this.pic('o_' + name, 'v3/img/' + (name === 'crystal' || name === 'cart' ? 'px/' : '') + 'obj/' + name + '.png'); }   // [v3.9c] 캐릭터 · 몬스터 · 수정 = 고운 픽셀로 구운 그림(tools/bake_px.py)
+    objPic(name) { const pb = PB_ON && (name === 'crystal' || name === 'cart'); return this.pic('o_' + name + (pb ? '_pb' : ''), 'v3/img/' + (name === 'crystal' || name === 'cart' ? 'px/' : '') + 'obj/' + name + (pb ? '_pb' : '') + '.png'); }   // [v3.13] 판 위 수정 · 수레 = PixelLab 그림(로비 · 단추 아이콘은 예전 그림 그대로)   // [v3.9c] 캐릭터 · 몬스터 · 수정 = 고운 픽셀로 구운 그림(tools/bake_px.py)
     preload() {
       for (const f of Object.values(FAM2)) for (let g = 1; g <= 5; g++) this.pic('a2_' + f + g, 'v3/img/px/ally2/' + f + '_' + g + '.png');   // 기사 2차 그림은 아직(나오면 이 조건 지움)
       for (const c of ['meadow', 'snow', 'volcano']) { for (const kd of ['normal', 'fast', 'giant']) for (let l = 1; l <= 3; l++) this.monPic(c, kd, l); this.bossPic(c); }
       for (const b of Object.values(BG)) this.bgPic(b);
+      if (PB_ON) for (const k in PB) { this.pic('pb_' + k, 'v3/img/map/pb_' + k + '.png'); this.pic('hole_' + k, 'v3/img/map/hole_' + k + '.png'); }
       for (const o of ['crystal', 'cart']) this.objPic(o);
     }
 
@@ -233,9 +238,12 @@
     // ---------------------------------------------------------------- 바탕
     // [v3.9] 맵 바탕 = 확정 시안의 '길 없는 바탕'(px_<컨셉>.png · 720×990). 없는 컨셉(공장 · 신전 · 심연)은 예전 그림
     pxOf(game) { const name = BG[game.chapter || 1] || 'meadow'; return PXART[name] ? name : null; }
+    pbOf(game) { const name = BG[game.chapter || 1] || 'meadow'; return PB_ON && PB[name] && this.pic('pb_' + name, 'v3/img/map/pb_' + name + '.png') ? name : null; }
     pat(c, key, path) { const im = this.pic(key, path); if (!im) return null; this._pat = this._pat || {}; return this._pat[key] || (this._pat[key] = c.createPattern(im, 'repeat')); }
     drawGround(c, game) {
-      const name = BG[game.chapter || 1] || 'meadow', pal = PAL[name], px = this.pxOf(game), im = px ? this.pic('px_' + px, 'v3/img/map/px_' + px + '.png') : this.bgPic(name), H = FH();
+      const name = BG[game.chapter || 1] || 'meadow', pal = PAL[name], pb = this.pbOf(game), px = this.pxOf(game), H = FH();
+      if (pb) { if (this._gtopFor !== name + 'pb') { this._gtopFor = name + 'pb'; document.body.style.setProperty('--gtop', PB[pb].top); } const im = this.pic('pb_' + pb, ''); c.drawImage(im, 0, 0, 720, im.naturalHeight / 3 * 4 / 3); return; }
+      const im = px ? this.pic('px_' + px, 'v3/img/map/px_' + px + '.png') : this.bgPic(name);
       const top = px ? PXART[px].top : pal.ground[0];
       if (this._gtopFor !== name) { this._gtopFor = name; document.body.style.setProperty('--gtop', top); }
       if (im) { if (px) c.drawImage(im, 0, 0, 720, H); else { const k = Math.max(720 / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.drawImage(im, (720 - w) / 2, (H - h) / 2, w, h); } return; }
@@ -244,6 +252,7 @@
     // [v3.9d] 길 = 전부 좌표로 그림(작은 질감 그림을 깔았더니 키울 때 흐려짐 — 사용자: 초원 · 설원 길 화질이 낮아 보임).
     //   겹: 짙은 테(폭 +8) → 가장자리 톤(폭) → 면(폭 −12) → 가운데 밝은 띠 → 컨셉별 무늬(초원 = 양쪽 돌 박힌 자국 · 눈 = 얼음 결 물결 · 용암 = 갈라진 금). 갈림길은 겹마다 모든 줄을 한꺼번에 그려 이음매가 없음
     drawPath(c, game) {
+      if (this.pbOf(game)) return;   // [v3.13] 길은 바탕 그림에 들어 있음
       const pal = this.pal(game), px = this.pxOf(game), W = G.CFG.RW || 54, L = G.lanesPx || [];
       const K = px ? PXART[px] : { edge: pal.stone[2], rim: pal.stone[1], face: pal.stone[0], lite: 'rgba(255,255,255,0.18)', mark: 'rgba(40,28,36,0.22)', kind: 'dash' };
       const line = (lw, st) => { c.lineWidth = lw; c.strokeStyle = st; for (const pts of L) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) c.lineTo(pts[k][0], pts[k][1]); c.stroke(); } };
@@ -295,11 +304,16 @@
     }
     drawCrystal(c, game) {
       const [x, y] = this.cryPos(), cry = game.cry || { hp: 1, max: 1 }, k = Math.max(0, cry.hp / cry.max), hit = this.time - (this.cryHit || -9);
-      const bob = Math.sin(this.time * 2) * 4, jig = hit < 0.3 ? Math.sin(hit * 60) * 4 : 0;
+      const bob = PB_ON ? 0 : Math.sin(this.time * 2) * 4, jig = hit < 0.3 ? Math.sin(hit * 60) * 4 : 0;   // [v3.13] 새 수정은 돌 받침째 한 그림 → 받침이 뜨지 않게 출렁임 없음(대신 아래 잔잔한 반짝임)
       // 받침 빛
       c.fillStyle = 'rgba(20,10,30,0.28)'; c.beginPath(); c.ellipse(x, y, 34, 10, 0, 0, TAU); c.fill();   // [v3.9] 번지는 빛 대신 납작한 그림자(픽셀 톤)
       const im = this.objPic('crystal');
-      if (im) { const w = 88, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - w / 2 + jig, y - h * 0.92 + bob, w, h); }
+      if (im) { const w = 88, h = w * im.naturalHeight / im.naturalWidth; c.drawImage(im, x - w / 2 + jig, y - h * 0.92 + bob, w, h);
+        if (PB_ON) {   // 잔잔한 반짝임: 수정 머리 근처 세 자리에서 번갈아 십자 반짝(2.4초에 한 번씩, 아주 짧게)
+          const T = this.time, P = [[-10, -0.72], [9, -0.6], [-2, -0.86]];
+          for (let q = 0; q < 3; q++) { const ph = (T / 2.4 + q / 3) % 1; if (ph > 0.16) continue; const a = Math.sin(ph / 0.16 * Math.PI), s = Math.round(2 + a * 3), px = Math.round(x + P[q][0] + jig), py = Math.round(y - h * 0.92 + h * (1 + P[q][1]) - h * 0.08);
+            c.fillStyle = 'rgba(255,248,255,' + (a * 0.9).toFixed(2) + ')'; c.fillRect(px - s, py - 1, s * 2, 2); c.fillRect(px - 1, py - s, 2, s * 2); }
+        } }
       else {
         c.save(); c.translate(x + jig, y - 40 + bob);
         const gr = c.createLinearGradient(-30, -50, 30, 40); gr.addColorStop(0, '#f5e6ff'); gr.addColorStop(0.5, '#b788ff'); gr.addColorStop(1, '#6a3fd0');
@@ -321,6 +335,14 @@
     drawBoard(c, game) {
       const pal = this.pal(game), px = this.pxOf(game), n = G.NCELL || 20, cs = G.CFG.cell, r = Math.max(6, cs * 0.1);
       const col = px ? PXART[px].slot : [this.alpha(pal.cell[1], 0.5), this.alpha(pal.cellEdge, 0.35)];
+      const pb = this.pbOf(game);
+      if (pb) {   // [v3.13] 판석은 바탕 그림에 들어 있음 — 막힌 칸만 깨진 판석(구멍)을 같은 그림 px 자리에 덮음(compose_map.py와 같은 반올림)
+        const hole = this.pic('hole_' + pb, 'v3/img/map/hole_' + pb + '.png'), q = 0.75;
+        for (let i = 0; i < n; i++) { const t = game.tiles[i]; if (!(t && t.blocked)) continue; const h = G.tiles[i].tower, tw = Math.round((cs - 8) * q);
+          if (hole) { const th = hole.naturalHeight / 3; c.drawImage(hole, Math.round(h[0] * q - tw / 2) / q, Math.round(h[1] * q - tw / 2) / q, tw / q, th / q); }
+          else { c.fillStyle = pal.hole; this.rr(c, h[0] - cs / 2 + 7, h[1] - cs / 2 + 7, cs - 14, cs - 14, r); c.fill(); } }
+        return;
+      }
       for (let i = 0; i < n; i++) {
         const t = game.tiles[i], h = G.tiles[i].tower, x = h[0] - cs / 2 + 4, y = h[1] - cs / 2 + 4, w = cs - 8;
         if (t && t.blocked) { c.fillStyle = pal.hole; this.rr(c, x + 3, y + 3, w - 6, w - 6, r); c.fill(); c.fillStyle = 'rgba(0,0,0,0.3)'; this.rr(c, x + 3, y + 3, w - 6, 10, 4); c.fill(); continue; }

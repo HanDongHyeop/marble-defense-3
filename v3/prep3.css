@@ -108,3 +108,53 @@ body.v3 #infoBox.pinfo { width: 440px; padding: 16px 16px 14px; font-family: Jua
 #infoBox.pinfo { position: absolute; } #infoBox.pinfo .pc-lock { position: absolute; right: 12px; top: 12px; z-index: 2; font: 17px Jua, sans-serif; padding: 5px 10px; border-radius: 10px; border: 3px solid #181b3a; background: #3b4180; color: #fff; box-shadow: 0 4px 0 #181b3a; cursor: pointer; }
 #infoBox.pinfo .pc-lock.on { background: #ffe14a; color: #181b3a; }
 #infoBox.pinfo .pc-name { padding-right: 84px; }
+
+/* [2026-11-30] 계열 시너지 띠(위쪽 · 시간 오른쪽) — 덱 5계열 그림(있으면 켜짐) · 단계 칸 3 · 켜진 효과 · 아군 수/한도 */
+#synBar { position: absolute; left: 126px; right: 10px; top: 72px; height: 50px; z-index: 11; display: flex; align-items: center; gap: 6px; padding: 0 8px; font-family: Jua, sans-serif; color: #fff; text-align: left;
+  background: #262a50; border: 4px solid #181b3a; border-radius: 14px; box-shadow: inset 0 3px 0 #3b4180, 0 5px 0 #181b3a; cursor: pointer; }
+#synBar[hidden] { display: none; }
+body:not(.prepmode) #synBar { display: none; }
+#synBar .sb-k { display: none; }
+#synBar .sb-ic { display: flex; gap: 3px; flex: none; }
+#synBar .sb-ic i { width: 28px; height: 28px; border-radius: 8px; background: #181b3a center / 26px no-repeat; filter: grayscale(1) brightness(.45); opacity: .7; }
+#synBar .sb-ic i.on { filter: none; opacity: 1; background-color: #3b4180; box-shadow: 0 0 0 2px #8fd0ff; }
+#synBar .sb-st { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; overflow: hidden; }
+#synBar .pips { display: flex; gap: 2px; flex: none; } #synBar .pips u { text-decoration: none; width: 22px; height: 24px; border-radius: 6px; background: #181b3a; color: #6a70b8; font-size: 15px; display: flex; align-items: center; justify-content: center; }
+#synBar .pips u.f { background: #8fd0ff; color: #181b3a; }
+#synBar .fx { display: flex; gap: 3px; white-space: nowrap; overflow: hidden; } #synBar .fx em { font-style: normal; font-size: 14px; padding: 1px 5px; border-radius: 7px; background: #1e4a7a; color: #cfeaff; }
+#synBar .fx.off { font-size: 15px; color: #8a90c8; }
+#synBar .sb-cap { flex: none; display: flex; flex-direction: column; align-items: center; line-height: 1; } #synBar .sb-cap small { font-size: 12px; color: #8a90c8; } #synBar .sb-cap b { font-size: 21px; } #synBar .sb-cap b.full { color: #ff8a8a; }
+#synBar[data-step="3"] { border-color: #2a6ab0; box-shadow: inset 0 3px 0 #3b4180, 0 5px 0 #181b3a, 0 0 16px #8fd0ff88; }
+#synBar.synup { animation: synUp 1.2s ease-out; } #synBar.syndown { animation: synDown .9s ease-out; } #synBar.rcfx { animation: rcGlow 1.4s ease-out; }
+@keyframes synUp { 0% { transform: scale(1); } 15% { transform: scale(1.06); box-shadow: 0 0 0 6px #8fd0ff, 0 0 30px #8fd0ff; } 100% { transform: scale(1); } }
+@keyframes synDown { 0%, 40% { box-shadow: 0 0 0 4px #ff5a6a; } 100% { box-shadow: inset 0 3px 0 #3b4180, 0 5px 0 #181b3a; } }
+@keyframes rcGlow { 0% { filter: brightness(1); } 20% { filter: brightness(1.6) drop-shadow(0 0 14px #ffe14a); transform: scale(1.04); } 100% { filter: none; transform: none; } }
+body.prepmode #rollBtn.rcfx, body.prepmode #goldRow.rcfx { animation: rcGlow 1.4s ease-out; }
+
+/* 위쪽 숫자 칸 이름표(웨이브 · 수정) */
+body.prepmode #roundPill { position: relative; }   /* #gauge는 원래 absolute(lab.css) — position을 덮으면 오른쪽으로 밀림 */
+body.prepmode #roundPill::before, body.prepmode #gauge::before { position: absolute; left: 50%; top: -15px; transform: translateX(-50%); font: 14px Jua, sans-serif; color: #fff; text-shadow: 0 2px 0 #181b3a, 0 0 3px #181b3a; white-space: nowrap; }
+body.prepmode #roundPill::before { content: '웨이브'; } body.prepmode #gauge::before { content: '수정 체력'; }
+
+/* 배치 한도가 차면 소환 버튼 */
+body.prepmode #rollBtn.capfull { filter: saturate(.35) brightness(.85); }
+body.prepmode #rollBtn.capfull::after { content: attr(data-cap); position: absolute; left: 10px; right: 10px; bottom: 10px; font: 19px Jua, sans-serif; color: #fff; background: #181b3add; border-radius: 10px; padding: 3px 0; text-align: center; pointer-events: none; }
+
+/* 판 규칙 카드 · 시너지 창 */
+.prepg .gc-card.rc { border-color: #181b3a; box-shadow: inset 0 4px 0 var(--c), 0 7px 0 #181b3a; }
+.prepg .rc-ico { font-size: 46px; color: var(--c); text-shadow: 0 3px 0 #181b3a; line-height: 1.1; }
+.rcfly { position: absolute; z-index: 60; pointer-events: none; transition: transform .75s cubic-bezier(.5, -0.2, .6, 1), opacity .75s; transform-origin: center; }
+.rcfly .gc-card { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 16px; border: 4px solid #181b3a; background: #2e3366; color: #fff; font-family: Jua, sans-serif; }
+.rcfly .gc-name { font-size: 26px; } .rcfly .gc-d { font-size: 18px; color: #c9cdf5; } .rcfly .gc-pick { display: none; }
+.rcfly.go { transform: translate(var(--tx, 0), 120px) scale(.25) rotate(8deg); opacity: 0; }
+.synsheet .ss-fam { display: flex; justify-content: center; gap: 8px; margin: 4px 0 10px; } .synsheet .ss-f { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: .4; filter: grayscale(1); } .synsheet .ss-f.on { opacity: 1; filter: none; }
+.synsheet .ss-f img { width: 54px; height: 54px; border-radius: 12px; background: #181b3a; padding: 4px; } .synsheet .ss-f em { font-style: normal; font-size: 16px; }
+.synsheet .ss-row { display: grid; grid-template-columns: 90px 1fr 60px; gap: 8px; align-items: center; padding: 8px 12px; margin: 5px 0; border-radius: 10px; background: #181b3a; color: #8a90c8; font-size: 20px; text-align: left; }
+.synsheet .ss-row.on { background: #1e4a7a; color: #fff; box-shadow: 0 0 0 2px #8fd0ff; } .synsheet .ss-n { color: #8fd0ff; } .synsheet .ss-s { font-size: 16px; text-align: right; }
+.synsheet .ss-cap { margin-top: 10px; font-size: 18px; color: #c9cdf5; }
+.synsheet .ss-rc { text-align: left; background: #181b3a; border-radius: 10px; padding: 6px 12px; margin: 5px 0; } .synsheet .ss-rc b { font-size: 20px; color: #ffe14a; } .synsheet .ss-rc small { display: block; font-size: 16px; color: #c9cdf5; }
+.synsheet .btns { margin-top: 12px; }
+/* 등급업 조건 줄 · 신화석 비용 */
+#infoBox.pinfo .pc-gate { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; } #infoBox.pinfo .pc-gate span { font-size: 16px; color: #ff9a9a; background: #181b3a; border-radius: 8px; padding: 3px 9px; }
+#infoBox.pinfo .pc-gate span.ok { color: #8ef08c; } #infoBox.pinfo .pc-gate b { color: #fff; }
+.prepg .sub b.gem { color: #d9a8ff; }

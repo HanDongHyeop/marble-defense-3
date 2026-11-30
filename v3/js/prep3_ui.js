@@ -23,6 +23,7 @@
     $('pbGo').addEventListener('click', e => {
       e.stopPropagation(); const A = root.App, ui = A.ui; if (!A.game || ui.inputLocked && ui.inputLocked()) return;
       root.SFX.init && root.SFX.init();
+      if (A.game.rcOffer) { ui.rcCard(); return; }
       const pend = A.game.towersList().find(t => t.tower.ready || t.tower.awkReady);
       if (pend) { ui.prepCard(pend.i); return; }   // 고를 카드가 남아 있으면 먼저
       if (A.cmd('startBattle')) { root.SFX.click && root.SFX.click(); if (root.HAPTIC) root.HAPTIC.play('select'); }
@@ -38,14 +39,15 @@
     const b = bar(), prep = g.phase === 'prep' && !g.over;
     document.body.classList.toggle('inprep', prep);
     if (b.hidden === prep) b.hidden = !prep;
+    this.synPaint(g);
     if (prep) {
       const nx = g.round + 1, boss = nx % 5 === 0, pend = g.towersList().filter(t => t.tower.ready || t.tower.awkReady).length;
       const left = g.prepLeft(), sec = Math.ceil(left), full = g.round ? PR.P.prepTime : PR.P.firstPrep;
-      const t1 = `다음 ${nx}웨이브${boss ? '(보스)' : ''}까지 ${sec}초`, t2 = pend ? `고를 카드 ${pend}장 — 캐릭터 위 ! 를 누르세요` : '조합 준비 · 소환하고 먹여서 키우세요', t3 = pend ? '카드 고르기' : '바로 시작';
+      const t1 = `다음 ${nx}웨이브${boss ? '(보스)' : ''}까지 ${sec}초`, t2 = g.rcOffer ? '판 규칙 카드를 고르세요' : pend ? `등급업 ${pend}명 — 머리 위 ⬆ 캐릭터를 누르세요` : '먹이기 · 자리 옮기기(전투가 시작되면 잠겨요)', t3 = (g.rcOffer || pend) ? '카드 고르기' : '바로 시작';
       $('pbFill').style.width = Math.max(0, Math.min(100, left / full * 100)) + '%'; $('prepBar').classList.toggle('hurry', sec <= 3);
       if ($('pbTitle').textContent !== t1) $('pbTitle').textContent = t1;
       if ($('pbSub').textContent !== t2) $('pbSub').textContent = t2;
-      if ($('pbGo').textContent !== t3) { $('pbGo').textContent = t3; $('pbGo').classList.toggle('pend', !!pend); }
+      if ($('pbGo').textContent !== t3) { $('pbGo').textContent = t3; $('pbGo').classList.toggle('pend', !!(pend || g.rcOffer)); }
       const tt = $('timerTxt'), tx = '0:' + String(sec).padStart(2, '0'); if (tt && tt.textContent !== tx) tt.textContent = tx;
     }
   };
@@ -135,10 +137,10 @@
         <div class="gc-pick">이걸로!</div></button>`;
     }).join('');
     const m = this.open(`<div class="mbox prepg"><div class="lr-tag">등급업 · Lv ${tw.lv}</div><h2>${FAMN[tw.type]} ${GN[gg]} → <span class="g${gg + 1}">${GN[gg + 1]}</span></h2>
-      <p class="sub">지금 상태에서 어느 쪽으로 키울지 골라요. 레벨 · 흔적 · 각성은 그대로 이어져요.</p><div class="gc-wrap">${cards}</div></div>`, 'prepm');
+      <p class="sub">지금 상태에서 어느 쪽으로 키울지 골라요. 레벨 · 흔적 · 각성은 그대로 이어져요.${gg === 3 ? ` · <b class="gem">신화석 ${PR.P.legStones}개를 써요</b>` : gg === 4 ? ` · <b class="gem">신화석 ${PR.P.mythStones}개를 써요</b>` : ''}</p><div class="gc-wrap">${cards}</div></div>`, 'prepm');
     m.onclick = e => {
       const c = e.target.closest('[data-br]'); if (!c) return; e.stopPropagation();
-      this.close(); if (this.app.cmd('gradeUp', [i, c.dataset.br])) { if (root.HAPTIC) root.HAPTIC.play('select'); setTimeout(() => this.prepNext(), 650); }
+      this.close(); if (this.app.cmd('gradeUp', [i, c.dataset.br])) { if (root.HAPTIC) root.HAPTIC.play('select'); }
     };
   };
   U.awkCard = function (i) {
@@ -148,7 +150,7 @@
       <p class="sub">세 장 중 하나를 골라요. 고른 효과는 계속 남아요.</p><div class="gc-wrap three">${cards}</div></div>`, 'prepm');
     m.onclick = e => {
       const c = e.target.closest('[data-id]'); if (!c) return; e.stopPropagation();
-      this.close(); if (this.app.cmd('awaken', [i, c.dataset.id])) { if (root.HAPTIC) root.HAPTIC.play('select'); setTimeout(() => this.prepNext(), 500); }
+      this.close(); if (this.app.cmd('awaken', [i, c.dataset.id])) { if (root.HAPTIC) root.HAPTIC.play('select'); }
     };
   };
   U.prepNext = function () {   // 고를 카드가 더 있으면 이어서(준비 시간에만)
@@ -186,8 +188,87 @@
         <div class="pc-name"><b>${nameOf(tw)}</b><span class="pc-tags"><em class="fam">${FAMN[tw.type]}</em><em class="g${gg}">${GN[gg]}</em></span><span class="pc-stars g${gg}">${'★'.repeat(gg)}<i>${'★'.repeat(5 - gg)}</i></span></div></div>
       <div class="pc-lv"><b>Lv ${tw.lv}</b><div class="pc-bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div><span>${goal}</span></div>
       <div class="pc-stats"><div><span>힘</span><b>×${st.dps >= 100 ? Math.round(st.dps) : st.dps.toFixed(1)}</b></div><div><span>공격 속도</span><b>${st.aps.toFixed(2)}</b></div><div><span>반경</span><b>${st.rng.toFixed(1)}칸</b></div></div>
+      ${(() => { const Gi = g.gateInfo(tw); if (!Gi || gg < 3) return ''; return `<div class="pc-sec">${GN[gg + 1]} 등급업 조건</div><div class="pc-gate">${Gi.list.map(q => `<span class="${q.ok ? 'ok' : ''}">${q.ok ? '✔' : '✘'} ${q.txt}${q.need != null ? ` <b>${Math.min(q.cur, q.need)} / ${q.need}</b>` : ''}</span>`).join('')}</div>`; })()}
       <div class="pc-sec">흔적 칸 <b>${tw.tr.length} / ${PR.P.slots[gg]}</b></div><div class="pc-slots">${slots}</div>
       ${chips.length ? `<div class="pc-chips">${chips.join('')}</div>` : ''}${awk}`;
+  };
+
+  // ---------------------------------------------------------------- 계열 시너지 띠(위쪽 · 시간 오른쪽) + 배치 한도
+  const SYM = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
+  const symImg = k => `v3/img/sym/${SYM[k]}.png`;
+  function synBar() {
+    let b = $('synBar'); if (b) return b;
+    b = document.createElement('button'); b.id = 'synBar'; b.type = 'button'; b.setAttribute('aria-label', '계열 시너지');
+    b.innerHTML = '<span class="sb-k">계열</span><span class="sb-ic" id="sbIc"></span><span class="sb-st" id="sbSt"></span><span class="sb-cap" id="sbCap"></span>';
+    $('stage').appendChild(b);
+    b.addEventListener('click', e => { e.stopPropagation(); const ui = root.App && root.App.ui; if (!ui || !ui.g) return; root.SFX.click && root.SFX.click(); ui.synSheet(); });
+    return b;
+  }
+  U.synPaint = function (g) {
+    const b = synBar(); if (b.hidden) b.hidden = false;
+    const I = g.synInfo(), deck = g.deck.slice(0, 5);
+    const sig = deck.map(k => I.kinds.has(k) ? 1 : 0).join('') + '|' + I.step + '|' + g.towersList().length + '/' + g.capOf() + '|' + (g.bond ? 1 : 0);
+    if (sig === this._synSig) return; this._synSig = sig;
+    $('sbIc').innerHTML = deck.map(k => `<i class="${I.kinds.has(k) ? 'on' : ''}" style="background-image:url(${symImg(k)})"></i>`).join('');
+    const CUM = [[], ['공속 +20%'], ['공속 +20%', '피해 +35%'], ['공속 +20%', '피해 +75%', '흔적 +15%p']];
+    $('sbSt').innerHTML = `<span class="pips">${I.need.map((v, k) => `<u class="${k < I.step ? 'f' : ''}">${v}</u>`).join('')}</span>` + (I.step ? `<span class="fx">${CUM[I.step].map(t => `<em>${t}</em>`).join('')}</span>` : `<span class="fx off">${I.need[0]}계열부터 켜져요</span>`);
+    const n = g.towersList().length, cap = g.capOf();
+    $('sbCap').innerHTML = `<small>아군</small><b class="${n >= cap ? 'full' : ''}">${n}/${cap}</b>`;
+    b.dataset.step = I.step;
+    // 소환 버튼: 한도가 차면 '먹여서 자리 만들기'
+    const rb = $('rollBtn'); if (rb) { rb.classList.toggle('capfull', n >= cap); rb.dataset.cap = '아군 ' + n + '/' + cap + ' · 먹여서 자리 만들기'; }
+  };
+  U.synSheet = function () {
+    const g = this.g, I = g.synInfo(), cum = [];
+    const rows = I.need.map((v, k) => { cum.push(PR.SYN_TXT[k]); return `<div class="ss-row ${k < I.step ? 'on' : ''}"><span class="ss-n">${v}계열</span><span class="ss-t">${PR.SYN_TXT[k]}</span><span class="ss-s">${k < I.step ? '켜짐' : '꺼짐'}</span></div>`; }).join('');
+    const ic = g.deck.slice(0, 5).map(k => `<span class="ss-f ${I.kinds.has(k) ? 'on' : ''}"><img src="${symImg(k)}" alt=""><em>${FAMN[k]}</em></span>`).join('');
+    const rc = g.rc.length ? g.rc.map(id => { const c = PR.RC_BY[id]; return `<div class="ss-rc"><b>${c.n}</b><small>${c.d}</small></div>`; }).join('') : '<p class="sub">아직 없어요 · 2 · 5 · 8 · 11 · 14 · 17웨이브가 끝나면 3장 중 1장</p>';
+    const m = this.open(`<div class="mbox prepg synsheet"><div class="lr-tag">계열 시너지</div><h2>서로 다른 계열 ${I.n} / ${I.max}</h2>
+      <p class="sub">판 위에 서로 다른 계열이 많을수록 <b>모든 아군</b>이 세져요. 단계 효과는 더해져요.</p><div class="ss-fam">${ic}</div>${rows}
+      <div class="ss-cap">판 위 아군 <b>${g.towersList().length} / ${g.capOf()}</b> — 한도가 차면 소환이 막혀요. 먹여서 자리를 만드세요.</div>
+      <div class="lr-tag" style="margin-top:14px">이번 판 규칙 카드</div>${rc}
+      <div class="btns"><button class="btn green" data-act="ok">닫기</button></div></div>`, 'prepm');
+    m.onclick = e => { if (e.target.closest('[data-act]')) { root.SFX.click && root.SFX.click(); this.close(); } };
+  };
+
+  // ---------------------------------------------------------------- 판 규칙 카드 3장 중 1장 + 고른 뒤 적용 연출
+  const RCC = { all: '#ffe14a', summon: '#8ef08c', gold: '#ffd23a', syn: '#8fd0ff', fire: '#ff7a3a', trace: '#c07aff' };
+  const RCI = { all: '✦', summon: '＋', gold: '●', syn: '◆', fire: '♨', trace: '◎' };
+  U.rcCard = function () {
+    const g = this.g; if (!g || !g.rcOffer) return;
+    const cards = g.rcOffer.map(id => { const c = PR.RC_BY[id]; return `<button class="gc-card rc" data-rc="${id}" style="--c:${RCC[c.fx] || '#ffe14a'}"><div class="rc-ico">${RCI[c.fx] || '✦'}</div><div class="gc-name">${c.n}</div><div class="gc-d big">${c.d}</div><div class="gc-pick">이걸로!</div></button>`; }).join('');
+    const m = this.open(`<div class="mbox prepg"><div class="lr-tag">${g.round}웨이브 보상 · 판 규칙 카드</div><h2>이번 판 규칙을 바꿔요</h2>
+      <p class="sub">고른 카드는 이 판 끝까지 계속돼요</p><div class="gc-wrap three">${cards}</div></div>`, 'prepm');
+    m.onclick = e => {
+      const c = e.target.closest('[data-rc]'); if (!c) return; e.stopPropagation();
+      const r = c.getBoundingClientRect(), html = c.outerHTML;
+      this.close();
+      if (this.app.cmd('rcPick', [c.dataset.rc])) { this.rcFly(html, r); if (root.HAPTIC) root.HAPTIC.play('select'); }
+    };
+  };
+  // 고른 카드가 판 가운데로 날아가 사라짐(DOM) → 판 위 물결 · 해당 아군 반짝 + 글씨 · 관련 버튼이 번쩍(렌더러 · CSS)
+  U.rcFly = function (html, r) {
+    const st = $('stage'), sr = st.getBoundingClientRect(), k = sr.width / 720;
+    const d = document.createElement('div'); d.className = 'rcfly'; d.innerHTML = html;
+    d.style.left = ((r.left - sr.left) / k) + 'px'; d.style.top = ((r.top - sr.top) / k) + 'px'; d.style.width = (r.width / k) + 'px';
+    st.appendChild(d); requestAnimationFrame(() => d.classList.add('go'));
+    setTimeout(() => d.remove(), 900);
+  };
+  const flashEl = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 1600); };
+  U.rcApplyFx = function (e) {
+    const g = this.g, Rr = this.app.renderer, col = RCC[e.fx] || '#ffe14a';
+    setTimeout(() => {
+      const G2 = root.GEOM, b = G2.boardRect || { x: 60, y: 300, w: 600, h: 500 }, cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+      Rr.ring(cx, cy, 80, col, 0.9, 10); Rr.ring(cx, cy, 160, col, 1.1, 6); Rr.ring(cx, cy, 260, col, 1.3, 4);
+      Rr.banner(e.n + ' 적용!', col);
+      const hit = t => e.fx === 'all' ? true : e.fx === 'fire' ? (t.tower.type === 'fire' || t.tower.tr.some(q => q.k === 'fire')) : e.fx === 'trace' ? t.tower.tr.length > 0 : false;
+      let k = 0;
+      for (const t of g.towersList()) if (hit(t)) { const p = Rr.drawPos(g, t.i, t.tower); setTimeout(() => { Rr.ring(p[0], p[1] - 40, 46, col, 0.7, 6); if (Rr.mergeFx) Rr.mergeFx(g, t.i, t.tower.tier); if (e.tag) Rr.say(e.tag, col, p[0], p[1] - 130, 1.3, 22); }, 120 + k * 70); k++; }
+      if (e.fx === 'summon') flashEl($('rollBtn'), 'rcfx');
+      if (e.fx === 'gold') flashEl($('goldRow'), 'rcfx');
+      if (e.fx === 'syn') flashEl($('synBar'), 'rcfx');
+      root.SFX.good && root.SFX.good();
+    }, 650);
   };
 
   // ---------------------------------------------------------------- 알림
@@ -204,13 +285,24 @@
       if (R.mergeFx) R.mergeFx(g, e.i, g.tiles[e.i].tower.tier);
       root.SFX.merge && root.SFX.merge(1);
     }
-    if (e.ev === 'upReady') { const p = posOf(e.i); if (p) R.say(GN[e.g + 1] + ' 등급업 준비!', '#ffe14a', p[0], p[1] - 170, 1.4, 26); if (g.phase === 'prep') setTimeout(() => this.prepNext(), 400); }
-    if (e.ev === 'awkReady') { const p = posOf(e.i); if (p) R.say('각성 준비!', '#ff9ad0', p[0], p[1] - 170, 1.4, 26); if (g.phase === 'prep') setTimeout(() => this.prepNext(), 400); }
+    if (e.ev === 'upReady') { const p = posOf(e.i); if (p) R.say(GN[e.g + 1] + ' 등급업 가능! 눌러 보세요', '#ffe14a', p[0], p[1] - 170, 1.5, 24); }
+    if (e.ev === 'awkReady') { const p = posOf(e.i); if (p) R.say('각성 준비!', '#ff9ad0', p[0], p[1] - 170, 1.4, 26); }
     if (e.ev === 'gradeUp' && e.g <= 3) R.banner(GN[e.g] + ' 등급업!', e.g === 2 ? '#7fb8ff' : '#c08cff');
+    if (e.ev === 'rcOffer' && !this.app.bot) setTimeout(() => { if (this.g === g && g.rcOffer && !this.modalOpen()) this.rcCard(); }, 1200);
+    if (e.ev === 'rcPick') this.rcApplyFx(e);
+    if (e.ev === 'syn') {
+      flashEl($('synBar'), e.up ? 'synup' : 'syndown');
+      if (e.up) { R.banner('계열 시너지 ' + e.step + '단계!', '#8fd0ff'); this.toast('계열 시너지 ' + e.step + '단계', PR.SYN_TXT[e.step - 1], '모든 아군 · 위쪽 띠를 누르면 자세히', false, 1.8); }
+      else this.toast('계열 시너지 ' + (e.step ? e.step + '단계로 내려감' : '꺼짐'), e.step ? PR.SYN_TXT[e.step - 1] : '서로 다른 계열이 줄었어요', '', true, 1.5);
+    }
+    if (e.ev === 'capFull') { this.toast('아군 한도 ' + e.cap + '명', '먹여서 자리를 만드세요', '캐릭터를 다른 캐릭터에 끌어 놓기', true, 1.5); root.SFX.error && root.SFX.error(); flashEl($('synBar'), 'rcfx'); }
+    if (e.ev === 'luckSummon') { R.banner(e.tier >= 3 ? '영웅 소환!' : '희귀 소환!', e.tier >= 3 ? '#d9a8ff' : '#8fd0ff'); const p = posOf(e.i); if (p) { R.ring(p[0], p[1] - 40, 60, e.tier >= 3 ? '#c08cff' : '#5aa8e8', 0.9, 8); if (R.mergeFx) R.mergeFx(g, e.i, g.tiles[e.i].tower.tier); } root.SFX.jackpot && root.SFX.jackpot(); }
+    if (e.ev === 'gateNo') this.toast('아직 등급업 조건이 남았어요', '캐릭터를 눌러 조건을 보세요', '', true, 1.4);
+    if (e.ev === 'mythStone' && e.n > 0) this.toast('신화석 +' + e.n, e.why || '', '전설 · 신화 등급업에 써요', false, 1.6);
     if (e.ev === 'lock') { this.toast(e.on ? '🔒 잠금' : '잠금 풀림', e.on ? '자기보다 낮은 등급에는 먹여지지 않아요' : '이제 아무 캐릭터에게나 먹일 수 있어요', '', false, 1.4); if (this.infoI === e.i && !$('infoBox').hidden) this.showInfo(e.i); }
     if (e.ev === 'awaken') R.banner('각성 ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][e.s] + '!', '#ff9ad0');
     if (e.ev === 'battle') { this.toast(e.round + ' 웨이브', e.boss ? '보스 등장!' : '전투 시작!', '전투 중에도 소환 · 먹이기는 돼요', false, 1.6); this.hideInfo && this.hideInfo(); }
-    if (e.ev === 'prep') { this.toast(e.round + ' 웨이브 끝!', '금화 +' + (e.pay + e.interest), `웨이브 보상 ${e.pay} · 이자 ${e.interest} · 준비 ${PR.P.prepTime}초`, false, 2.2); root.SFX.good && root.SFX.good(); setTimeout(() => this.prepNext(), 900); }
+    if (e.ev === 'prep') { this.toast(e.round + ' 웨이브 끝!', '금화 +' + (e.pay + e.interest), `웨이브 보상 ${e.pay} · 이자 ${e.interest} · 준비 ${PR.P.prepTime}초`, false, 2.2); root.SFX.good && root.SFX.good(); }
   };
 
   // ---------------------------------------------------------------- 규칙 카드(첫 판) · 튜토리얼 끄기
@@ -235,7 +327,7 @@
     const baseDraw = R.drawAlly, baseBadge = R.lvBadge;
     R.drawAlly = function (c, game, t, hi) { this._ptw = game && game.prepOn ? t.tower : null; this._pg = game; try { return baseDraw.call(this, c, game, t, hi); } finally { this._ptw = null; } };
     R.lvBadge = function (c, x, y, g, age, seed) {
-      const tw = this._ptw; if (!tw) return baseBadge.call(this, c, x, y, g, age, seed);
+      const tw = this._ptw; if (!tw) return;   // [2026-11-30 사용자] 실시간 모드도 머리 위 'Lv.1~MAX'(= 등급) 글씨를 지움 — 등급은 캐릭터 테두리 색으로
       const GT = { 1: '#ffffff', 2: '#8fd0ff', 3: '#d9a8ff', 4: '#ffc35a', 5: '#ff7a8a' }, OUT = '#181b3a';
       let lift = 0; if (age >= 0 && age < 0.4) lift = -Math.sin(age / 0.4 * Math.PI) * 10;
       // [2026-11-26 사용자] 레벨 글씨는 지움(등급은 캐릭터 테두리 색으로 · 레벨이 높은 일반이 더 좋아 보이는 착각 방지). 흔적 점 · ! · 도시락 · 잠금만
@@ -243,8 +335,18 @@
       c.save(); c.font = '24px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
       // 흔적 점(계열 색 · 레벨만큼 진하게) — 글씨 아래
       const n = tw.tr.length; if (n) { const w = 14, x0 = x - (n - 1) * w / 2; if (tw.locked) { /* 자물쇠 아래로 */ } for (let k = 0; k < n; k++) { const t = tw.tr[k]; c.beginPath(); c.arc(x0 + k * w, ty + 12, 5.5, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(x0 + k * w, ty + 12, 4, 0, Math.PI * 2); c.globalAlpha = 0.45 + 0.55 * t.lv / 3; c.fillStyle = TRC[t.k]; c.fill(); c.globalAlpha = 1; if (t.lv >= 3) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); } } }
-      // '!' = 고를 카드 있음(통통 튐)
-      if (tw.ready || tw.awkReady) { const b = Math.abs(Math.sin(this.time * 5)) * 6, cx = x + 24, cy = ty - 10 - b; c.beginPath(); c.arc(cx, cy, 13, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(cx, cy, 10.5, 0, Math.PI * 2); c.fillStyle = tw.awkReady ? '#ff9ad0' : '#ffe14a'; c.fill(); c.font = '18px Disp, Jua, sans-serif'; c.fillStyle = OUT; c.fillText('!', cx, cy + 6.5); }
+      // 달성(눌러서 등급업 · 각성) = 노랑 ⬆ / 분홍 ✦ 말풍선(통통 튐) · 미달성(레벨은 찼는데 조건이 남음) = 회색 자물쇠 + 진행 고리
+      if (tw.ready || tw.awkReady) {
+        const b = Math.abs(Math.sin(this.time * 5)) * 6, cx = x, cy = ty - 22 - b, col = tw.awkReady ? '#ff9ad0' : '#ffe14a';
+        c.beginPath(); c.moveTo(cx - 6, cy + 13); c.lineTo(cx + 6, cy + 13); c.lineTo(cx, cy + 21); c.closePath(); c.fillStyle = OUT; c.fill();
+        c.beginPath(); c.arc(cx, cy, 15, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(cx, cy, 12.5, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+        c.fillStyle = OUT; if (tw.awkReady) { this.star(c, cx, cy, 8, OUT); } else { c.beginPath(); c.moveTo(cx, cy - 8); c.lineTo(cx + 7, cy); c.lineTo(cx + 3, cy); c.lineTo(cx + 3, cy + 7); c.lineTo(cx - 3, cy + 7); c.lineTo(cx - 3, cy); c.lineTo(cx - 7, cy); c.closePath(); c.fill(); }
+      } else if (tw.gateWait) {
+        const cx = x, cy = ty - 20, k = Math.max(0, Math.min(1, tw.gateProg || 0));
+        c.beginPath(); c.arc(cx, cy, 14, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(cx, cy, 11.5, 0, Math.PI * 2); c.fillStyle = '#5a5f8a'; c.fill();
+        c.lineWidth = 3.5; c.strokeStyle = '#8ef08c'; c.beginPath(); c.arc(cx, cy, 12.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); c.stroke();
+        c.fillStyle = '#d8dcff'; this.rr(c, cx - 5, cy - 2, 10, 8, 2); c.fill(); c.strokeStyle = '#d8dcff'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy - 2, 3.5, Math.PI, 0); c.stroke();
+      }
       // 도시락(먹이면 레벨 +값)
       if (tw.lunch) { const cx = x - 26, cy = ty - 6; c.fillStyle = OUT; this.rr(c, cx - 12, cy - 10, 24, 20, 5); c.fill(); c.fillStyle = '#ffb04a'; this.rr(c, cx - 9.5, cy - 7.5, 19, 15, 3); c.fill(); c.fillStyle = '#fff4d0'; c.fillRect(cx - 9.5, cy - 2, 19, 3); c.font = '13px Disp, Jua, sans-serif'; c.fillStyle = OUT; c.fillText('+' + tw.lunch, cx, cy + 14 + 6); }
       // 잠금(작은 자물쇠 · 머리 위 가운데)

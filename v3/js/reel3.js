@@ -28,7 +28,7 @@
   const st = { g: null, on: false, readyAt: 0, spin: false, usable: false, born: 0, open: false };
   const LOCK = q.get('reellock') !== '0';   // 시험: ?reellock=0 = 처음부터 열림
   const cost = g => Math.ceil(g.rollCost * R.MUL);
-  const empties = g => g.tiles.filter(t => !t.tower && !t.blocked);
+  const empties = g => (g.capFull && g.capFull()) ? [] : g.tiles.filter(t => !t.tower && !t.blocked);   // [2026-11-30] 준비·전투 모드 배치 한도가 차면 빈 칸 없음과 같게
   const sfx = ui => ui.sfx ? ui.sfx() : null;
   const hap = n => { if (root.HAPTIC) root.HAPTIC.play(n); };
   const snd = (ui, name, v, r) => { const s = sfx(ui); if (s && s.file) s.file(name, v, r); };
