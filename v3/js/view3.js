@@ -342,7 +342,7 @@
       const d = G.laneDir(m.f, m.dir || 1, m.lane), face = Math.abs(d[0]) > 0.01 ? Math.sign(d[0]) : (m.dir || 1) > 0 ? -1 : 1;
       c.fillStyle = 'rgba(20,10,30,0.28)'; c.beginPath(); c.ellipse(x, y + 4, size * 0.4, size * 0.12, 0, 0, TAU); c.fill();
       const hitK = Math.max(0, 1 - (game.t - (m.hitT || -9)) * 8);
-      c.save(); c.translate(x, y - Math.abs(Math.sin(T * 10 + m.id)) * 2); c.rotate(Math.sin(T * 9 + m.id) * 0.05);
+      c.save(); c.translate(x, y - Math.abs(Math.sin(T * 10 + m.id)) * 0.9); c.rotate(Math.sin(T * 9 + m.id) * 0.0225);   // [2026-11-30] 몬스터 흔들림 45%만
       if (face > 0) c.scale(-1, 1);
       if (im) { const h = size * im.naturalHeight / im.naturalWidth; c.drawImage(im, -size / 2, -h * 0.92, size, h); if (hitK > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = hitK * 0.5; c.drawImage(im, -size / 2, -h * 0.92, size, h); } }
       c.restore();
@@ -362,7 +362,7 @@
       if (kind === 'mini') size *= 0.72; if (kind === 'splitter') size *= 0.86; if (kind === 'goldmon') size *= 0.9;
       size *= 1 + (lv - 1) * 0.06;
       const stunned = T < 0 ? false : game.t < m.stunUntil, frozen = game.t < (m.frozenUntil || 0);
-      const hop = stunned || frozen ? 0 : Math.abs(Math.sin((T * (base === 'fast' ? 14 : 8)) + m.id)) * (base === 'giant' || boss ? 3 : 6);
+      const hop = stunned || frozen ? 0 : Math.abs(Math.sin((T * (base === 'fast' ? 14 : 8)) + m.id)) * (base === 'giant' || boss ? 1.35 : 2.7);   // [2026-11-30] 몬스터 흔들림 45%만(그림을 못 받았을 때)
       const d = G.laneDir(m.f, m.dir || 1, m.lane), face = Math.abs(d[0]) > 0.01 ? Math.sign(d[0]) : (m.dir || 1) > 0 ? -1 : 1;
       const x = m.x, y = m.y;
       // 그림자

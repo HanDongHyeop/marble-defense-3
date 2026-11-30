@@ -4,6 +4,9 @@
 //     반대로 바꾸려면 칸 폭 ⅖를 넘어가야 함(흔들림 방지) / 공격이 끝나고 0.6초 뒤 정면 대기로
 //   공격 동작 빠르기 = 시뮬(act3.js)이 정한 값(최대 1.6배). 다음 공격이 오면 마무리 구간을 자르고 다시 시작
 //   몬스터: 걷는 방향에 따라 앞(아래로) · 옆(오른쪽 그림, 왼쪽이면 뒤집기) · 뒤(위로), 맞으면 하얗게 번쩍 + 살짝 밀림 + 피격 동작
+//     [차분하게 2026-11-30 오너 "몬스터 모션 50~60% 줄여 달라 · 크기 말고 흔들림 과장"] 흔들림은 약 45%만 남김(js/anim3_calm.js · tools/bake_calm.py):
+//       걷기 = 프레임마다 깡충 높이 · 좌우 흔들림을 되돌림(그림자는 제자리) · 재생 0.85배 / 맞기 = 가장 크게 젖히는 장을 빼고 남은 장도 덜 젖히게 / 밀림 5→2.2px
+//       끄기(비교용): 주소에 ?calm=0
 //   이펙트: 공격 이펙트(fx_*)는 동작의 시작 장에 그 캐릭터의 발사/타격 자리에서, 타격 이펙트(hit_*)는 맞는 순간 몬스터의 맞는 자리에서
 //     불 계열 폭발은 몸 뒤에 · 앞으로 조금 밀어 · 4~5단계는 줄여 그림(몸을 가리지 않게) / 서리 꼬리는 0.75초로 자름 / 타격 1단계는 크게
 //   그림 = img/px/anim · img/px/fx2 시트(tools/bake_anim.py · 재생 표 js/anim3.js). 시트를 못 받았으면 정지 그림으로(아이폰: 오프스크린 캔버스 없음)
@@ -12,6 +15,9 @@
   if (!R || !A3) return;
   try { if (new URLSearchParams(location.search).get('anim3') === '0') return; } catch (e) { }   // 끄기(비교 · 문제 생길 때): ?anim3=0
   const TAU = Math.PI * 2, SPR = 0.52, OUT = '#1d1b3a';
+  let CALM = root.ANIM3_CALM || null;
+  try { if (new URLSearchParams(location.search).get('calm') === '0') CALM = null; } catch (e) { }
+  const MON_KEEP = CALM ? CALM.keep : 1;   // 코드로 더하는 몬스터 흔들림(밀림 · 숨쉬기)도 같은 몫만 남김
   const FAM = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
   const GRADE = { 1: 1, 2: 2, 3: 3, 4: 3, 5: 4, 6: 5 };
   const CONCEPT = { 1: 'meadow', 2: 'snow', 3: 'volcano', 4: 'meadow', 5: 'snow', 6: 'volcano' };
@@ -219,11 +225,18 @@
     let an = Math.abs(d[1]) > Math.abs(d[0]) * 1.2 ? (d[1] > 0 ? 'move_south' : 'move_north') : 'move_east';
     let flip = an === 'move_east' ? (d[0] < 0 ? -1 : 1) : 1;
     if (an === 'move_east') ms.side = flip; else if (ms.side == null) ms.side = 1;
-    const hitAge = T - ms.hitStart;
-    let A = M[an], fi;
-    if (M.hit_east && hitAge >= 0 && hitAge < Math.min(0.5, M.hit_east.order.length / M.hit_east.fps)) { A = M.hit_east; fi = Math.floor(hitAge * A.fps); flip = an === 'move_east' ? flip : (ms.kick > 0 ? -1 : 1); }
-    else fi = stunned || frozen ? 0 : Math.floor((T * A.fps) + m.id * 1.7) % A.order.length;
-    const kAge = T - ms.kickT, kx = kAge < 0.15 ? ms.kick * 5 * (1 - kAge / 0.15) : 0;
+    const hitAge = T - ms.hitStart, CM = CALM && CALM.mons[mi.name], CH = CM && CM.hit_east;
+    let A = M[an], fi, ox = 0, oy = 0, clipY = null;
+    const hitN = M.hit_east ? (CH ? CH.pick.length : M.hit_east.order.length) : 0;
+    if (M.hit_east && hitAge >= 0 && hitAge < Math.min(0.5, hitN / M.hit_east.fps)) {
+      A = M.hit_east; const k = Math.floor(hitAge * A.fps); fi = CH ? CH.pick[k] : k; if (CH) ox = CH.ox[k] || 0;
+      flip = an === 'move_east' ? flip : (ms.kick > 0 ? -1 : 1);
+    } else {
+      const CW = CM && CM[an];
+      fi = stunned || frozen ? 0 : Math.floor((T * (CW ? CW.fps : A.fps)) + m.id * 1.7) % A.order.length;
+      if (CW) { ox = CW.ox[fi] || 0; oy = CW.oy[fi] || 0; clipY = CW.clip; }
+    }
+    const kAge = T - ms.kickT, kx = kAge < 0.15 ? ms.kick * 5 * MON_KEEP * (1 - kAge / 0.15) : 0;
     const ghost = m.stealth && game.t >= (m.revealUntil || 0);
     const hitK = Math.max(0, 1 - (game.t - (m.hitT || -9)) * 8);
     const x = m.x, y = m.y;
@@ -231,7 +244,16 @@
     if (ghost) c.globalAlpha = 0.45;
     c.translate(x + kx, y + 3); c.scale(flip, 1);
     const im = this.sheet(A);
-    if (im) { this.cell(c, A, fi, sc, im); if (hitK > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (ghost ? 0.45 : 1) * hitK * 0.7; this.cell(c, A, fi, sc, im); } }
+    // 몸 그리기: 프레임별 되돌림(ox · oy). oy가 있으면 그림자 줄(clipY) 아래는 제자리, 위(몸)만 내림
+    const paint = () => {
+      if (oy && clipY != null) {
+        const cy = clipY * sc;
+        c.save(); c.beginPath(); c.rect(-4000, cy, 8000, 4000); c.clip(); c.translate(ox * sc, 0); this.cell(c, A, fi, sc, im); c.restore();
+        c.save(); c.beginPath(); c.rect(-4000, cy - 4000, 8000, 4000); c.clip(); c.translate(ox * sc, oy * sc); this.cell(c, A, fi, sc, im); c.restore();
+      } else if (ox) { c.save(); c.translate(ox * sc, 0); this.cell(c, A, fi, sc, im); c.restore(); }
+      else this.cell(c, A, fi, sc, im);
+    };
+    if (im) { paint(); if (hitK > 0) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = (ghost ? 0.45 : 1) * hitK * 0.7; paint(); } }
     else { c.scale(flip, 1); c.translate(0, -3); const st = boss ? this.bossPic(CONCEPT[game.chapter || 1] || 'meadow') : this.pic('mS_' + mi.name, 'v3/img/px/mon/' + mi.name + '.png'); if (st) { const w = size, h = w * st.naturalHeight / st.naturalWidth; c.drawImage(st, -w / 2, -h * 0.9, w, h); } }
     c.restore();
     // 상태 표식
@@ -258,7 +280,7 @@
     const cpt = CONCEPT[game.chapter || 1] || 'meadow', M = A3.mons[cpt + '_boss'], A = M && M.move_south;
     if (!A || !this.sheet(A)) return baseDen.call(this, c, game);
     const T = this.time, b = Math.sin(T * 2.2), sc = 112 / M.canvas;
-    c.save(); c.translate(S0[0] + 2, S0[1] + 50); c.scale(1 + b * 0.025, 1 - b * 0.03); this.cell(c, A, 0, sc); c.restore();
+    c.save(); c.translate(S0[0] + 2, S0[1] + 50); c.scale(1 + b * 0.025 * MON_KEEP, 1 - b * 0.03 * MON_KEEP); this.cell(c, A, 0, sc); c.restore();
   };
 
   // ------------------------------------------------------------------ 이펙트(공격 · 타격 · 회복)

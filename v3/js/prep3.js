@@ -29,6 +29,12 @@
     hpMul: 0.9,                       // 밸런스(봇: 0.85 → 1장 보통 94% · 1.0 → 58%)
     interestPer: 25, interestMax: 8,  // 이자 = 가진 금화 25마다 +1(최대 +8)
     prepTime: 10, firstPrep: 15,      // 웨이브 사이 준비 시간(초) · 첫 웨이브 전
+    // [2026-11-30 사용자] 배치 한도 · 계열 시너지 · 판 규칙 카드 · 준비 시간 자리 옮기기 · 단거리
+    cap: 8,                           // 판 위 아군 최대 수(넘으면 소환 · 미니릴 · 행운 뽑기가 막힘 → 먹여서 자리 만들기)
+    syn: [3, 4, 5],                   // 서로 다른 계열 수 → 시너지 1 · 2 · 3단계(덱은 5계열)
+    synFx: [{ aps: 0.15 }, { dmg: 0.25 }, { dmg: 0.25, proc: 0.15 }],   // 단계마다 더해짐(3단계 = 공속 +15% · 피해 +50% · 흔적 확률 +15%p)
+    short: { fire: 1.2, light: 1.2 }, shortPow: 1.5,   // 단거리(용 · 기사): 반경 120px(길에 붙은 칸에서만 닿음) · 피해 ×1.5
+    rcAt: [2, 5, 8, 11, 14, 17],      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
   };
   let on = false;
   if (isNode) { on = !!process.env.PREP; if (process.env.PREPX) Object.assign(P, JSON.parse(process.env.PREPX)); }
@@ -74,8 +80,32 @@
   const AWK_BY = {}; for (const c of AWK_ALL) AWK_BY[c.id] = c; for (const k in AWK_FAM) for (const c of AWK_FAM[k]) AWK_BY[c.id] = c;
   const awkText = (c, s) => c.d.replace('{v}', c.raw ? c.v[s] : Math.round(c.v[s] * 100));
 
+  // 계열 시너지 단계 문구(화면 · 문서 공통)
+  const SYN_TXT = ['공격 속도 +15%', '피해 +25%', '피해 +25% · 흔적 확률 +15%p'];
+  // 판 규칙 카드(보스 코어를 가볍게) — fx = 고른 순간 무엇이 반짝일지(all 아군 · summon 소환 버튼 · gold 금화 · syn 시너지 띠 · fire 불 계열/화상 · trace 흔적 가진 아군)
+  const RC = [
+    { id: 'pocket', n: '넓은 주머니', d: '모든 캐릭터의 흔적 칸 +1', fx: 'all', tag: '흔적 칸 +1' },
+    { id: 'lunch', n: '도시락 풍년', d: '소환할 때 도시락이 붙을 확률 3배(6% → 18%)', fx: 'summon' },
+    { id: 'blaze', n: '번지는 불', d: '화상이 옆 적 1명에게도 번져요(60%)', fx: 'fire', tag: '화상 번짐' },
+    { id: 'feast', n: '잔치', d: '먹이기 레벨 +1 더 · 대신 소환 비용이 30% 더 빨리 올라요', fx: 'all', tag: '먹이기 +1' },
+    { id: 'twin', n: '쌍둥이 소환', d: '소환할 때 25%로 하나 더(빈 칸 · 한도 안)', fx: 'summon' },
+    { id: 'cap', n: '지휘 한도 +2', d: '판 위 아군 한도 +2', fx: 'syn' },
+    { id: 'bond', n: '계열 결속', d: '계열 시너지가 한 종류 적어도 켜져요(2 · 3 · 4종)', fx: 'syn' },
+    { id: 'pure', n: '순수 혈통', d: '같은 계열 먹이기(메인 강화) 최대 3 → 6 · 1마다 피해 +15%', fx: 'all', tag: '메인 강화 ↑' },
+    { id: 'goldw', n: '황금 웨이브', d: '처치 금화는 0 · 대신 웨이브 보상 ×1.8', fx: 'gold' },
+    { id: 'interest', n: '이자 왕', d: '이자 = 금화 15마다 +1 · 최대 +20', fx: 'gold' },
+    { id: 'amp', n: '흔적 증폭', d: '모든 흔적 확률 +15%p', fx: 'trace', tag: '흔적 +15%p' },
+    { id: 'rush', n: '급행 성장', d: '등급업 문턱 레벨 −25%', fx: 'all', tag: '문턱 −25%' },
+    { id: 'giant', n: '거인 사냥꾼', d: '보스에게 주는 피해 +50%', fx: 'all', tag: '보스 +50%' },
+    { id: 'rare', n: '행운의 부름', d: '소환할 때 12%로 희귀가 나와요', fx: 'summon' },
+    { id: 'cheap', n: '떨이 시장', d: '소환 비용이 오르는 폭이 절반', fx: 'summon' },
+    { id: 'lone', n: '정예 부대', d: '판 위 아군이 5명 이하면 모든 아군 피해 +40%', fx: 'all', tag: '5명 이하 +40%' },
+    { id: 'swift', n: '빠른 준비', d: '준비 시간 10초 → 6초 · 대신 웨이브 보상 +40%', fx: 'gold' },
+  ];
+  const RC_BY = {}; for (const c of RC) RC_BY[c.id] = c;
+
   const UPX = 120 / 1.68;
-  function install(SIM, D) {
+  function install(SIM, D, G) {
     const Base = SIM.Game, GR = isNode ? require('./grade3.js') : root.GRADE3;
     const GRADE = GR.GRADE, TIER_OF = GR.TIER_OF, ECON = D.ECON;
     const gOf = tw => GRADE[tw.tier] || 1;
@@ -88,15 +118,79 @@
         this.phase = 'prep'; this.debt = 0; this.kAcc = 0; this.prepEnd = this.t + P.firstPrep;
         this.stats.feeds = 0; this.stats.gradeUps = 0; this.stats.battleT = []; this.battleT0 = 0;
         this.gold += P.startGold;
+        Object.assign(this, { rc: [], rcOffer: null, slotAdd: 0, lunchMul: 1, feedAdd: 0, stepMul: 1, capAdd: 0, bond: 0, mainMax: 3, mainV: P.mainUp, goldw: 0, intPer: P.interestPer, intMax: P.interestMax,
+          procAdd: 0, thrMul: 1, bossAdd: 0, rareP: 0, lone: 0, waveK: 1, twinP: 0, blaze: 0, prepT: P.prepTime, costAcc: 0, synStep: 0 });
+      }
+      // ---------------------------------------------------------------- 배치 한도 · 계열 시너지
+      capOf() { return P.cap + (this.capAdd || 0); }
+      capFull() { return this.prepOn && this.towersList().length >= this.capOf(); }
+      synInfo() {
+        const kinds = new Set(this.towersList().map(t => t.tower.type)), n = kinds.size, need = P.syn.map(v => v - (this.bond ? 1 : 0));
+        let step = 0; for (const v of need) if (n >= v) step++;
+        return { n, need, step, kinds, max: this.deck.length };
+      }
+      synMods() {
+        if (this._synT === this.t && this._synM) return this._synM;
+        const st = this.synInfo().step, o = { dmg: 0, aps: 0, proc: 0 };
+        for (let k = 0; k < st; k++) for (const q in P.synFx[k]) o[q] += P.synFx[k][q];
+        this._synT = this.t; this._synM = o;
+        if (st !== this.synStep) { const up = st > this.synStep; this.synStep = st; this.emit('syn', { step: st, up }); }
+        return o;
+      }
+      slotsOf(tw) { return P.slots[gOf(tw)] + (this.slotAdd || 0); }
+      thrOf(g) { return Math.max(P.lvStart[g] + 1, Math.round(P.thr[g] * (this.thrMul || 1))); }
+      // 준비 시간에만 빈 칸으로 끌어 자리 옮기기(전투가 시작되면 잠김)
+      get canMove() { return this.prepOn ? this.phase === 'prep' : !!this._cm; }
+      set canMove(v) { this._cm = v; }
+      moveTo(a, b) { if (this.prepOn && this.phase !== 'prep') return false; const ok = super.moveTo(a, b); if (ok) { this._synT = null; this.synMods(); } return ok; }
+      // 길을 얼마나 덮는지(봇 · 배치 안내용): 길 위 점 중 반경 r(판 좌표) 안에 드는 비율
+      pathCover(i, r) {
+        if (!G || !G.laneUV || !G.tiles[i] || !G.tiles[i].padUV) return 0;
+        const p = G.tiles[i].padUV, lanes = G.lanes > 1 ? G.lanes : 1; let hit = 0, n = 0;
+        for (let L = 0; L < lanes; L++) for (let f = 0.5; f < 24; f += 0.5) { const q = G.laneUV(f, 0, L); n++; if (Math.hypot(q[0] - p[0], q[1] - p[1]) - 0.5 <= r + 0.5) hit++; }
+        return n ? hit / n : 0;
+      }
+      // ---------------------------------------------------------------- 판 규칙 카드
+      rcMake() {
+        const pool = RC.filter(c => !this.rc.includes(c.id)).map(c => c.id);
+        for (let n = pool.length - 1; n > 0; n--) { const j = this.rand(n + 1); [pool[n], pool[j]] = [pool[j], pool[n]]; }
+        this.rcOffer = pool.slice(0, 3); this.emit('rcOffer', { ids: this.rcOffer });
+      }
+      rcPick(id) {
+        if (!this.rcOffer || this.over) return false;
+        if (!this.rcOffer.includes(id)) id = this.rcOffer[0];
+        const c = RC_BY[id]; this.rc.push(id); this.rcOffer = null;
+        switch (id) {
+          case 'pocket': this.slotAdd++; break;
+          case 'lunch': this.lunchMul = 3; break;
+          case 'blaze': this.blaze = 1; break;
+          case 'feast': this.feedAdd++; this.stepMul *= 1.3; break;
+          case 'twin': this.twinP = 0.25; break;
+          case 'cap': this.capAdd += 2; break;
+          case 'bond': this.bond = 1; break;
+          case 'pure': this.mainMax = 6; this.mainV = 0.15; break;
+          case 'goldw': this.goldw = 1; break;
+          case 'interest': this.intPer = 15; this.intMax = 20; break;
+          case 'amp': this.procAdd += 0.15; break;
+          case 'rush': this.thrMul = 0.75; for (const t of this.towersList()) this.checkUp(t.i); break;
+          case 'giant': this.bossAdd += 0.5; break;
+          case 'rare': this.rareP = 0.12; break;
+          case 'cheap': this.stepMul *= 0.5; break;
+          case 'lone': this.lone = 1; break;
+          case 'swift': this.prepT = 6; this.waveK *= 1.4; this.prepEnd = Math.min(this.prepEnd, this.t + 6); break;
+        }
+        this._synT = null; this.synMods();
+        this.emit('rcPick', { id, fx: c.fx, tag: c.tag || '', n: c.n });
+        return true;
       }
       // ---------------------------------------------------------------- 흐름: 준비 ↔ 전투
       step(dt) {
         if (!this.prepOn) return super.step(dt);
         if (this.phase !== 'prep') { super.step(dt); this.stepBattle(); return; }
         if (this.over || this.paused) return;
-        this.t += dt;   // 준비 시간: 몬스터 없음(남은 탄만 마저 날아감) · 시간이 다 되면 다음 웨이브
-        this.updateShots(dt);
-        if (this.t >= this.prepEnd) this.startBattle();
+        this.t += dt;   // 준비 시간: 몬스터 없음(남은 탄만 마저 날아감) · 시간이 다 되면 다음 웨이브(판 규칙 카드를 고르는 중이면 기다림)
+        this.updateShots(dt); this.synMods();
+        if (this.t >= this.prepEnd && !this.rcOffer) this.startBattle();
       }
       // 전투: 판에 몬스터가 하나도 안 남으면(처치 · 수정 도착) 바로 준비 시간으로(실험실의 '3초 뒤 다음 라운드'를 기다리지 않음)
       stepBattle() {
@@ -107,6 +201,7 @@
       prepLeft() { return this.prepOn && this.phase === 'prep' ? Math.max(0, this.prepEnd - this.t) : 0; }
       startBattle() {
         if (!this.prepOn || this.phase !== 'prep' || this.over) return false;
+        if (this.rcOffer) this.rcPick(this.rcOffer[0]);   // 안 고르고 시작하면 첫 장
         this.phase = 'battle'; this.battleT0 = this.t;
         this._go = true; try { this.startRound(); } finally { this._go = false; }
         this.emit('battle', { round: this.round, boss: this.round % 5 === 0 });
@@ -130,11 +225,12 @@
         this.phase = 'prep';
         for (const m of this.monsters) if (m.alive && m.kind === 'truck') { m.alive = false; this.emit('truckGone', {}); }
         this.monsters = this.monsters.filter(m => m.alive);
-        const pay = Math.round(this.debt); this.debt = 0;
-        const it = Math.min(P.interestMax, Math.floor(this.gold / P.interestPer));
+        const pay = Math.round(this.debt * this.waveK * (this.goldw ? 1.8 : 1)); this.debt = 0;
+        const it = Math.min(this.intMax, Math.floor(this.gold / this.intPer));
         this.gold += pay + it;
-        this.stats.battleT.push(+(this.t - this.battleT0).toFixed(1)); this.prepEnd = this.t + P.prepTime;
+        this.stats.battleT.push(+(this.t - this.battleT0).toFixed(1)); this.prepEnd = this.t + this.prepT;
         this.emit('prep', { round: this.round, pay, interest: it, next: this.round + 1, boss: (this.round + 1) % 5 === 0 });
+        if (P.rcAt.includes(this.round) && !this.over) this.rcMake();
       }
       // 보스 라운드: 준비 시간을 이미 가졌으니 기다리지 않고 바로 등장
       spawnBoss() { if (!this.prepOn) return super.spawnBoss(); this.bossWait = null; this.bossGap = null; this.spawnBossNow(); }
@@ -149,16 +245,33 @@
         if (!this.prepOn || m.boss || m.kind === 'truck') return super.kill(m, src);
         const g0 = this.gold; super.kill(m, src);
         const got = (this.gold - g0) / this.cntMul();
-        if (got > 0) { this.gold = g0; this.kAcc += got * P.killGold; const k = Math.floor(this.kAcc); this.kAcc -= k; this.gold += k; this.debt += got * (1 - P.killGold); }
+        if (got > 0) { this.gold = g0; const kg = this.goldw ? 0 : P.killGold; this.kAcc += got * kg; const k = Math.floor(this.kAcc); this.kAcc -= k; this.gold += k; this.debt += got * (1 - kg); }
       }
 
+      summon() {
+        if (!this.prepOn) return super.summon();
+        if (this.capFull()) { this.emit('capFull', { cap: this.capOf() }); return false; }
+        const c0 = this.rollCost; this._summoning = true; let ok;
+        try { ok = super.summon(); } finally { this._summoning = false; }
+        if (!ok) return ok;
+        this.costAcc += ECON.rollStep * this.stepMul; const add = Math.floor(this.costAcc); this.costAcc -= add; this.rollCost = c0 + add;
+        if (this.twinP && this.r() < this.twinP && !this.capFull()) { const e = this.tiles.filter(t => !t.tower && !t.blocked); if (e.length) { const t = this.pickOne(e); this.build(t.i, this.buildPick(), 1); this.emit('summon', { i: t.i, twin: 1 }); } }
+        this._synT = null; this.synMods();
+        return ok;
+      }
+      gambleInfo(kind) { const I = super.gambleInfo(kind); if (this.capFull()) { I.ok = false; I.empty = false; } return I; }
+      burn(m, dps) {
+        super.burn(m, dps);
+        if (this.prepOn && this.blaze && !this._bz && m && m.alive) { const o = this.near(m, 1.2)[0]; if (o) { this._bz = 1; try { super.burn(o, dps * 0.6); } finally { this._bz = 0; } } }
+      }
       // ---------------------------------------------------------------- 캐릭터 상태
       build(i, type, tier) {
+        if (this.prepOn && this._summoning && tier === 1 && this.rareP && this.r() < this.rareP) tier = 2;
         const r = super.build(i, type, tier), tw = this.tiles[i].tower;
         if (this.prepOn && tw) {
           const g = gOf(tw);
           Object.assign(tw, { lv: P.lvStart[g], tr: [], br: [], awk: [], mainUp: 0 });
-          if (g <= 2 && this.r() < P.lunchP) { let x = this.r(); tw.lunch = 3; for (const [v, p] of P.lunchV) { x -= p; if (x <= 0) { tw.lunch = v; break; } } }
+          if (g <= 2 && this.r() < P.lunchP * (this.lunchMul || 1)) { let x = this.r(); tw.lunch = 3; for (const [v, p] of P.lunchV) { x -= p; if (x <= 0) { tw.lunch = v; break; } } }
         }
         return r;
       }
@@ -169,17 +282,17 @@
         for (const t of tw.tr || []) { const T = TR[t.k]; if (T && T.aps) o.aps += T.aps[t.lv - 1]; }
         return o;
       }
-      dmgMul(i) { const m = super.dmgMul(i); if (!this.prepOn) return m; const tw = this.tiles[i].tower, o = this.mods(tw); return m * this.lvMul(tw) * (1 + P.mainUp * (tw.mainUp || 0)) * (1 + o.dmg); }
+      dmgMul(i) { const m = super.dmgMul(i); if (!this.prepOn) return m; const tw = this.tiles[i].tower, o = this.mods(tw); const S = this.synMods(); return m * this.lvMul(tw) * (1 + this.mainV * (tw.mainUp || 0)) * (1 + o.dmg) * (1 + S.dmg) * (P.short[tw.type] ? P.shortPow : 1) * (this.lone && this.towersList().length <= 5 ? 1.4 : 1); }
       lvMul(tw) { const g = gOf(tw); return P.gx[g] * (1 + P.slope[g] * Math.max(0, (tw.lv || 1) - P.lvStart[g])); }
-      apsOf(i) { const a = super.apsOf(i); if (!this.prepOn) return a; return Math.min(10, a * (1 + this.mods(this.tiles[i].tower).aps)); }
-      rangeOf(i) { const r = super.rangeOf(i); if (!this.prepOn || !this.tiles[i].tower) return r; return r + this.mods(this.tiles[i].tower).rng * 100 / UPX; }
+      apsOf(i) { const a = super.apsOf(i); if (!this.prepOn) return a; return Math.min(10, a * (1 + this.mods(this.tiles[i].tower).aps + this.synMods().aps)); }
+      rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const base = P.short[tw.type] && !this.allRange ? P.short[tw.type] * 100 / UPX - 1 : r; return base + this.mods(tw).rng * 100 / UPX; }
       srcOf(i) { const s = super.srcOf(i); if (this.prepOn) s.critChance += this.mods(this.tiles[i].tower).crit; return s; }
       damage(m, amt, dtype, src, opts) {
         if (!this.prepOn || !src || src.tile == null || (opts && opts.tr)) return super.damage(m, amt, dtype, src, opts);
         const tw = this.tiles[src.tile] && this.tiles[src.tile].tower, o = tw ? this.mods(tw) : null;
-        if (o && m.boss && o.boss) amt *= 1 + o.boss;
+        if (o && m.boss && (o.boss || this.bossAdd)) amt *= 1 + o.boss + this.bossAdd;
         const r = super.damage(m, amt, dtype, src, opts);
-        if (tw && tw.tr && tw.tr.length) this.procs(tw, m, amt, dtype, src, o.proc);
+        if (tw && tw.tr && tw.tr.length) this.procs(tw, m, amt, dtype, src, o.proc + this.procAdd + this.synMods().proc);
         return r;
       }
       procs(tw, m, amt, dtype, src, add) {
@@ -206,11 +319,11 @@
       dragMerge(a, b) { return this.prepOn ? this.feed(a, b) : super.dragMerge(a, b); }
       // 먹이면 어떻게 되는지(화면이 고르는 창을 띄울지 정함): kind = main · mainMax · up · max · empty · full
       feedInfo(a, b) {
-        const A = this.tiles[a].tower, B = this.tiles[b].tower, k = A.type, base = 1 + (A.lunch || 0), conv = P.conv[gOf(A)];
-        if (k === B.type) return (B.mainUp || 0) < 3 ? { kind: 'main', k, base, conv } : { kind: 'mainMax', k, base, conv };
+        const A = this.tiles[a].tower, B = this.tiles[b].tower, k = A.type, base = 1 + (A.lunch || 0) + (this.feedAdd || 0), conv = P.conv[gOf(A)];
+        if (k === B.type) return (B.mainUp || 0) < this.mainMax ? { kind: 'main', k, base, conv } : { kind: 'mainMax', k, base, conv };
         const have = B.tr.find(x => x.k === k);
         if (have) return have.lv < 3 ? { kind: 'up', k, lv: have.lv, base, conv } : { kind: 'max', k, base, conv };
-        if (B.tr.length < P.slots[gOf(B)]) return { kind: 'empty', k, base, conv, ask: ['take', 'cancel'], auto: 'take' };
+        if (B.tr.length < this.slotsOf(B)) return { kind: 'empty', k, base, conv, ask: ['take', 'cancel'], auto: 'take' };
         return { kind: 'full', k, base, conv, ask: ['swap', 'level', 'cancel'], auto: 'level' };
       }
       feed(a, b, pick, sw) {
@@ -236,16 +349,16 @@
         B.lv += gain; this.stats.feeds++; this.stats.merges++;
         this.emit('feed', { i: b, a, gain, lv: B.lv, k: I.k, res, lunch: A.lunch || 0, type: B.type, typeA: A.type, tierA: A.tier, d: Math.max(0, d), bonus });
         this.misAdd('merge20', 1);
-        this.checkUp(b);
+        this.checkUp(b); this._synT = null; this.synMods();
         return true;
       }
       checkUp(i) {
         const tw = this.tiles[i] && this.tiles[i].tower; if (!tw || !this.prepOn) return;
         const g = gOf(tw);
-        if (g < 5 && !tw.ready && tw.lv >= P.thr[g]) { tw.ready = 1; this.emit('upReady', { i, g }); }
+        if (g < 5 && !tw.ready && tw.lv >= this.thrOf(g)) { tw.ready = 1; this.emit('upReady', { i, g }); }
         if (g >= 5 && !tw.awkReady && tw.awk.length < 3 && tw.lv >= P.awk[tw.awk.length]) { tw.awkReady = 1; tw.awkOpts = this.awkOffer(tw); this.emit('awkReady', { i }); }
       }
-      nextLv(tw) { const g = gOf(tw); return g < 5 ? P.thr[g] : tw.awk.length < 3 ? P.awk[tw.awk.length] : null; }
+      nextLv(tw) { const g = gOf(tw); return g < 5 ? this.thrOf(g) : tw.awk.length < 3 ? P.awk[tw.awk.length] : null; }
       branches(i) { const tw = this.tiles[i].tower; return BR_OF[tw.type] || ['atk', 'spd']; }
       // 갈래를 고르면 어떻게 바뀌는지(카드에 '지금 → 다음'으로 보여 줌): 잠깐 바꿔 재고 되돌림
       preview(i, br) {
@@ -289,18 +402,23 @@
       setTier(i, tier, why, lucky) {
         const tw = this.tiles[i] && this.tiles[i].tower, g0 = tw ? gOf(tw) : 0;
         const r = super.setTier(i, tier, why, lucky);
-        if (this.prepOn && tw && tw.lv != null && why !== 'merge') { const g = gOf(tw); if (g !== g0) { tw.lv = Math.max(P.lvStart[g], Math.min(tw.lv, g < 5 ? P.thr[g] - 1 : tw.lv)); tw.ready = 0; this.checkUp(i); } }
+        if (this.prepOn && tw && tw.lv != null && why !== 'merge') { const g = gOf(tw); if (g !== g0) { tw.lv = Math.max(P.lvStart[g], Math.min(tw.lv, g < 5 ? this.thrOf(g) - 1 : tw.lv)); tw.ready = 0; this.checkUp(i); } }
         return r;
       }
     }
     for (const k of Object.keys(Base)) if (!(k in PrepGame)) PrepGame[k] = Base[k];
+    PrepGame.__short = P.short;
     SIM.Game = PrepGame;
     return PrepGame;
   }
 
   // ---------------------------------------------------------------- 봇(밸런스 · 자동 확인용)
+  // 봇 카드 선호(앞일수록 먼저) — BOTRC='ids,...'로 바꿔 비교
+  const BOT_RC = (isNode && process.env.BOTRC ? process.env.BOTRC.split(',') : ['bond', 'cap', 'pocket', 'amp', 'rush', 'feast', 'giant', 'rare', 'twin', 'cheap', 'interest', 'goldw', 'pure', 'lunch', 'blaze', 'swift', 'lone']);
   function bot(g) {
     if (g.over || !g.prepOn) return;
+    const nosyn = isNode && process.env.BOTNOSYN;   // 비교용: 계열 상관없이 몰아주기(예전 봇)
+    if (g.rcOffer) { const pick = BOT_RC.find(id => g.rcOffer.includes(id)) || g.rcOffer[0]; g.rcPick(pick); return; }
     if (g.phase === 'prep') for (const t of g.towersList()) {
       const tw = t.tower;
       if (tw.ready) { g.gradeUp(t.i, g.branches(t.i)[0]); return; }
@@ -308,25 +426,39 @@
     }
     const D = g.constructor.__D || (isNode ? require('../../js/data.js') : root.DATA);
     if (g.cmdReady && g.cmdReady() && D.COMMANDERS[g.cmd.id] && D.COMMANDERS[g.cmd.id].mode === 'tap' && g.phase === 'battle') g.useCommander();
+    const L = g.towersList().filter(t => !t.occ), sc = t => (GRADE_(g, t.tower)) * 1000 + t.tower.lv;
+    const cnt = {}; for (const t of L) cnt[t.tower.type] = (cnt[t.tower.type] || 0) + 1;
     {
-      const empty = g.tiles.filter(t => !t.tower && !t.blocked).length;
+      const empty = g.tiles.filter(t => !t.tower && !t.blocked).length, full = g.capFull ? g.capFull() : false;
       if (g.round >= 2) {   // 강화: 판에 가장 많은 계열
-        const cnt = {}; for (const t of g.towersList()) cnt[t.tower.type] = (cnt[t.tower.type] || 0) + (t.tower.lv || 1);
-        const top = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+        const cl = {}; for (const t of L) cl[t.tower.type] = (cl[t.tower.type] || 0) + (t.tower.lv || 1);
+        const top = Object.keys(cl).sort((a, b) => cl[b] - cl[a])[0];
         if (top && g.upgradeCost(top) <= g.rollCost * 2.2 && g.gold >= g.upgradeCost(top)) { g.upgrade(top); return; }
       }
-      if (g.gold >= g.rollCost && empty > 0) { g.summon(); return; }
-      if (empty === 0 || (g.gold < g.rollCost && g.round >= 3 && g.towersList().length >= 6)) {   // 판이 가득하거나 소환할 금화가 없음: 가장 약한 캐릭터를 가장 센 캐릭터에게(도시락 먼저)
-        const L = g.towersList().filter(t => !t.occ), sc = t => (GRADE_(g, t.tower)) * 1000 + t.tower.lv;
+      if (g.gold >= g.rollCost && empty > 0 && !full) { g.summon(); return; }
+      if (full || empty === 0 || (g.gold < g.rollCost && g.round >= 3 && L.length >= 6)) {
+        // 먹일 대상: 가장 센 캐릭터(각성 끝난 신화 제외) · 먹이: 같은 계열이 둘 이상인 것 중 가장 약한 것(시너지 유지) — 없으면 가장 약한 것
         const car = L.filter(t => !(GRADE_(g, t.tower) >= 5 && t.tower.awk.length >= 3)).sort((x, y) => sc(y) - sc(x))[0];
-        const fod = L.filter(t => t !== car).sort((x, y) => (y.tower.lunch || 0) - (x.tower.lunch || 0) || sc(x) - sc(y))[0];
-        if (car && fod) { const I = g.feedInfo(fod.i, car.i); g.feed(fod.i, car.i, I.auto || null); return; }
+        const pool = L.filter(t => t !== car && g.canMerge(t.i, car ? car.i : -1));
+        const dup = nosyn ? pool : pool.filter(t => cnt[t.tower.type] >= 2 || t.tower.type === (car && car.tower.type));
+        const fod = (dup.length ? dup : pool).sort((x, y) => (y.tower.lunch || 0) - (x.tower.lunch || 0) || sc(x) - sc(y))[0];
+        if (car && fod && (dup.length || full || empty === 0)) { const I = g.feedInfo(fod.i, car.i); g.feed(fod.i, car.i, I.auto || null); return; }
+      }
+    }
+    // 준비 시간: 길을 덜 덮는 캐릭터를 더 덮는 빈 칸으로(단거리 먼저 · 센 캐릭터 먼저)
+    if (g.phase === 'prep' && g.canMove && !(isNode && process.env.BOTNOMOVE)) {
+      const free = g.tiles.filter(t => !t.tower && !t.blocked);
+      const order = L.slice().sort((x, y) => ((g.constructor.__short || {})[y.tower.type] ? 1 : 0) - ((g.constructor.__short || {})[x.tower.type] ? 1 : 0) || sc(y) - sc(x));
+      for (const t of order) {
+        const r = g.rangeOf(t.i), c0 = g.pathCover(t.i, r); let best = null, bc = c0 + 0.04;
+        for (const e of free) { const c = g.pathCover(e.i, r); if (c > bc) { bc = c; best = e.i; } }
+        if (best != null) { g.moveTo(t.i, best); return; }
       }
     }
     if (g.phase === 'prep') g.startBattle();
   }
   const GRADE_ = (g, tw) => (g.constructor.GRADE || {})[tw.tier] || tw.tier;
 
-  const API = { install, P, TR, BR, BR_OF, AWK_ALL, AWK_FAM, AWK_BY, awkText, bot, get on() { return on; } };
+  const API = { install, P, TR, BR, BR_OF, AWK_ALL, AWK_FAM, AWK_BY, awkText, bot, RC, RC_BY, SYN_TXT, get on() { return on; } };
   if (isNode) module.exports = API; else root.PREP3 = API;
 })(typeof window !== 'undefined' ? window : globalThis);
