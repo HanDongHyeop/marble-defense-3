@@ -197,3 +197,38 @@ body.prepmode.stonewave #gauge { box-shadow: 0 0 0 3px #d86cff, 0 0 14px #d86cff
 #infoBox.pinfo .pc-role { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; } #infoBox.pinfo .pc-role b { font-size: 18px; color: #fff; width: 100%; }
 #infoBox.pinfo .pc-role .gd { font-size: 15px; color: #8ef08c; } #infoBox.pinfo .pc-role .bd { font-size: 15px; color: #ff9a9a; }
 .synsheet .ss-hab { margin-top: 10px; font-size: 19px; color: #fff; background: #181b3a; border-radius: 10px; padding: 8px 12px; text-align: left; } .synsheet .ss-hab b { color: #ffe14a; } .synsheet .ss-hab small { color: #8ef08c; font-size: 16px; }
+/* [2026-12-01 v4] 같은 그림 합치기 · 흔적 보석 · 정보 카드(공격력 · 흔적 줄 · 다음 등급 식) */
+.tri { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--c); border: 3px solid #181b3a; box-sizing: border-box; font: 15px/1 Jua, sans-serif; font-style: normal; color: #181b3a; }
+.tri::after { content: '?'; } .tri.t-fire::after { content: '화'; } .tri.t-ice::after { content: '빙'; } .tri.t-corrode::after { content: '저'; } .tri.t-gatling::after { content: '속'; } .tri.t-bolt::after { content: '튐'; } .tri.t-combo::after { content: '×2'; font-size: 13px; } .tri.t-light::after { content: '강'; }
+.prepf .pf-new .tri, .prepf .pf-tr .tri { grid-row: span 2; width: 30px; height: 30px; background: var(--c); border: 3px solid #181b3a; border-radius: 50%; }
+.prepf .pf-new, .prepf .pf-tr { grid-template-columns: 32px 1fr; }
+.prepf .fw-res .tri { vertical-align: middle; margin-right: 4px; }
+.prepf .fw-c .pc-stars { font-size: 22px; letter-spacing: 1px; } .prepf .fw-c .pc-stars i { font-style: normal; color: #3b4180; }
+.pc-stars.g1 { color: #e9e5dd; } .pc-stars.g2 { color: #4fb0ff; } .pc-stars.g3 { color: #c58aff; } .pc-stars.g4 { color: #ffc22a; } .pc-stars.g5 { color: #ff6a4c; }
+#infoBox.pinfo .pc-stars { font-size: 26px; letter-spacing: 2px; text-shadow: 0 2px 0 #0d0f24; }
+#infoBox.pinfo .pc-pic.g1 { border-color: #8d8a84; } #infoBox.pinfo .pc-pic.g2 { border-color: #4fb0ff; } #infoBox.pinfo .pc-pic.g3 { border-color: #b86cff; } #infoBox.pinfo .pc-pic.g4 { border-color: #ffc22a; box-shadow: 0 0 12px #ffc22a88; } #infoBox.pinfo .pc-pic.g5 { border-color: #ff5a3c; box-shadow: 0 0 16px #ff5a3caa; }
+#infoBox.pinfo .pc-pic { border-width: 4px; }
+#infoBox.pinfo .pc-tags em.fam { color: #181b3a; background: var(--c); }
+#infoBox.pinfo .pc-tags em.gr { color: #181b3a; } #infoBox.pinfo .pc-tags em.gr.g1 { background: #e9e5dd; } #infoBox.pinfo .pc-tags em.gr.g2 { background: #4fb0ff; } #infoBox.pinfo .pc-tags em.gr.g3 { background: #b86cff; color: #fff; } #infoBox.pinfo .pc-tags em.gr.g4 { background: #ffc22a; } #infoBox.pinfo .pc-tags em.gr.g5 { background: #ff5a3c; color: #fff; }
+#infoBox.pinfo .pc-stats > div.atk { background: #3a2a10; box-shadow: inset 0 0 0 2px #ffc22a; } #infoBox.pinfo .pc-stats > div.atk b { color: #ffe14a; }
+#infoBox.pinfo .pc-stats b small { font-size: 15px; color: #c9cdf5; margin-left: 2px; }
+#infoBox.pinfo .pc-slot { grid-template-columns: 30px auto 1fr; }
+#infoBox.pinfo .pc-slot .tri { grid-row: span 2; }
+#infoBox.pinfo .pc-slot b em { font-style: normal; color: var(--c); margin-left: 2px; }
+#infoBox.pinfo .pc-lunch { margin-left: 8px; font-size: 15px; padding: 1px 8px; border-radius: 8px; background: #ffb04a; color: #181b3a; }
+#infoBox.pinfo .pc-next { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: #181b3a; }
+#infoBox.pinfo .pc-eq { display: flex; align-items: center; gap: 2px; flex: none; } #infoBox.pinfo .pc-eq em { font-style: normal; font-size: 22px; color: #c9cdf5; }
+#infoBox.pinfo .pf-face.s img { width: 46px; height: 46px; object-fit: contain; display: block; }
+#infoBox.pinfo .pf-face.s.g2, #infoBox.pinfo .pf-face.s.g3, #infoBox.pinfo .pf-face.s.g4, #infoBox.pinfo .pf-face.s.g5 { border-radius: 10px; background: #2e3366; }
+#infoBox.pinfo .pc-nt { display: flex; flex-direction: column; gap: 1px; min-width: 0; } #infoBox.pinfo .pc-nt > b { font-size: 20px; } #infoBox.pinfo .pc-nt .pc-stars { font-size: 18px; letter-spacing: 1px; } #infoBox.pinfo .pc-nt small { font-size: 15px; color: #c9cdf5; } #infoBox.pinfo .pc-nt small b.ok { color: #8ef08c; font-size: 15px; }
+#infoBox.pinfo .pc-nt b.g2 { color: #4fb0ff; } #infoBox.pinfo .pc-nt b.g3 { color: #c58aff; } #infoBox.pinfo .pc-nt b.g4 { color: #ffc22a; } #infoBox.pinfo .pc-nt b.g5 { color: #ff6a4c; }
+#infoBox.pinfo .pc-next.myth { flex-direction: column; align-items: flex-start; gap: 2px; } #infoBox.pinfo .pc-next.myth > b { font-size: 20px; color: #ff6a4c; } #infoBox.pinfo .pc-next.myth small { font-size: 15px; color: #c9cdf5; }
+#infoBox.pinfo .pc-next .pc-awk { display: flex; gap: 5px; margin: 0; } #infoBox.pinfo .pc-next .pc-awk em { font-style: normal; font-size: 15px; color: #ffe14a; }
+#infoBox.pinfo .pc-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 15px; color: #8a90c8; } #infoBox.pinfo .pc-foot b { color: #fff; font-size: 17px; } #infoBox.pinfo .pc-foot small { font-size: 13px; }
+#infoBox.pinfo .pc-slot i.tri { width: 30px; height: 30px; border-radius: 50%; background: var(--c); border: 3px solid #181b3a; font-size: 15px; } #infoBox.pinfo .pc-slot i.t-combo { font-size: 12px; }
+#dmgRank { position: absolute; right: 14px; top: 132px; z-index: 6; width: 236px; padding: 8px 10px; border-radius: 14px; background: rgba(24,27,58,0.9); border: 3px solid #181b3a; font-family: Jua, sans-serif; color: #fff; }
+#dmgRank[hidden] { display: none; } #dmgRank .dr-h { display: block; font-size: 16px; color: #ffe14a; font-weight: normal; margin-bottom: 4px; }
+#dmgRank .dr-row { display: grid; grid-template-columns: 16px 44px 1fr 44px; align-items: center; gap: 6px; padding: 2px 0; cursor: pointer; }
+#dmgRank .dr-row em { font-style: normal; font-size: 18px; color: #c9cdf5; } #dmgRank .dr-row b { font-size: 17px; text-align: right; font-weight: normal; }
+#dmgRank .pf-face.s img { width: 40px; height: 40px; object-fit: contain; display: block; }
+#dmgRank .dr-bar { height: 12px; border-radius: 6px; background: #2e3366; overflow: hidden; } #dmgRank .dr-bar i { display: block; height: 100%; border-radius: 6px; }
