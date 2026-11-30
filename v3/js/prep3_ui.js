@@ -252,7 +252,7 @@
     const m = this.open(`<div class="mbox prepg synsheet"><div class="lr-tag">계열 시너지</div><h2>서로 다른 계열 ${I.n} / ${I.max}</h2>
       <p class="sub">판 위에 서로 다른 계열이 많을수록 <b>모든 아군</b>이 세져요. 단계 효과는 더해져요.</p><div class="ss-fam">${ic}</div>${rows}
       <div class="ss-hab"><b>${g.chapter}장 습성</b> ${this.habText().hab}<br><small>추천: ${this.habText().good}</small></div>
-      <div class="lr-tag" style="margin-top:12px">흔적 보석 뜻(다른 계열을 먹이면 생겨요 · 배지 = 단계 Ⅰ~Ⅲ)</div><div class="ss-trs">${Object.keys(PR.TR).sort((a, b) => (g.deck.includes(b) ? 1 : 0) - (g.deck.includes(a) ? 1 : 0)).map(k => `<span>${trIco(k)}<b>${PR.TR[k].n}</b><small>${FAMN[k]} 계열 · ${PR.TR[k].d(1)}</small></span>`).join('')}</div>
+      <div class="lr-tag" style="margin-top:12px">흔적 보석 뜻(다른 계열을 먹이면 생겨요 · 숫자 = 단계 1~3)</div><div class="ss-trs">${Object.keys(PR.TR).sort((a, b) => (g.deck.includes(b) ? 1 : 0) - (g.deck.includes(a) ? 1 : 0)).map(k => `<span>${trIco(k)}<b>${PR.TR[k].n}</b><small>${FAMN[k]} 계열 · ${PR.TR[k].d(1)}</small></span>`).join('')}</div>
       <div class="ss-cap">판 위 아군 <b>${g.towersList().length} / ${g.capOf()}</b> — 한도가 차면 소환이 막혀요. 먹여서 자리를 만드세요.</div>
       <div class="lr-tag" style="margin-top:14px">이번 판 규칙 카드</div>${rc}
       <div class="btns"><button class="btn green" data-act="ok">닫기</button></div></div>`, 'prepm');
@@ -406,10 +406,10 @@
   U.labIntro = function (back) {
     if (!on()) return baseIntro.call(this, back);
     const R = ['<b>똑같은 캐릭터 2명</b>을 끌어서 겹치면 <b>합치기</b> → 한 등급 위 캐릭터(머리 위 <b>별 +1</b>). 짝이 있으면 별판이 <b>초록으로 빛나고 ▲</b>가 떠요.',
-      '<b>다른 캐릭터</b>에 놓으면 <b>먹이기</b> → 받는 쪽 발판에 그 계열 <b>흔적 보석</b>(화상 · 얼음 · 튐 …). 보석 배지 = 단계 Ⅰ→Ⅱ→Ⅲ. 놓은 캐릭터는 사라져요.',
+      '<b>다른 캐릭터</b>에 놓으면 <b>먹이기</b> → 받는 쪽 발판에 그 계열 <b>흔적 보석</b>(화상 · 얼음 · 튐 …). 보석 옆 숫자 = 단계 1→2→3. 놓은 캐릭터는 사라져요.',
       '등급 = 발판 색 + 별: 일반 <span class="pc-stars g1">★</span> · 희귀 <span class="pc-stars g2">★★</span> · 영웅 <span class="pc-stars g3">★★★</span> · 전설 <span class="pc-stars g4">★★★★</span> · 신화 <span class="pc-stars g5">★★★★★</span>',
       `웨이브가 끝나면 <b>준비 ${P.prepTime}초</b>(자리 옮기기는 이때만). 금화 보상 + 이자. 캐릭터를 누르면 공격력 · 흔적이 보여요.`];
-    const m = this.open(`<div class="mbox labrule"><div class="lr-tag">준비 · 전투 모드</div><h2>마블 디펜스 3</h2><ol class="howto">${R.map(s => `<li>${s}</li>`).join('')}</ol><div class="btns"><button class="btn green" data-act="go">${back ? '계속하기' : '시작!'}</button></div></div>`, 'labrule');
+    const m = this.open(`<div class="mbox labrule"><div class="lr-tag">준비 · 전투 모드</div><h2>마블 디펜스 3</h2><ol class="howto">${R.map(s => `<li>${s}</li>`).join('')}</ol><div class="ss-trs lr-trs">${(this.g ? this.g.deck : Object.keys(PR.TR)).filter(k => PR.TR[k]).map(k => `<span>${trIco(k)}<b>${PR.TR[k].n}</b><small>${FAMN[k]} 계열을 먹이면 · ${PR.TR[k].d(1)}</small></span>`).join('')}</div><div class="btns"><button class="btn green" data-act="go">${back ? '계속하기' : '시작!'}</button></div></div>`, 'labrule');
     m.onclick = e => { const b = e.target.closest('[data-act]'); if (!b) return; root.SFX.click && root.SFX.click(); this.close(); if (back) back(); else { this.app.paused = false; if (!this.app.hold) root.SFX.music('battle'); } };
   };
 
@@ -572,6 +572,9 @@
       if (mate) { const b = 0.5 + 0.5 * Math.sin(this.time * 6), up = Math.abs(Math.sin(this.time * 5)) * 4;   // 합칠 짝 있음 = 별판 테두리 초록 깜빡 + 별판 위 가운데 초록 화살표(별 줄 옆에 두면 별로 셈 — 3 · 4 · 6차 인지 테스트)
         c.lineWidth = 4; c.strokeStyle = 'rgba(91,224,91,' + (0.55 + 0.45 * b).toFixed(2) + ')'; this.rr(c, sx0 - 17, ty - 16, (g - 1) * sw + 34, 32, 16); c.stroke();
         const ax = sx0 - 24, ay = ty - 14 - up; c.beginPath(); c.moveTo(ax, ay - 11); c.lineTo(ax + 12, ay + 3); c.lineTo(ax - 12, ay + 3); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = OUT; c.stroke(); c.fillStyle = '#5be05b'; c.fill(); }
+      // [v4] 판에서 세기 1위(초당 피해 계산값) = 별판 오른쪽 위 금색 '1위' 표 — 누가 좋은지 판 위에서 바로(9차 인지 테스트)
+      if (pg2 && !this.drag && pg2.towersList().length >= 3) { if (pg2._topT == null || pg2.t - pg2._topT > 0.5) { pg2._topT = pg2.t; let best = null, bd = -1; for (const q of pg2.towersList()) { const d = pg2.statOf(q.i).dps; if (d > bd) { bd = d; best = q.tower.id; } } pg2._topId = best; }
+        if (pg2._topId === tw.id) { const tx = x, tyy = ty - 26; c.fillStyle = OUT; this.rr(c, tx - 20, tyy - 12, 40, 24, 10); c.fill(); c.fillStyle = '#ffd23a'; this.rr(c, tx - 18, tyy - 10, 36, 20, 8); c.fill(); c.fillStyle = OUT; c.font = '16px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('1위', tx, tyy + 1); c.textBaseline = 'alphabetic'; } }
       if (tw.awkReady) {
         const b = Math.abs(Math.sin(this.time * 5)) * 6, cx = x, cy = ty - 34 - b, col = '#ff9ad0';
         c.beginPath(); c.moveTo(cx - 6, cy + 13); c.lineTo(cx + 6, cy + 13); c.lineTo(cx, cy + 21); c.closePath(); c.fillStyle = OUT; c.fill();
