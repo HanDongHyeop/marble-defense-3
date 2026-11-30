@@ -398,7 +398,7 @@
     if (e.ev === 'feed' && R.ghosts && root.GEOM) { const a = root.GEOM.tiles[e.a] && root.GEOM.tiles[e.a].tower, b = root.GEOM.tiles[e.i] && root.GEOM.tiles[e.i].tower; if (a && b) R.ghosts.push({ type: e.typeA, tier: e.tierA, x: a[0], y: a[1] + root.GEOM.CFG.cell * 0.3, tx: b[0], ty: b[1] + root.GEOM.CFG.cell * 0.3, t: R.time, life: 0.32 }); }
     if (e.ev === 'prep' && e.round <= 1) setTimeout(() => this.habToast(), 2600);
     if (e.ev === 'shieldHit' && Math.random() < 0.5) R.say('막음', '#8fd8ff', e.x, e.y, 0.4, 16);
-    if (e.ev === 'tproc') { const col = TRC[e.k]; R.ring(e.x, e.y, 16, col, 0.35, 4); if (Math.random() < 0.35) R.say(PR.TR[e.k].n, col, e.x, e.y - 18, 0.55, 17); }
+    if (e.ev === 'tproc') { const col = TRC[e.k]; R.ring(e.x, e.y, 16, col, 0.35, 4); const seen = (g._trSeen = g._trSeen || {}); if (!seen[e.k]) { seen[e.k] = 1; R.say(PR.TR[e.k].n + '!', col, e.x, e.y - 40, 1.6, 30); if (!this.app.bot) this.toast('흔적 ' + PR.TR[e.k].n + ' 발동', PR.TR[e.k].d(1).replace(/^맞힐 때 \d+%로 /, '맞히면 가끔 '), FAMN[e.k] + ' 계열을 먹이면 생기는 보석이에요', false, 1.8); } else if (Math.random() < 0.35) R.say(PR.TR[e.k].n, col, e.x, e.y - 18, 0.55, 17); }   // [v4] 판마다 흔적이 처음 터지면 이름 · 효과를 크게(보석 이름을 플레이 중에 익히게)
     if (e.ev === 'mythStone' && e.n > 0) this.toast('신화석 +' + e.n, e.why || '', '전설 2개를 신화로 합칠 때 써요', false, 1.6);
     if (e.ev === 'lock') { this.toast(e.on ? '🔒 잠금' : '잠금 풀림', e.on ? '먹이로 쓰이지 않아요(같은 그림 합치기는 돼요)' : '이제 먹이로 쓸 수 있어요', '', false, 1.4); if (this.infoI === e.i && !$('infoBox').hidden) this.showInfo(e.i); }
     if (e.ev === 'awaken') R.banner('각성 ' + ['Ⅰ', 'Ⅱ', 'Ⅲ'][e.s] + '!', '#ff9ad0');
