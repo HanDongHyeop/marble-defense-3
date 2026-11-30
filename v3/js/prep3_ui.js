@@ -200,7 +200,7 @@
     box.innerHTML = `<button class="pc-lock ${tw.locked ? 'on' : ''}" data-lock="1">${tw.locked ? '🔒 먹이 안 됨' : '🔓 먹이 잠금'}</button>
       <div class="pc-top"><div class="pc-pic g${gg}">${face(tw.type, gg)}</div>
         <div class="pc-name"><b>${nameOf(tw)}</b><span class="pc-tags"><em class="fam" style="--c:${TRC[tw.type]}">${FAMN[tw.type]} 계열</em><em class="gr g${gg}">${GN[gg]}</em></span>${stars(gg)}</div></div>
-      <div class="pc-stats"><div class="atk"><span>공격력</span><b>${num(st.hit)}${st.n > 1 ? `<small>×${st.n}발</small>` : ''}</b><em class="rk">세기 판 ${myRank}위 / ${rankAll.length}명</em></div><div><span>공격 속도</span><b>${st.aps.toFixed(1)}<small>/초</small></b></div><div><span>사거리</span><b>${st.rng.toFixed(1)}<small>칸</small></b></div></div>
+      <div class="pc-stats"><div class="atk"><span>공격력</span><b>${num(st.hit)}${st.n > 1 ? `<small>×${st.n}발</small>` : ''}</b><em class="rk">아군 ${rankAll.length}명 중 ${myRank}위</em></div><div><span>공격 속도</span><b>${st.aps.toFixed(1)}<small>/초</small></b></div><div><span>사거리</span><b>${st.rng.toFixed(1)}<small>칸</small></b></div></div>
       <div class="pc-role"><b>${F.role || ''}</b><span class="gd">강: ${F.good || '-'}</span><span class="bd">약: ${F.bad || '-'}</span></div>
       <div class="pc-sec">흔적 <b>${tw.tr.length} / ${S}</b>${tw.lunch ? `<span class="pc-lunch">도시락 +${tw.lunch} · 먹이면 흔적 +${tw.lunch}</span>` : ''}</div><div class="pc-slots">${slots.join('')}</div>
       ${nxt}
