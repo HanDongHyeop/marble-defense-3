@@ -58,11 +58,11 @@
     // 몬스터 습성(장마다 2~3개) — 떼(mini · 작고 많음) · 갑옷(받는 피해 −60%, 관통으로 무시) · 빠름 · 방패(첫 3번 공격을 막음 · 여러 번 때리는 계열이 유리) · 거대 · 하늘(단거리가 못 때림)
     hab: { 1: ['swarm', 'fast'], 2: ['armor', 'fast'], 3: ['shield', 'giant'], 4: ['fly', 'swarm'], 5: ['armor', 'shield'], 6: ['fly', 'armor', 'shield'] },
     habShare: [0.10, 0.03, 0.55],     // 습성 몹 비율 = 0.10 + 0.03 × 웨이브(최대 55%)
-    shieldHits: 3, armorCut: 0.6,
+    shieldHits: 2, armorCut: 0.45, flyMelee: 0,   // [v4] 갑옷 −60% → −45% · 방패 3번 → 2번(3 · 5장 벽 완화) · 하늘은 단거리가 못 때림 그대로(반 피해로 바꾸면 4장이 85 → 65%)
     // 습성마다 잘 맞는 계열(판 고르기 추천 · 봇 주력 고르기 공통)
     habGood: { swarm: ['fire', 'bolt'], fast: ['ice', 'gatling'], armor: ['light', 'corrode'], shield: ['gatling', 'bolt', 'combo'], giant: ['light', 'gatling', 'corrode'], fly: ['gatling', 'combo', 'bolt'] },
     hpLate2: 0.14, bossK: 0.5, chRamp: 10,
-    chK: [1, 1, 1.0, 1.35, 1.5, 1.55, 1.65],   // [v4] 같은 그림 합치기로 바꾼 뒤 다시 맞춤(10웨이브까지 서서히)   // [2026-11-30] 장별 체력 배율(판 밖 성장이 의미 있게 — 봇: 3장 성장 없음 = 중간이던 것을 벌림). 목표 = 1장 무성장 75% · 3장 중간 70% · 6장 높음 70%             // 웨이브마다 일반 몹 체력 +hpLate2(중후반 압박) · 보스 체력 배율
+    chK: [1, 0.85, 1.0, 1.35, 1.5, 1.5, 1.5],   // [v4] 같은 그림 합치기로 바꾼 뒤 다시 맞춤(10웨이브까지 서서히)   // [2026-11-30] 장별 체력 배율(판 밖 성장이 의미 있게 — 봇: 3장 성장 없음 = 중간이던 것을 벌림). 목표 = 1장 무성장 75% · 3장 중간 70% · 6장 높음 70%             // 웨이브마다 일반 몹 체력 +hpLate2(중후반 압박) · 보스 체력 배율
     // [2026-11-30 사용자] 신화석 = 보스(확정) + 신화석 웨이브(조건을 채워야). 판 미션의 신화석 보상은 금화로 바꿈(일반 판 중 미션이 섞이면 헷갈림)
     //   신화석 웨이브: 한 판에 2~3번 · 3웨이브부터 · 보스 웨이브(5의 배수) 제외 · 서로 3웨이브 이상 떨어짐. 수정 대신 신화석이 길 끝에 놓이고, 몬스터를 stoneLeak마리보다 많이 놓치면 실패(수정은 안 깎임 · 판은 안 끝남)
     stoneMin: 2, stoneMax: 3, stoneFrom: 3, stoneGap: 3, stoneLeak: 6, misGold: 60,          // [2026-11-30 사용자] 소환 등급 운: 일반 소환이 희귀 8% · 영웅 1.5%로 나옴(그 등급 시작 레벨) — 잭팟 · 판 밖 성장으로 올릴 거리      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
@@ -353,7 +353,7 @@
       rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const RG = this.famOf(tw).rng, base = this.allRange ? r : (RG[0] + (RG[1] - RG[0]) * (gOf(tw) - 1) / 4) * 100 / UPX - 1; return base + this.mods(tw).rng * 100 / UPX; }
       srcOf(i) { const s = super.srcOf(i); if (this.prepOn) { const tw = this.tiles[i].tower; s.critChance += this.mods(tw).crit + (this.famOf(tw).crit || 0); } return s; }
       // 하늘 몹: 단거리(fly=false)는 못 때림
-      inRange(i, range, type) { const L = super.inRange(i, range, type); if (!this.prepOn) return L; const tw = this.tiles[i].tower; return tw && !this.famOf(tw).fly ? L.filter(m => !m.fly) : L; }
+      inRange(i, range, type) { const L = super.inRange(i, range, type); if (!this.prepOn) return L; const tw = this.tiles[i].tower; return tw && !this.famOf(tw).fly && !P.flyMelee ? L.filter(m => !m.fly) : L; }
       credit(tw, m, dealt) {   // [v4] 웨이브 피해 기록(정보 카드 · 웨이브 끝 피해 순위 = 누가 좋은지) + 옛 등급업 게이지
         if (!tw || !(dealt > 0)) return; const g = gOf(tw); tw.dmgW = (tw.dmgW || 0) + dealt; tw.dmgAll = (tw.dmgAll || 0) + dealt;
         if (g === 3 && !m.boss) tw.gHero = (tw.gHero || 0) + dealt / Math.max(1, this.hpR());
@@ -369,6 +369,7 @@
         if (o && m.boss) amt *= (1 + o.boss + this.bossAdd) * this.famOf(tw).boss;
         if (tw && m.shield > 0 && !(opts && opts.tr)) { m.shield--; m.hitT = this.t; this.emit('shieldHit', { x: m.x, y: m.y - 30 * (m.g || 1), left: m.shield }); return 0; }
         if (tw && m.armorP) amt *= 1 - P.armorCut * (1 - this.famOf(tw).pierce);
+        if (tw && m.fly && !this.famOf(tw).fly) amt *= P.flyMelee;   // [v4] 단거리 → 하늘 몹은 피해 일부만(아예 못 때리던 벽)
         const r = super.damage(m, amt, dtype, src, opts);
         if (tw && tw.tr && tw.tr.length) this.procs(tw, m, amt, dtype, src, o.proc + this.procAdd + this.synMods().proc);
         return r;

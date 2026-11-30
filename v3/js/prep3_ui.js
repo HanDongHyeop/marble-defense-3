@@ -8,7 +8,7 @@
   const GN = GR.GNAME, GRADE = GR.GRADE;
   const FAMN = { fire: '불', gatling: '기계', bolt: '폭풍', ice: '서리', light: '기사', corrode: '악마', combo: '마법사' };
   const FAM2 = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
-  const TRC = { fire: '#ff7a3a', gatling: '#9fb3c8', bolt: '#ffe14a', ice: '#7fd8ff', light: '#ffd27a', corrode: '#c07aff', combo: '#7affc8' };
+  const TRC = { fire: '#ff7a3a', gatling: '#ff86d6', bolt: '#ffe14a', ice: '#7fd8ff', light: '#e9eef8', corrode: '#c07aff', combo: '#7affc8' };   // [v4] 빨라짐 분홍 · 강타 은색(얼음 · 튐과 헷갈림 — 7차 인지 테스트)
   const GCOL = { 1: '#e9e5dd', 2: '#4fb0ff', 3: '#b86cff', 4: '#ffc22a', 5: '#ff5a3c' }, GDK = { 1: '#8d8a84', 2: '#1f6fc0', 3: '#6a2fb8', 4: '#c07a00', 5: '#b8261a' };
   const ROM = ['', 'Ⅰ', 'Ⅱ', 'Ⅲ'];
   const stars = g => `<span class="pc-stars g${g}">${'★'.repeat(g)}<i>${'★'.repeat(5 - g)}</i></span>`;
@@ -251,7 +251,7 @@
     const m = this.open(`<div class="mbox prepg synsheet"><div class="lr-tag">계열 시너지</div><h2>서로 다른 계열 ${I.n} / ${I.max}</h2>
       <p class="sub">판 위에 서로 다른 계열이 많을수록 <b>모든 아군</b>이 세져요. 단계 효과는 더해져요.</p><div class="ss-fam">${ic}</div>${rows}
       <div class="ss-hab"><b>${g.chapter}장 습성</b> ${this.habText().hab}<br><small>추천: ${this.habText().good}</small></div>
-      <div class="lr-tag" style="margin-top:12px">흔적 보석 뜻(다른 계열을 먹이면 생겨요 · 점 = 단계 Ⅰ~Ⅲ)</div><div class="ss-trs">${Object.keys(PR.TR).filter(k => g.deck.includes(k)).map(k => `<span>${trIco(k)}<b>${PR.TR[k].n}</b><small>${FAMN[k]} 계열 · ${PR.TR[k].d(1)}</small></span>`).join('')}</div>
+      <div class="lr-tag" style="margin-top:12px">흔적 보석 뜻(다른 계열을 먹이면 생겨요 · 배지 = 단계 Ⅰ~Ⅲ)</div><div class="ss-trs">${Object.keys(PR.TR).sort((a, b) => (g.deck.includes(b) ? 1 : 0) - (g.deck.includes(a) ? 1 : 0)).map(k => `<span>${trIco(k)}<b>${PR.TR[k].n}</b><small>${FAMN[k]} 계열 · ${PR.TR[k].d(1)}</small></span>`).join('')}</div>
       <div class="ss-cap">판 위 아군 <b>${g.towersList().length} / ${g.capOf()}</b> — 한도가 차면 소환이 막혀요. 먹여서 자리를 만드세요.</div>
       <div class="lr-tag" style="margin-top:14px">이번 판 규칙 카드</div>${rc}
       <div class="btns"><button class="btn green" data-act="ok">닫기</button></div></div>`, 'prepm');
@@ -404,9 +404,9 @@
   const baseIntro = U.labIntro;
   U.labIntro = function (back) {
     if (!on()) return baseIntro.call(this, back);
-    const R = ['<b>똑같은 캐릭터 2명</b>을 끌어서 겹치면 <b>합치기</b> → 한 등급 위 캐릭터(머리 위 <b>별 +1</b>). 짝이 있으면 별 옆에 <b>⇧</b>가 떠요.',
-      '<b>다른 캐릭터</b>에 놓으면 <b>먹이기</b> → 받는 쪽 발밑에 그 계열 <b>흔적 보석</b>(화상 · 얼음 · 튐 …). 같은 흔적은 Ⅰ→Ⅱ→Ⅲ.',
-      '등급 = 발판 색 + 별: 일반 ★ 회색 · 희귀 ★★ 파랑 · 영웅 ★★★ 보라 · 전설 ★★★★ 금색 · 신화 ★★★★★ 빨강.',
+    const R = ['<b>똑같은 캐릭터 2명</b>을 끌어서 겹치면 <b>합치기</b> → 한 등급 위 캐릭터(머리 위 <b>별 +1</b>). 짝이 있으면 별판이 <b>초록으로 빛나고 ▲</b>가 떠요.',
+      '<b>다른 캐릭터</b>에 놓으면 <b>먹이기</b> → 받는 쪽 발판에 그 계열 <b>흔적 보석</b>(화상 · 얼음 · 튐 …). 보석 배지 = 단계 Ⅰ→Ⅱ→Ⅲ. 놓은 캐릭터는 사라져요.',
+      '등급 = 발판 색 + 별: 일반 <span class="pc-stars g1">★</span> · 희귀 <span class="pc-stars g2">★★</span> · 영웅 <span class="pc-stars g3">★★★</span> · 전설 <span class="pc-stars g4">★★★★</span> · 신화 <span class="pc-stars g5">★★★★★</span>',
       `웨이브가 끝나면 <b>준비 ${P.prepTime}초</b>(자리 옮기기는 이때만). 금화 보상 + 이자. 캐릭터를 누르면 공격력 · 흔적이 보여요.`];
     const m = this.open(`<div class="mbox labrule"><div class="lr-tag">준비 · 전투 모드</div><h2>마블 디펜스 3</h2><ol class="howto">${R.map(s => `<li>${s}</li>`).join('')}</ol><div class="btns"><button class="btn green" data-act="go">${back ? '계속하기' : '시작!'}</button></div></div>`, 'labrule');
     m.onclick = e => { const b = e.target.closest('[data-act]'); if (!b) return; root.SFX.click && root.SFX.click(); this.close(); if (back) back(); else { this.app.paused = false; if (!this.app.hold) root.SFX.music('battle'); } };
@@ -438,7 +438,9 @@
     else if (k === 'combo') { c.font = Math.round(15 * u) + 'px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('×2', 0, 1 * u); }
     else if (k === 'light') { c.beginPath(); c.moveTo(-5 * u, 5 * u); c.lineTo(5 * u, -5 * u); c.stroke(); c.beginPath(); c.moveTo(-5 * u, 1 * u); c.lineTo(-1 * u, 5 * u); c.stroke(); }
     // 레벨 점(Ⅰ~Ⅲ): 아래 테두리에 박힘
-    for (let q = 0; q < 3; q++) { const px = (q - 1) * 8, py = r + 3; c.beginPath(); c.arc(px, py, 4.4, 0, Math.PI * 2); c.fillStyle = O; c.fill(); c.beginPath(); c.arc(px, py, 3, 0, Math.PI * 2); c.fillStyle = q < lv ? '#ffffff' : '#4a4f80'; c.fill(); }   // 단계 점은 크기 고정(작게 그려도 읽히게 — 3차 인지 테스트)
+    { const bx = r * 0.98, by = r * 0.9, col = lv >= 3 ? '#ffd23a' : lv === 2 ? '#e6ecff' : '#d9a066';   // 단계 배지 Ⅰ 구리 · Ⅱ 은 · Ⅲ 금(점은 작아 못 센다 — 5차 인지 테스트)
+      c.beginPath(); c.arc(bx, by, 10, 0, Math.PI * 2); c.fillStyle = O; c.fill(); c.beginPath(); c.arc(bx, by, 8, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+      c.fillStyle = O; c.font = '15px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['', 'Ⅰ', 'Ⅱ', 'Ⅲ'][Math.max(1, Math.min(3, lv))], bx, by + 0.5); }
     c.restore();
   }
   function bubble(R, c, bx, by, w, h, tipX, col) {
@@ -478,10 +480,10 @@
       pic(tw.type, tw.tier, bx + 156, 76); tag(bx + 156, gB);
       trGem(c, bx + 236, by + 50, I.k, I.kind === 'max' ? I.lv : I.to, 1.7);
       const T2 = PR.TR[I.k]; c.textAlign = 'left';
-      c.font = '26px Disp, Jua, sans-serif'; c.fillStyle = '#ffe14a'; c.fillText('먹이기', bx + 272, by + 40);
+      c.font = '26px Disp, Jua, sans-serif'; c.fillStyle = '#ffe14a'; c.fillText('먹이기', bx + 272, by + 40); c.font = '17px Disp, Jua, sans-serif'; c.fillStyle = '#c9cdf5'; c.fillText('(' + FAMN[A.type] + ' 계열 → 흔적)', bx + 362, by + 40);
       c.font = '22px Disp, Jua, sans-serif'; c.fillStyle = '#fff';
-      c.fillText(I.kind === 'up' ? T2.n + ' ' + ROM[I.lv] + ' → ' + ROM[I.to] : I.kind === 'empty' ? '새 흔적 ' + T2.n + ' ' + ROM[I.to] : I.kind === 'max' ? T2.n + ' 최대 → 금화 +' + I.gold : '흔적 칸 가득 → 고르기', bx + 272, by + 70);
-      c.font = '17px Disp, Jua, sans-serif'; c.fillStyle = gA > gB ? '#ffb0a0' : '#c9cdf5'; c.fillText(gA > gB ? '더 센 캐릭터가 사라져요!' : (I.kind === 'up' || I.kind === 'empty' ? T2.d(I.to) : '왼쪽 캐릭터는 사라져요'), bx + 272, by + 96);
+      c.fillText(I.kind === 'up' ? "'" + T2.n + "' " + ROM[I.lv] + ' → ' + ROM[I.to] : I.kind === 'empty' ? "새 흔적 '" + T2.n + "' " + ROM[I.to] : I.kind === 'max' ? T2.n + ' 최대 → 금화 +' + I.gold : '흔적 칸 가득 → 고르기', bx + 272, by + 70);
+      c.font = '17px Disp, Jua, sans-serif'; c.fillStyle = gA > gB ? '#ffb0a0' : '#c9cdf5'; c.fillText(gA > gB ? '더 센 캐릭터가 사라져요!' : '끌고 있는 캐릭터는 사라지고 흔적이 돼요', bx + 272, by + 96);
     }
     c.restore();
   }
@@ -531,9 +533,9 @@
       this._ptw = pg ? tw : null; this._pg = game;
       try { baseDraw.call(this, c, game, t, hi); } finally { this._ptw = null; }
       // 발밑 흔적 보석(계열 색 · 그림 · 아래 점 = 흔적 레벨) — 발판 앞
-      if (pg && tw.tr.length && !(this.drag && this.drag.from === t.i)) { const p0 = this.drawPos(game, t.i, tw), n = tw.tr.length, w = 21, x0 = p0[0] - (n - 1) * w / 2, y0 = p0[1] - 8, tp = this.tpop && this.tpop[t.i];   // 발판 앞면에 가로로(아래 줄 별판과 안 겹치는 높이 — 2차 인지 테스트)
-        c.save(); c.fillStyle = 'rgba(24,27,58,0.7)'; this.rr(c, x0 - 13, y0 - 12, (n - 1) * w + 26, 30, 12); c.fill(); c.restore();
-        for (let k = 0; k < n; k++) { const q = tw.tr[k], pk = tp && tp.k === q.k ? Math.max(0, 1 - (T - tp.t) / 0.5) : 0; trGem(c, x0 + k * w, y0, q.k, q.lv, 0.82 + pk * 0.6); } }
+      if (pg && tw.tr.length && !(this.drag && this.drag.from === t.i)) { const p0 = this.drawPos(game, t.i, tw), n = tw.tr.length, w = 33, x0 = p0[0] - (n - 1) * w / 2 - 4, y0 = p0[1] - 16, tp = this.tpop && this.tpop[t.i];   // 발판 앞면에 가로로(아래 줄 별판과 안 겹치는 높이 — 2차 인지 테스트)
+        c.save(); c.fillStyle = 'rgba(24,27,58,0.7)'; this.rr(c, x0 - 15, y0 - 14, (n - 1) * w + 34, 32, 13); c.fill(); c.restore();
+        for (let k = 0; k < n; k++) { const q = tw.tr[k], pk = tp && tp.k === q.k ? Math.max(0, 1 - (T - tp.t) / 0.5) : 0; trGem(c, x0 + k * w, y0, q.k, q.lv, 0.92 + pk * 0.6); } }
       if (newOn) { const a = nk < 3 ? 1 : 4 - nk, b = Math.abs(Math.sin(T * 6)) * 6; c.save(); c.globalAlpha = a; c.font = '24px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#181b3a'; c.strokeText('NEW!', px[0], px[1] - 150 - b); c.fillStyle = '#ffe14a'; c.fillText('NEW!', px[0], px[1] - 150 - b); c.restore(); }
     };
     // 몬스터 상태 표식: 화상(불꽃) · 얼음 칸(1~4, 5칸이면 얼어붙음) · 저주 칸 — 흔적 · 메인 효과가 눈에 보이게
@@ -559,16 +561,16 @@
       // [2026-12-01 v4] 머리 위 = 별(등급 · 합칠 때마다 +1). 별이 튀어 오르며 바뀜 · 신화는 각성 수만큼 금 마름모
       const ty = y + lift + 4;   // 별판을 조금 내림(위 줄 발판과 덜 겹치게)
       c.save(); c.font = '24px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
-      const sw = 17, sx0 = x - (g - 1) * sw / 2;
-      c.fillStyle = 'rgba(24,27,58,0.82)'; this.rr(c, sx0 - 14, ty - 13, (g - 1) * sw + 28, 26, 13); c.fill();
-      starRow(this, c, x - (g - 1) * sw / 2, ty, g, 9, sw, age >= 0 && age < 0.6 ? 1 + Math.sin(age / 0.6 * Math.PI) * 0.5 : 1);
+      const sw = 19, sx0 = x - (g - 1) * sw / 2;
+      c.fillStyle = 'rgba(24,27,58,0.95)'; this.rr(c, sx0 - 15, ty - 14, (g - 1) * sw + 30, 28, 14); c.fill();
+      starRow(this, c, x - (g - 1) * sw / 2, ty, g, 10.5, sw, age >= 0 && age < 0.6 ? 1 + Math.sin(age / 0.6 * Math.PI) * 0.5 : 1);
       if (g >= 5 && tw.awk && tw.awk.length) for (let k = 0; k < tw.awk.length; k++) { const dx = x + (k - (tw.awk.length - 1) / 2) * 14, dy = ty - 20; c.fillStyle = OUT; c.beginPath(); c.moveTo(dx, dy - 8); c.lineTo(dx + 7, dy); c.lineTo(dx, dy + 8); c.lineTo(dx - 7, dy); c.closePath(); c.fill(); c.fillStyle = '#ffe14a'; c.beginPath(); c.moveTo(dx, dy - 5); c.lineTo(dx + 4.5, dy); c.lineTo(dx, dy + 5); c.lineTo(dx - 4.5, dy); c.closePath(); c.fill(); }
       // 짝이 판에 있으면(같은 그림 · 합칠 수 있음) 별 오른쪽에 다음 등급 색 ⇧가 통통
       const pg2 = this._pg; let mate = false;
       if (pg2 && !this.drag && g < 5 || (pg2 && !this.drag && g >= 5 && tw.awk.length < 3)) { for (const q of pg2.towersList()) if (q.tower !== tw && q.tower.type === tw.type && q.tower.tier === tw.tier) { const ai = pg2.tiles.findIndex(z => z.tower === tw); if (ai >= 0 && !pg2.mergeBlock(q.i, ai)) { mate = true; break; } } }
-      if (mate) { const b = Math.abs(Math.sin(this.time * 5)) * 5, cx = sx0 + (g - 1) * sw + 40, cy = ty - 4 - b, col = '#5be05b';   // 합칠 짝 있음 = 초록 ⇧(별 색과 헷갈리지 않게 — 2차 인지 테스트)
-        c.beginPath(); c.arc(cx, cy, 16, 0, Math.PI * 2); c.fillStyle = OUT; c.fill(); c.beginPath(); c.arc(cx, cy, 13, 0, Math.PI * 2); c.fillStyle = col; c.fill();
-        c.fillStyle = OUT; c.beginPath(); c.moveTo(cx, cy - 9); c.lineTo(cx + 8, cy); c.lineTo(cx + 3, cy); c.lineTo(cx + 3, cy + 8); c.lineTo(cx - 3, cy + 8); c.lineTo(cx - 3, cy); c.lineTo(cx - 8, cy); c.closePath(); c.fill(); }
+      if (mate) { const b = 0.5 + 0.5 * Math.sin(this.time * 6), up = Math.abs(Math.sin(this.time * 5)) * 4;   // 합칠 짝 있음 = 별판 테두리 초록 깜빡 + 별판 위 가운데 초록 화살표(별 줄 옆에 두면 별로 셈 — 3 · 4 · 6차 인지 테스트)
+        c.lineWidth = 4; c.strokeStyle = 'rgba(91,224,91,' + (0.55 + 0.45 * b).toFixed(2) + ')'; this.rr(c, sx0 - 17, ty - 16, (g - 1) * sw + 34, 32, 16); c.stroke();
+        const ax = sx0 - 24, ay = ty - 14 - up; c.beginPath(); c.moveTo(ax, ay - 11); c.lineTo(ax + 12, ay + 3); c.lineTo(ax - 12, ay + 3); c.closePath(); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = OUT; c.stroke(); c.fillStyle = '#5be05b'; c.fill(); }
       if (tw.awkReady) {
         const b = Math.abs(Math.sin(this.time * 5)) * 6, cx = x, cy = ty - 34 - b, col = '#ff9ad0';
         c.beginPath(); c.moveTo(cx - 6, cy + 13); c.lineTo(cx + 6, cy + 13); c.lineTo(cx, cy + 21); c.closePath(); c.fillStyle = OUT; c.fill();
