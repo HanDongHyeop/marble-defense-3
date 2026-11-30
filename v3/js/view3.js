@@ -34,7 +34,7 @@
   };
   // [v3.13 · 2026-11-30] 판 그림 PixelLab 교체: 바탕 · 길 · 칸 판석 · 동굴 · 장식을 한 장으로 구운 그림(img/map/pb_<컨셉>.png · art_src/pixellab/map/tools/compose_map.py)
   //   그림 1px = 무대 1.333px(540 격자, 캐릭터와 같은 밀도) · 3배 NEAREST. 길 · 칸은 이 그림에 들어 있어 코드로 그리지 않고, 막힌 칸만 구멍 그림(hole_<컨셉>.png)을 덮음. 끄기 ?pb=0
-  const PB = { meadow: { top: '#719426' }, snow: { top: '#deedfb' }, volcano: { top: '#5e4c57' } };
+  const PB = { meadow: { top: '#719426' }, snow: { top: '#deedfb' }, volcano: { top: '#5e4c57' }, factory: { top: '#b9ac9d' }, temple: { top: '#e3ae54' }, abyss: { top: '#3f2255' } };   // [2026-11-30] 4~6장(공장 · 신전 · 심연)도 PixelLab 판(compose_map.py M factory / S temple / V abyss)
   const PB_ON = !(typeof location !== 'undefined' && /[?&]pb=0/.test(location.search));
   const OUT = '#1d1b3a';   // 윤곽 남색(그림 시안과 같은 색)
 
@@ -74,8 +74,8 @@
     preload() {
       for (const f of Object.values(FAM2)) for (let g = 1; g <= 5; g++) this.pic('a2_' + f + g, 'v3/img/px/ally2/' + f + '_' + g + '.png');   // 기사 2차 그림은 아직(나오면 이 조건 지움)
       for (const c of ['meadow', 'snow', 'volcano']) { for (const kd of ['normal', 'fast', 'giant']) for (let l = 1; l <= 3; l++) this.monPic(c, kd, l); this.bossPic(c); }
-      for (const b of Object.values(BG)) this.bgPic(b);
-      if (PB_ON) for (const k in PB) { this.pic('pb_' + k, 'v3/img/map/pb_' + k + '.png'); this.pic('hole_' + k, 'v3/img/map/hole_' + k + '.png'); }
+      // [2026-11-30] 6장 모두 PixelLab 판 → 예전 바탕(bg_*.jpg)은 받지 않음 · 판 그림(한 장 풀면 약 14MB)은 그 장에서 그릴 때 받음(아이폰 메모리)
+      if (!PB_ON) for (const b of Object.values(BG)) this.bgPic(b);
       for (const o of ['crystal', 'cart']) this.objPic(o);
     }
 
@@ -218,7 +218,8 @@
       for (const it of list) {
         // [v3.9d] 아군을 들면 판이 아주 살짝 어두워지고, 든 아군과 합칠 수 있는 짝만 밝게 다시 그림
         if (it.t && this.drag && this.drag.from === it.t.i && this.drag.fx != null) { c.fillStyle = 'rgba(12,8,28,0.3)'; c.fillRect(0, 0, 720, FH()); for (const q of game.tiles) if (q.tower && !q.blocked && q.i !== it.t.i && game.canMerge && game.canMerge(it.t.i, q.i)) this.drawAlly(c, game, q); }
-        if (it.m) this.drawMonster(c, game, it.m); else if (it.t) this.drawAlly(c, game, it.t); else this.drawGhost(c, it.gh);
+        if (it.m) { const at = this.monAt && this.monAt(game, it.m), m = it.m;   // [2026-11-30] 화면에서만 길 안쪽으로 당긴 자리(anim3_view monAt)에 그림 — 규칙 좌표는 그리고 나서 되돌림
+          if (at) { const ox = m.x, oy = m.y; m.x = at[0]; m.y = at[1]; try { this.drawMonster(c, game, m); } finally { m.x = ox; m.y = oy; } } else this.drawMonster(c, game, m); } else if (it.t) this.drawAlly(c, game, it.t); else this.drawGhost(c, it.gh);
       }
       this.drawSel(c, game);
       // [v3.9c] 탄 · 이펙트는 따로 둔 낮은 해상도 층(fxpx · 540 격자 · pixelated)에 그려 픽셀 계단을 줌. 판 · 캐릭터 · 글씨는 기기 해상도 그대로
@@ -242,7 +243,7 @@
     pat(c, key, path) { const im = this.pic(key, path); if (!im) return null; this._pat = this._pat || {}; return this._pat[key] || (this._pat[key] = c.createPattern(im, 'repeat')); }
     drawGround(c, game) {
       const name = BG[game.chapter || 1] || 'meadow', pal = PAL[name], pb = this.pbOf(game), px = this.pxOf(game), H = FH();
-      if (pb) { if (this._gtopFor !== name + 'pb') { this._gtopFor = name + 'pb'; document.body.style.setProperty('--gtop', PB[pb].top); } const im = this.pic('pb_' + pb, 'v3/img/map/pb_' + pb + '.png'); if (im) c.drawImage(im, 0, 0, 720, im.naturalHeight / 3 * 4 / 3); else { c.fillStyle = PB[pb].top; c.fillRect(0, 0, 720, H); } return; }
+      if (pb) { if (this._gtopFor !== name + 'pb') { this._gtopFor = name + 'pb'; document.body.style.setProperty('--gtop', PB[pb].top); } const im = this.pic('pb_' + pb, 'v3/img/map/pb_' + pb + '.png'); this.pic('hole_' + pb, 'v3/img/map/hole_' + pb + '.png'); if (im) c.drawImage(im, 0, 0, 720, im.naturalHeight / 3 * 4 / 3); else { c.fillStyle = PB[pb].top; c.fillRect(0, 0, 720, H); } return; }
       const im = px ? this.pic('px_' + px, 'v3/img/map/px_' + px + '.png') : this.bgPic(name);
       const top = px ? PXART[px].top : pal.ground[0];
       if (this._gtopFor !== name) { this._gtopFor = name; document.body.style.setProperty('--gtop', top); }

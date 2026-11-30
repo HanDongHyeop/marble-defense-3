@@ -24,9 +24,9 @@
     killGold: 0.35,                   // 처치 금화는 35%만 바로 · 나머지 65%는 웨이브를 이기면 한꺼번에
     count: 1.5, hp: 0.7,              // 웨이브 몬스터 수 ×1.5 · 한 마리 체력 ×0.7(많이 잡는 맛 · 웨이브 총 체력 ×1.05)
     countFrom: 1.0, countRamp: 5,     // 마릿수 배율은 1웨이브 ×1.0에서 5웨이브 ×1.5까지 늘어남(초반엔 합치기가 없어 힘이 약함)
-    earlyHp: 0.75,                    // 1웨이브 체력 ×0.75 → 5웨이브 ×1(한 명을 키우기 전 구간이 가장 약함)
+    earlyHp: 0.45,                    // 1웨이브 체력 ×0.75 → 5웨이브 ×1(한 명을 키우기 전 구간이 가장 약함)
     startGold: 60,                    // 준비 시간에 먼저 소환하라고 시작 금화 +60
-    hpMul: 2.1,                       // 밸런스(2026-11-30 신화석 웨이브까지 넣은 뒤 봇: 1장 · 3장 보통 88% · 첫 전설 5.5W · 첫 신화 10.5W)
+    hpMul: 1.2,                       // 밸런스(2026-11-30 신화석 웨이브까지 넣은 뒤 봇: 1장 · 3장 보통 88% · 첫 전설 5.5W · 첫 신화 10.5W)
     interestPer: 25, interestMax: 8,  // 이자 = 가진 금화 25마다 +1(최대 +8)
     prepTime: 10, firstPrep: 15,      // 웨이브 사이 준비 시간(초) · 첫 웨이브 전
     // [2026-11-30 사용자] 배치 한도 · 계열 시너지 · 판 규칙 카드 · 준비 시간 자리 옮기기 · 단거리
@@ -42,6 +42,25 @@
     //   신화: Lv45 + 신화석 2 + 전설로 보스에게 넣은 피해(보스 체력의 mythBoss배) + 판 밖 성장 탭에서 그 계열 신화 해금
     legStones: 1, legDmg: 60, mythStones: 2, mythBoss: 0.5,
     sumOdds: [0.08, 0.015],
+    // [2026-11-30 사용자: 유닛이 다 똑같고 다 크다 · 공속이 너무 빠르다 · 지속성] 계열 개성(초당 피해가 같던 것을 역할로 나눔)
+    //   dmg = 한 방 피해 배율 · aps = 공격 속도 배율 · rng = 반경(일반 → 신화, 100px = 1) · pierce = 방어 관통(갑옷 피해 −60%를 얼마나 무시) · boss = 보스 피해 배율 · fly = 하늘 몹을 때림 · crit = 치명 확률 +
+    fam: {
+      fire:    { dmg: 1.0, aps: 0.85, rng: [1.15, 1.3], pierce: 0.3, boss: 0.7, fly: false, role: '단거리 광역 · 화상', good: '떼 · 느린 몹', bad: '보스 · 하늘' },
+      light:   { dmg: 2.0, aps: 0.55, rng: [1.15, 1.3], pierce: 1.0, boss: 1.35, fly: false, role: '단거리 큰 한 방 · 방어 관통', good: '갑옷 · 보스', bad: '떼 · 하늘' },
+      gatling: { dmg: 0.8, aps: 1.25, rng: [1.7, 2.0], pierce: 0, boss: 1.2, fly: true, role: '중거리 연사 · 가속', good: '방패 · 보스 · 하늘', bad: '갑옷' },
+      bolt:    { dmg: 0.85, aps: 0.8, rng: [1.6, 1.9], pierce: 0.3, boss: 0.6, fly: true, role: '연쇄 번개', good: '떼 · 방패', bad: '보스' },
+      ice:     { dmg: 0.55, aps: 0.8, rng: [1.5, 1.8], pierce: 0.3, boss: 0.6, fly: true, role: '둔화 · 빙결(묶기)', good: '빠른 몹', bad: '혼자서는 약함' },
+      corrode: { dmg: 0.7, aps: 0.8, rng: [1.5, 1.8], pierce: 0.5, boss: 1.0, fly: true, role: '저주(받는 피해 ↑) 지원', good: '보스 · 거대(함께 쓰면)', bad: '혼자서는 약함' },
+      combo:   { dmg: 0.9, aps: 0.6, rng: [2.0, 2.4], pierce: 0, boss: 0.9, fly: true, crit: 0.15, role: '장거리 2연타 · 치명', good: '하늘 · 먼 거리', bad: '갑옷' },
+    },
+    gAps: [0, 1, 1.05, 1.1, 1.18, 1.25],   // 등급별 공격 속도(전: 1 · 1.15 · 1.35 · 2.6 · 3.6) — 초당 피해는 그대로, 강함은 '한 방'으로 보이게 · 공속은 판 밖 성장 · 흔적 · 시너지로 천천히
+    // 몬스터 습성(장마다 2~3개) — 떼(mini · 작고 많음) · 갑옷(받는 피해 −60%, 관통으로 무시) · 빠름 · 방패(첫 3번 공격을 막음 · 여러 번 때리는 계열이 유리) · 거대 · 하늘(단거리가 못 때림)
+    hab: { 1: ['swarm', 'fast'], 2: ['armor', 'fast'], 3: ['shield', 'giant'], 4: ['fly', 'swarm'], 5: ['armor', 'shield'], 6: ['fly', 'armor', 'shield'] },
+    habShare: [0.10, 0.03, 0.55],     // 습성 몹 비율 = 0.10 + 0.03 × 웨이브(최대 55%)
+    shieldHits: 3, armorCut: 0.6,
+    // 습성마다 잘 맞는 계열(판 고르기 추천 · 봇 주력 고르기 공통)
+    habGood: { swarm: ['fire', 'bolt'], fast: ['ice', 'gatling'], armor: ['light', 'corrode'], shield: ['gatling', 'bolt', 'combo'], giant: ['light', 'gatling', 'corrode'], fly: ['gatling', 'combo', 'bolt'] },
+    hpLate2: 0.14, bossK: 0.5,             // 웨이브마다 일반 몹 체력 +hpLate2(중후반 압박) · 보스 체력 배율
     // [2026-11-30 사용자] 신화석 = 보스(확정) + 신화석 웨이브(조건을 채워야). 판 미션의 신화석 보상은 금화로 바꿈(일반 판 중 미션이 섞이면 헷갈림)
     //   신화석 웨이브: 한 판에 2~3번 · 3웨이브부터 · 보스 웨이브(5의 배수) 제외 · 서로 3웨이브 이상 떨어짐. 수정 대신 신화석이 길 끝에 놓이고, 몬스터를 stoneLeak마리보다 많이 놓치면 실패(수정은 안 깎임 · 판은 안 끝남)
     stoneMin: 2, stoneMax: 3, stoneFrom: 3, stoneGap: 3, stoneLeak: 6, misGold: 60,          // [2026-11-30 사용자] 소환 등급 운: 일반 소환이 희귀 8% · 영웅 1.5%로 나옴(그 등급 시작 레벨) — 잭팟 · 판 밖 성장으로 올릴 거리      // 이 웨이브가 끝나면 판 규칙 카드 3장 중 1장
@@ -231,6 +250,10 @@
           // 웨이브 몬스터 수 ×P.count(한 마리 체력은 hpR에서 ×P.hp)
           const q = this.spawnQ, want = Math.round(q.length * this.cntMul());
           while (q.length && q.length < want) q.splice(this.rand(q.length + 1), 0, Object.assign({}, q[this.rand(q.length)]));
+          // 장 습성: 본편이 섞던 종류(빠름 · 갑옷 · 방울 · 쌍둥이 · 그림자)는 일반으로 돌리고, 장 습성 몹을 웨이브가 갈수록 많이
+          const H = this.habits(), share = Math.min(P.habShare[2], P.habShare[0] + P.habShare[1] * this.round);
+          for (const e of q) { if (['fast', 'armor', 'barrier', 'splitter', 'stealth'].includes(e.k)) e.k = 'normal'; if (e.k === 'normal' && H.length && this.r() < share) e.k = 'h_' + H[this.rand(H.length)]; }
+          for (let n = q.length - 1; n >= 0; n--) if (q[n].k === 'h_swarm') q.splice(n, 0, { k: 'h_swarm', dir: q[n].dir });   // 떼 = 두 마리씩
           this.spawnEvery = ECON.spawnTime / Math.max(1, q.length);
           return;
         }
@@ -253,9 +276,17 @@
       // 보스 라운드: 준비 시간을 이미 가졌으니 기다리지 않고 바로 등장
       spawnBoss() { if (!this.prepOn) return super.spawnBoss(); this.bossWait = null; this.bossGap = null; this.spawnBossNow(); }
       cntMul(r) { const k = Math.min(1, ((r || this.round) - 1) / Math.max(1, P.countRamp - 1)); return P.countFrom + (P.count - P.countFrom) * k; }
-      hpR(r) { const h = super.hpR(r); if (!this.prepOn) return h; const k = Math.min(1, (Math.max(1, r || this.round) - 1) / 4); return h * P.hp * P.hpMul * (P.earlyHp + (1 - P.earlyHp) * k); }
+      hpR(r) { const h = super.hpR(r); if (!this.prepOn) return h; const k = Math.min(1, (Math.max(1, r || this.round) - 1) / 4); return h * P.hp * P.hpMul * (P.earlyHp + (1 - P.earlyHp) * k) * (1 + P.hpLate2 * (Math.max(1, r || this.round) - 1)); }
+      habits() { return (P.hab[this.chapter] || P.hab[1]).slice(); }
       spawnMonster(kind, f, w, extra) {
-        if (this.prepOn && extra && extra.boss) extra = Object.assign({}, extra, { hpMul: (extra.hpMul || 1) / P.hp });   // 보스는 마릿수 보정(×0.7)을 받지 않음
+        if (this.prepOn && typeof kind === 'string' && kind.startsWith('h_')) {
+          const h = kind.slice(2), map = { swarm: 'mini', fast: 'fast', armor: 'armor', shield: 'barrier', giant: 'giant', fly: 'normal' };
+          const m = super.spawnMonster(map[h] || 'normal', f, w, Object.assign({}, extra, h === 'swarm' ? { hpMul: 1.3 } : h === 'giant' ? { hpMul: 0.6 } : null));
+          m.resist = null; m.hab = h; if (h === 'armor') m.armorP = 1; if (h === 'shield') m.shield = P.shieldHits; if (h === 'fly') m.fly = 1;
+          return m;
+        }
+        if (this.prepOn && (kind === 'armor' || kind === 'barrier')) { const m = super.spawnMonster(kind, f, w, extra); m.resist = null; return m; }
+        if (this.prepOn && extra && extra.boss) extra = Object.assign({}, extra, { hpMul: (extra.hpMul || 1) / P.hp * P.bossK / (1 + P.hpLate2 * (Math.max(1, this.round) - 1)) });   // 보스는 마릿수 보정(×0.7)을 받지 않음
         return super.spawnMonster(kind, f, w, extra);
       }
       // 처치 금화: P.killGold만 바로(몬스터 수 ×1.5 몫은 덜어 냄) · 나머지는 웨이브 보상으로
@@ -310,11 +341,15 @@
         for (const t of tw.tr || []) { const T = TR[t.k]; if (T && T.aps) o.aps += T.aps[t.lv - 1]; }
         return o;
       }
-      dmgMul(i) { const m = super.dmgMul(i); if (!this.prepOn) return m; const tw = this.tiles[i].tower, o = this.mods(tw); const S = this.synMods(); return m * this.lvMul(tw) * (1 + this.mainV * (tw.mainUp || 0)) * (1 + o.dmg) * (1 + S.dmg) * (P.short[tw.type] ? P.shortPow : 1) * (this.lone && this.towersList().length <= 5 ? 1.4 : 1); }
+      famOf(tw) { return P.fam[tw.type] || { dmg: 1, aps: 1, rng: [1.6, 2], pierce: 0.3, boss: 1, fly: true }; }
+      apsK(tw) { const T = D.TIER; return P.gAps[gOf(tw)] / Math.max(0.01, T.aps[tw.tier]); }   // 등급 공속을 낮춘 만큼 한 방을 키움(초당 피해 유지)
+      dmgMul(i) { const m = super.dmgMul(i); if (!this.prepOn) return m; const tw = this.tiles[i].tower, o = this.mods(tw), F = this.famOf(tw); const S = this.synMods(); return m * this.lvMul(tw) * (1 + this.mainV * (tw.mainUp || 0)) * (1 + o.dmg) * (1 + S.dmg) * F.dmg / this.apsK(tw) / (this.allRange ? 1 : ({ fire: 1.3, light: 1.12 }[tw.type] || 1))   /* grade3의 단거리 배율은 계열 개성(fam.dmg)으로 대신 */ * (this.lone && this.towersList().length <= 5 ? 1.4 : 1); }
       lvMul(tw) { const g = gOf(tw); return P.gx[g] * (1 + P.slope[g] * Math.max(0, (tw.lv || 1) - P.lvStart[g])); }
-      apsOf(i) { const a = super.apsOf(i); if (!this.prepOn) return a; return Math.min(10, a * (1 + this.mods(this.tiles[i].tower).aps + this.synMods().aps)); }
-      rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const RG = P.rng[tw.type], base = this.allRange ? r : P.short[tw.type] ? P.short[tw.type] * 100 / UPX - 1 : RG ? RG[gOf(tw) - 1] * 100 / UPX - 1 : r; return base + this.mods(tw).rng * 100 / UPX; }
-      srcOf(i) { const s = super.srcOf(i); if (this.prepOn) s.critChance += this.mods(this.tiles[i].tower).crit; return s; }
+      apsOf(i) { const a = super.apsOf(i); if (!this.prepOn) return a; const tw = this.tiles[i].tower; return Math.min(6, a * this.apsK(tw) * this.famOf(tw).aps * (1 + this.mods(tw).aps + this.synMods().aps)); }
+      rangeOf(i) { const r = super.rangeOf(i), tw = this.tiles[i].tower; if (!this.prepOn || !tw) return r; const RG = this.famOf(tw).rng, base = this.allRange ? r : (RG[0] + (RG[1] - RG[0]) * (gOf(tw) - 1) / 4) * 100 / UPX - 1; return base + this.mods(tw).rng * 100 / UPX; }
+      srcOf(i) { const s = super.srcOf(i); if (this.prepOn) { const tw = this.tiles[i].tower; s.critChance += this.mods(tw).crit + (this.famOf(tw).crit || 0); } return s; }
+      // 하늘 몹: 단거리(fly=false)는 못 때림
+      inRange(i, range, type) { const L = super.inRange(i, range, type); if (!this.prepOn) return L; const tw = this.tiles[i].tower; return tw && !this.famOf(tw).fly ? L.filter(m => !m.fly) : L; }
       credit(tw, m, dealt) {   // 등급업 조건 게이지(영웅: 일반 몬스터 몇 마리 몫 · 전설: 보스 체력의 몇 배)
         if (!tw || !(dealt > 0)) return; const g = gOf(tw);
         if (g === 3 && !m.boss) tw.gHero = (tw.gHero || 0) + dealt / Math.max(1, this.hpR());
@@ -327,7 +362,9 @@
       _dmgIn(m, amt, dtype, src, opts) {
         if (!this.prepOn || !src || src.tile == null || (opts && opts.tr)) return super.damage(m, amt, dtype, src, opts);
         const tw = this.tiles[src.tile] && this.tiles[src.tile].tower, o = tw ? this.mods(tw) : null;
-        if (o && m.boss && (o.boss || this.bossAdd)) amt *= 1 + o.boss + this.bossAdd;
+        if (o && m.boss) amt *= (1 + o.boss + this.bossAdd) * this.famOf(tw).boss;
+        if (tw && m.shield > 0 && !(opts && opts.tr)) { m.shield--; m.hitT = this.t; this.emit('shieldHit', { x: m.x, y: m.y - 30 * (m.g || 1), left: m.shield }); return 0; }
+        if (tw && m.armorP) amt *= 1 - P.armorCut * (1 - this.famOf(tw).pierce);
         const r = super.damage(m, amt, dtype, src, opts);
         if (tw && tw.tr && tw.tr.length) this.procs(tw, m, amt, dtype, src, o.proc + this.procAdd + this.synMods().proc);
         return r;
@@ -482,7 +519,8 @@
     }
     const D = g.constructor.__D || (isNode ? require('../../js/data.js') : root.DATA);
     if (g.cmdReady && g.cmdReady() && D.COMMANDERS[g.cmd.id] && D.COMMANDERS[g.cmd.id].mode === 'tap' && g.phase === 'battle') g.useCommander();
-    const L = g.towersList().filter(t => !t.occ), sc = t => (GRADE_(g, t.tower)) * 1000 + t.tower.lv;
+    const fit = k => (g.habits ? g.habits() : []).reduce((a, h) => a + ((P.habGood[h] || []).includes(k) ? 1 : 0), 0);   // 주력 = 등급 · 레벨 + 장 습성에 맞는 계열 가산
+    const L = g.towersList().filter(t => !t.occ), sc = t => (GRADE_(g, t.tower)) * 1000 + t.tower.lv + fit(t.tower.type) * 6;
     const cnt = {}; for (const t of L) cnt[t.tower.type] = (cnt[t.tower.type] || 0) + 1;
     {
       const empty = g.tiles.filter(t => !t.tower && !t.blocked).length, full = g.capFull ? g.capFull() : false;

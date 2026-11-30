@@ -185,7 +185,7 @@
     const e = empties(g); if (!e.length) { done(300); return; }   // (도는 동안 다른 소환이 막혀 있어 생기지 않음 — 혹시 모를 오류 방지만)
     const tier = res.kind === 3 ? 3 : 1;
     const t = g.pickOne(e);
-    g.build(t.i, res.type, tier); if (g.tiles[t.i].tower) g.tiles[t.i].tower.newT = g.t; g.emit('summon', { i: t.i });
+    g.build(t.i, res.type, tier); if (g.tiles[t.i].tower) g.tiles[t.i].tower.newT = g.t; g.emit('summon', { i: t.i }); g.emit('reelFly', { i: t.i, tier });
     if (res.kind === 2) {
       wins.forEach((w, n) => { if (res.sym[n] === res.type) w.classList.add('hit2'); else w.classList.add('dim'); });
       fx.innerHTML = '<div class="pair"><b>2개!</b></div>';
@@ -209,6 +209,7 @@
     if (res.kind === 'pair') {   // 도시락: 계열 무작위 일반 + 도시락 +1~3
       const e = empties(g); if (!e.length) { done(300); return; }
       const t = g.pickOne(e); g.build(t.i, g.buildPick(), 1); const tw = g.tiles[t.i].tower; if (tw) tw.newT = g.t;
+      g.emit('reelFly', { i: t.i, tier: 1 });
       if (tw) { let x = Math.random(); tw.lunch = 3; for (const [v, p] of (root.PREP3 ? root.PREP3.P.lunchV : [[1, 0.5], [2, 0.3], [3, 0.2]])) { x -= p; if (x <= 0) { tw.lunch = v; break; } } }
       g.emit('summon', { i: t.i }); g.emit('reelLunch', { i: t.i, v: tw ? tw.lunch : 1 });
       wins.forEach((w, n) => { if (res.sym[n] === res.a) w.classList.add('hit2'); else w.classList.add('dim'); });
@@ -241,7 +242,7 @@
       e.stopPropagation(); const b = e.target.closest('[data-k]'); if (!b || !g.reelPend) return;
       const e2 = g.tiles.filter(t => !t.tower && !t.blocked); if (!e2.length) { ui.toast && ui.toast('미니릴', '빈 칸이 없어요', '', true, 1); return; }
       const t = g.pickOne(e2), tr = g.reelPend.tier; g.reelPend = null;
-      g.build(t.i, b.dataset.k, tr); if (g.tiles[t.i].tower) g.tiles[t.i].tower.newT = g.t; g.emit('summon', { i: t.i }); g.emit('luckSummon', { i: t.i, tier: tr, reel: 1 });
+      g.build(t.i, b.dataset.k, tr); if (g.tiles[t.i].tower) g.tiles[t.i].tower.newT = g.t; g.emit('summon', { i: t.i }); g.emit('reelFly', { i: t.i, tier: tr }); g.emit('luckSummon', { i: t.i, tier: tr, reel: 1 });
       pk.remove(); snd(ui, 'tierup', 0.5); hap('select'); paint(ui, true);
     });
   }

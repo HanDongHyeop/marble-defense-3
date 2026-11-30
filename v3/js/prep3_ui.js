@@ -190,6 +190,7 @@
     box.innerHTML = `<button class="pc-lock ${tw.locked ? 'on' : ''}" data-lock="1">${tw.locked ? '🔒 잠김' : '🔓 잠금'}</button><div class="pc-top"><div class="pc-pic g${gg}">${face(tw.type, gg)}</div>
         <div class="pc-name"><b>${nameOf(tw)}</b><span class="pc-tags"><em class="fam">${FAMN[tw.type]}</em><em class="g${gg}">${GN[gg]}</em></span><span class="pc-stars g${gg}">${'★'.repeat(gg)}<i>${'★'.repeat(5 - gg)}</i></span></div></div>
       <div class="pc-lv"><b>Lv ${tw.lv}</b><div class="pc-bar"><i style="width:${(k * 100).toFixed(0)}%"></i></div><span>${goal}</span></div>
+      ${(() => { const F = PR.P.fam[tw.type]; return F ? `<div class="pc-role"><b>${F.role}</b><span class="gd">강: ${F.good}</span><span class="bd">약: ${F.bad}</span></div>` : ''; })()}
       <div class="pc-stats"><div><span>힘</span><b>×${st.dps >= 100 ? Math.round(st.dps) : st.dps.toFixed(1)}</b></div><div><span>공격 속도</span><b>${st.aps.toFixed(2)}</b></div></div>
       ${(() => { const Gi = g.gateInfo(tw); if (!Gi || gg < 3) return ''; return `<div class="pc-sec">${GN[gg + 1]} 등급업 조건</div><div class="pc-gate">${Gi.list.map(q => `<span class="${q.ok ? 'ok' : ''}">${q.ok ? '✔' : '✘'} ${q.txt}${q.need != null ? ` <b>${Math.min(q.cur, q.need)} / ${q.need}</b>` : ''}</span>`).join('')}</div>`; })()}
       <div class="pc-sec">흔적 칸 <b>${tw.tr.length} / ${PR.P.slots[gg]}</b></div><div class="pc-slots">${slots}</div>
@@ -228,6 +229,7 @@
     const rc = g.rc.length ? g.rc.map(id => { const c = PR.RC_BY[id]; return `<div class="ss-rc"><b>${c.n}</b><small>${c.d}</small></div>`; }).join('') : '<p class="sub">아직 없어요 · 2 · 5 · 8 · 11 · 14 · 17웨이브가 끝나면 3장 중 1장</p>';
     const m = this.open(`<div class="mbox prepg synsheet"><div class="lr-tag">계열 시너지</div><h2>서로 다른 계열 ${I.n} / ${I.max}</h2>
       <p class="sub">판 위에 서로 다른 계열이 많을수록 <b>모든 아군</b>이 세져요. 단계 효과는 더해져요.</p><div class="ss-fam">${ic}</div>${rows}
+      <div class="ss-hab"><b>${g.chapter}장 습성</b> ${this.habText().hab}<br><small>추천: ${this.habText().good}</small></div>
       <div class="ss-cap">판 위 아군 <b>${g.towersList().length} / ${g.capOf()}</b> — 한도가 차면 소환이 막혀요. 먹여서 자리를 만드세요.</div>
       <div class="lr-tag" style="margin-top:14px">이번 판 규칙 카드</div>${rc}
       <div class="btns"><button class="btn green" data-act="ok">닫기</button></div></div>`, 'prepm');
@@ -305,6 +307,34 @@
   };
   { const tryC = () => { const A = root.App; if (A && A.renderer && A.renderer.drawCrystal) { patchCry(A.renderer); return true; } return false; }; if (!tryC()) { const iv = setInterval(() => { if (tryC()) clearInterval(iv); }, 150); } }
 
+  // ---------------------------------------------------------------- 미니릴 소환: 소환 단추에서 그 칸으로 날아가 '뿅'(일반 회색 · 희귀 파랑 · 영웅 보라 — 등급이 높을수록 화려하게)
+  U.reelFly = function (e) {
+    const g = this.g, Rr = this.app.renderer, tw = g && g.tiles[e.i] && g.tiles[e.i].tower; if (!tw) return;
+    const st = $('stage'), rb = $('rollBtn'); if (!st || !rb) return;
+    const sr = st.getBoundingClientRect(), k = sr.width / 720, br = rb.getBoundingClientRect();
+    const x0 = (br.left + br.width / 2 - sr.left) / k, y0 = (br.top + br.height * 0.35 - sr.top) / k, p = Rr.drawPos(g, e.i, tw), x1 = p[0], y1 = p[1] - 40;
+    const dur = e.tier >= 3 ? 700 : e.tier === 2 ? 600 : 480;
+    tw.flyUntil = Rr.time + dur / 1000;   // 도착할 때까지 캐릭터를 그리지 않음
+    const mx = (x0 + x1) / 2 + (x1 > x0 ? -80 : 80), my = Math.min(y0, y1) - 160;
+    const pt = q => { const u = 1 - q; return [u * u * x0 + 2 * u * q * mx + q * q * x1, u * u * y0 + 2 * u * q * my + q * q * y1]; };
+    const kf = [0, 0.25, 0.5, 0.75, 1].map(q => { const [x, y] = pt(q); return { transform: `translate(${x}px, ${y}px) scale(${1 - q * 0.2})`, offset: q }; });
+    const cls = e.tier >= 3 ? 'g3' : e.tier === 2 ? 'g2' : 'g1', n = e.tier >= 3 ? 7 : e.tier === 2 ? 5 : 3;
+    for (let j = 0; j < n; j++) {
+      const d = document.createElement('i'); d.className = 'sfly ' + cls + (j ? ' tail' : ' head'); d.style.setProperty('--s', (1 - j * 0.12).toFixed(2)); st.appendChild(d);
+      const an = d.animate(kf, { duration: dur, delay: j * 38, easing: 'cubic-bezier(.45, 0, .3, 1)', fill: 'both' }); an.onfinish = () => d.remove();
+    }
+    setTimeout(() => {
+      tw.flyUntil = 0; const col = e.tier >= 3 ? '#c08cff' : e.tier === 2 ? '#5aa8ff' : '#c9c4bd';
+      Rr.ring(x1, y1 + 36, 30, col, 0.5, 6); Rr.ring(x1, y1 + 36, e.tier >= 2 ? 70 : 48, col, 0.7, 4); if (Rr.mergeFx) Rr.mergeFx(g, e.i, tw.tier);
+      if (e.tier >= 3) { Rr.ring(x1, y1 + 36, 120, '#ffd8ff', 0.9, 3); Rr.flash = Math.max(Rr.flash || 0, 0.18); }
+      if (root.HAPTIC) root.HAPTIC.play(e.tier >= 2 ? 'select' : 'tap');
+    }, dur + 20);
+  };
+  // 장 습성 안내(첫 준비 시간 · 시너지 창에도)
+  const HABN = { swarm: '떼', fast: '빠름', armor: '갑옷', shield: '방패', giant: '거대', fly: '하늘' };
+  U.habText = function () { const g = this.g, H = g.habits(), good = [...new Set(H.flatMap(h => PR.P.habGood[h] || []))].filter(k => g.deck.includes(k)); return { hab: H.map(h => HABN[h]).join(' · '), good: good.map(k => FAMN[k]).join(' · ') }; };
+  U.habToast = function () { if (!this.g || !this.g.prepOn) return; const T = this.habText(); this.toast(this.g.chapter + '장 몬스터 습성: ' + T.hab, '추천 계열: ' + (T.good || '—'), '맞는 계열을 주력으로 키우세요 · 위쪽 띠를 누르면 자세히', false, 3.2); };
+
   // ---------------------------------------------------------------- 알림
   const baseEv = U.onEvent;
   U.onEvent = function (e) {
@@ -337,6 +367,10 @@
     if (e.ev === 'prep' && e.stoneNext) setTimeout(() => this.toast('다음은 신화석 웨이브!', '몬스터를 ' + PR.P.stoneLeak + '마리 넘게 놓치지 않으면 신화석 +1', '실패해도 수정은 안 깎여요', false, 2.4), 2300);
     if (e.ev === 'reelPend') { this.toast('미니릴', '계열을 먼저 고르세요', '소환 단추 자리에서 골라요', true, 1.2); }
     if (e.ev === 'reelLunch') { R.banner('도시락 +' + e.v + ' 소환!', '#ffb04a'); }
+    if (e.ev === 'reelFly') this.reelFly(e);
+    if (e.ev === 'feed' && R.ghosts && root.GEOM) { const a = root.GEOM.tiles[e.a] && root.GEOM.tiles[e.a].tower, b = root.GEOM.tiles[e.i] && root.GEOM.tiles[e.i].tower; if (a && b) R.ghosts.push({ type: e.typeA, tier: e.tierA, x: a[0], y: a[1] + root.GEOM.CFG.cell * 0.3, tx: b[0], ty: b[1] + root.GEOM.CFG.cell * 0.3, t: R.time, life: 0.32 }); }
+    if (e.ev === 'prep' && e.round <= 1) setTimeout(() => this.habToast(), 2600);
+    if (e.ev === 'shieldHit' && Math.random() < 0.5) R.say('막음', '#8fd8ff', e.x, e.y, 0.4, 16);
     if (e.ev === 'tproc') { const col = TRC[e.k]; R.ring(e.x, e.y, 16, col, 0.35, 4); if (Math.random() < 0.35) R.say(PR.TR[e.k].n, col, e.x, e.y - 18, 0.55, 17); }
     if (e.ev === 'gateNo') this.toast('아직 등급업 조건이 남았어요', '캐릭터를 눌러 조건을 보세요', '', true, 1.4);
     if (e.ev === 'mythStone' && e.n > 0) this.toast('신화석 +' + e.n, e.why || '', '전설 · 신화 등급업에 써요', false, 1.6);
@@ -374,8 +408,12 @@
       if (newOn) { px = this.drawPos(game, t.i, tw); const a = nk < 3 ? 1 : 4 - nk, col = (GRADE[tw.tier] || 1) >= 3 ? '200,140,255' : (GRADE[tw.tier] || 1) === 2 ? '120,200,255' : '255,220,120';
         const gr = c.createLinearGradient(0, px[1] - 170, 0, px[1]); gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(1, 'rgba(' + col + ',' + (0.55 * a).toFixed(2) + ')');
         c.save(); c.fillStyle = gr; c.fillRect(px[0] - 34, px[1] - 170, 68, 170); c.strokeStyle = 'rgba(' + col + ',' + (0.9 * a).toFixed(2) + ')'; c.lineWidth = 4; c.beginPath(); c.ellipse(px[0], px[1] - 4, 40 + Math.sin(T * 8) * 3, 14, 0, 0, Math.PI * 2); c.stroke(); c.restore(); }
+      if (tw && tw.flyUntil && T < tw.flyUntil) return;
       this._ptw = game && game.prepOn ? tw : null; this._pg = game;
       try { baseDraw.call(this, c, game, t, hi); } finally { this._ptw = null; }
+      // 발밑 레벨 진행 막대(숫자 없이 · 다음 문턱까지 · 다 차면 노랑)
+      if (game && game.prepOn && tw && tw.lv != null && !(this.drag && this.drag.from === t.i)) { const nx = game.nextLv(tw), g0 = GRADE[tw.tier] || 1, lo = g0 < 5 ? PR.P.lvStart[g0] : (tw.awk.length ? PR.P.awk[tw.awk.length - 1] : PR.P.lvStart[5]), q = nx ? Math.max(0, Math.min(1, (tw.lv - lo) / Math.max(1, nx - lo))) : 1, p0 = this.drawPos(game, t.i, tw), bw = 44, bx = p0[0] - bw / 2, by = p0[1] + 6;
+        c.fillStyle = 'rgba(24,27,58,0.85)'; this.rr(c, bx - 2, by - 2, bw + 4, 8, 4); c.fill(); if (q > 0.02) { c.fillStyle = q >= 1 ? '#ffe14a' : '#8ef08c'; this.rr(c, bx, by, bw * q, 4, 2); c.fill(); } }
       if (newOn) { const a = nk < 3 ? 1 : 4 - nk, b = Math.abs(Math.sin(T * 6)) * 6; c.save(); c.globalAlpha = a; c.font = '24px Disp, Jua, sans-serif'; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 6; c.strokeStyle = '#181b3a'; c.strokeText('NEW!', px[0], px[1] - 128 - b); c.fillStyle = '#ffe14a'; c.fillText('NEW!', px[0], px[1] - 128 - b); c.restore(); }
       // 끌어서 짝 위에 올렸을 때: 먹이면 어떻게 되는지 말풍선(슬롯바운드 흡수 미리보기처럼)
       if (game && game.prepOn && this.drag && this.drag.target === t.i && this.drag.from != null && game.tiles[this.drag.from].tower) {
@@ -396,6 +434,9 @@
       if (m.burn && game.t < m.burn.until) for (let k = 0; k < 3; k++) { const ph = (T * 2.2 + k / 3) % 1, fx = x + (k - 1) * 10, fy = y - sz * 0.35 - ph * 22, r = 6 * (1 - ph); c.globalAlpha = 0.9 * (1 - ph); c.fillStyle = k === 1 ? '#ffd23a' : '#ff6a2a'; c.beginPath(); c.arc(fx, fy, r + 2, 0, Math.PI * 2); c.fill(); }
       c.globalAlpha = 1;
       const pip = (n, max, col, yy) => { const w = 9, x0 = x - (max * w) / 2; for (let k = 0; k < max; k++) { c.fillStyle = '#181b3a'; c.fillRect(x0 + k * w, yy, w - 2, 7); if (k < n) { c.fillStyle = col; c.fillRect(x0 + k * w + 1, yy + 1, w - 4, 5); } } };
+      if (m.shield > 0) { for (let k = 0; k < m.shield; k++) { const sx = x - (m.shield - 1) * 7 + k * 14, sy = top - 26; c.fillStyle = '#181b3a'; c.beginPath(); c.moveTo(sx, sy - 7); c.lineTo(sx + 6, sy - 4); c.lineTo(sx + 5, sy + 3); c.lineTo(sx, sy + 7); c.lineTo(sx - 5, sy + 3); c.lineTo(sx - 6, sy - 4); c.closePath(); c.fill(); c.fillStyle = '#8fd8ff'; c.beginPath(); c.moveTo(sx, sy - 5); c.lineTo(sx + 4, sy - 3); c.lineTo(sx + 3, sy + 2); c.lineTo(sx, sy + 5); c.lineTo(sx - 3, sy + 2); c.lineTo(sx - 4, sy - 3); c.closePath(); c.fill(); } }
+      if (m.fly) { const fl = Math.sin(T * 14 + m.id) * 0.35; for (const sd of [-1, 1]) { c.save(); c.translate(x + sd * sz * 0.34, y - sz * 0.55); c.rotate(sd * (0.5 + fl)); c.fillStyle = '#ffffff'; c.strokeStyle = '#181b3a'; c.lineWidth = 2.5; c.beginPath(); c.ellipse(sd * 9, 0, 11, 6, 0, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore(); } }
+      if (m.hab === 'fast') { c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 2.5; for (let k = 0; k < 3; k++) { const ly = y - sz * (0.25 + k * 0.17), lx = x + (m.dir < 0 ? 1 : -1) * (sz * 0.38 + (T * 60 + k * 9) % 14); c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + (m.dir < 0 ? 1 : -1) * 12, ly); c.stroke(); } }
       if (m.frz > 0) pip(m.frz, 5, '#7fd8ff', top - 10);
       if (m.cor > 0) pip(Math.min(m.cor, 6), Math.max(3, Math.min(6, m.cor)), '#c07aff', top - (m.frz > 0 ? 20 : 10));
       c.restore();

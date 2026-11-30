@@ -48,7 +48,7 @@
   const baseAllySize = R.allySize;
   R.allySize = function (tier) { return baseAllySize.call(this, tier) * CHAR_K; };
   // 발밑 빛 · 고리 크기(칸 크기를 따라감 — 판석 윗면 밖으로 안 나가게). cy = 발 기준점에서 위로
-  R.groundGeo = function () { const s = G.CFG.cell || 100; return { rx: s * 0.4, ry: s * 0.11, cy: 6, glowRx: s * 0.44, glowRy: s * 0.12 }; };
+  R.groundGeo = function () { const s = G.CFG.cell || 100; return { rx: s * 0.38, ry: s * 0.11, cy: 6, glowRx: s * 0.405, glowRy: s * 0.12 }; };
   R.charScale = function (tw) { const ch = A3.chars[keyOf(tw)]; return this.allySize(tw.tier) * SPR / ((ch && ch.canvas) || 208); };
   // 판이 뜨면 그 판의 컨셉 몬스터 · 덱 캐릭터 시트를 미리 받음(아직 못 받은 동안은 정지 그림)
   R.preload3 = function (game) {
@@ -116,7 +116,7 @@
     if (np) return { name: cpt === 'meadow' || cpt === 'snow' || cpt === 'volcano' ? (kind === 'acorn' || kind === 'pebble' || kind === 'shield' ? 'meadow_' : kind === 'snowball' || kind === 'mirror' ? 'snow_' : 'volcano_') + np[0] : null, size: np[1] };
     const boss = !!m.boss, base = boss ? 'boss' : kind === 'fast' || kind === 'mini' || kind === 'ember' ? 'fast' : kind === 'giant' || kind === 'elite' ? 'giant' : 'normal';
     const lv = this.monLv(game, m);
-    let size = boss ? 124 : base === 'giant' ? 84 : base === 'fast' ? 54 : 58;
+    let size = boss ? 124 : base === 'giant' ? 78 : base === 'fast' ? 54 : 58;   // 거인 84 → 78(2026-11-30 길 폭 54에 비해 너무 넓어 조금 줄임)
     if (kind === 'mini') size *= 0.72; if (kind === 'ember') size *= 0.6; if (kind === 'splitter') size *= 0.86; if (kind === 'goldmon') size *= 0.9;
     size *= 1 + (lv - 1) * 0.06;
     return { name: cpt + '_' + base + (boss ? '' : '_' + lv), size, base, lv };
@@ -128,13 +128,25 @@
     let x = e.x, y = e.y, sc = 0.3, ax = null;
     if (e.i != null && game.tiles[e.i] && game.tiles[e.i].tower) ax = this.drawPos(game, e.i, game.tiles[e.i].tower)[0];
     if (m) {
-      const mi = this.monInfo(game, m), M = A3.mons[mi.name], hp = A3.monHit[mi.name];
-      if (M) { sc = mi.size * (m.kind === 'snowball' && game.growK ? 1 + 0.5 * game.growK(m) : 1) / M.canvas; const fromLeft = ax == null || ax < m.x, pt = hp ? (e.melee ? (fromLeft ? hp.melee_from_left : hp.melee_from_right) : hp.ranged) : [0, -100]; x = m.x + pt[0] * sc; y = m.y + 3 + pt[1] * sc; }
+      const mi = this.monInfo(game, m), M = A3.mons[mi.name], hp = A3.monHit[mi.name], at = this.monAt(game, m) || [m.x, m.y];
+      if (M) { sc = mi.size * (m.kind === 'snowball' && game.growK ? 1 + 0.5 * game.growK(m) : 1) / M.canvas; const fromLeft = ax == null || ax < m.x, pt = hp ? (e.melee ? (fromLeft ? hp.melee_from_left : hp.melee_from_right) : hp.ranged) : [0, -100]; x = at[0] + pt[0] * sc; y = at[1] + 3 + pt[1] * sc; }
       const ms = this.mst3(m.id); ms.kick = ax == null ? 0 : (ax < m.x ? 1 : -1); ms.kickT = this.time; if (this.time - (ms.hitStart || -9) > 1.0) ms.hitStart = this.time;
     }
     if (!H || this.fx2.length > 70) return;
     const flip = ax != null && ax > x;
     this.fx2.push({ k: 'hit', A: H, x, y, sc: sc * (HIT_MUL[g] || 1), flip, t0: this.time, life: H.order.length / H.fps });
+  };
+  // 몬스터를 그리는 자리(2026-11-30): 규칙 좌표(m.x · m.y)는 그대로 두고, 화면에서만 길 가운데 쪽으로 당겨 발 · 그림자가 길(폭 54) 안에 들게.
+  //   세로 길 = 좌우로 비켜 선 만큼을 '길 반폭 − 1 − 발 반폭'까지만, 가로 길 = 아래로 비켜 선 만큼을 '길 반폭 − 1 − 발 아래 끝'까지만. 발이 길보다 넓으면 가운데로.
+  //   발 폭 표 = js/anim3_foot.js(tools/bake_foot.py) · 검사 tools/qa_feet3.py
+  const FOOT3 = root.ANIM3_FOOT || {}, HALF = (G.CFG.RW || 54) / 2 - 1;
+  R.monAt = function (game, m) {
+    if (!m || m.kind === 'truck' || m.f == null) return null;
+    const mi = this.monInfo(game, m), F = mi.name && FOOT3[mi.name], M = mi.name && A3.mons[mi.name]; if (!F || !M) return null;
+    const sc = mi.size * (m.kind === 'snowball' && game.growK ? 1 + 0.5 * game.growK(m) : 1) / M.canvas;
+    const c = G.lanePx(m.f, 0, m.lane), dx = m.x - c[0], dy = m.y - c[1];
+    if (Math.abs(c[3]) > Math.abs(c[2])) { const lim = Math.max(0, HALF - F[0] * sc); return [c[0] + Math.max(-lim, Math.min(lim, dx)), m.y]; }
+    const lim = Math.max(0, HALF - 3 - F[1] * sc); return [m.x, c[1] + Math.max(-HALF, Math.min(lim, dy))];
   };
   R.mst3 = function (id) { const s = this.mst || (this.mst = {}); return s[id] || (s[id] = { hitStart: -9, kickT: -9, kick: 0 }); };
 

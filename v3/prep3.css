@@ -184,3 +184,16 @@ body.prepmode.stonewave #gauge { box-shadow: 0 0 0 3px #d86cff, 0 0 14px #d86cff
 #reelPick .rp-b { width: 78px; height: 84px; border-radius: 14px; border: 3px solid #181b3a; background: #3b4180; box-shadow: 0 5px 0 #181b3a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; font-family: Jua, sans-serif; }
 #reelPick .rp-b:active { transform: translateY(4px); box-shadow: 0 1px 0 #181b3a; } #reelPick .rp-b img { width: 46px; height: 46px; object-fit: contain; } #reelPick .rp-b em { font-style: normal; font-size: 15px; color: #fff; }
 @keyframes rpIn { from { transform: scale(.85); } }
+
+/* [2026-11-30] 미니릴 소환 날아가기(일반 회색 꺾쇠 · 희귀 파랑 빛 · 영웅 보라 빛 + 반짝) */
+.sfly { position: absolute; left: 0; top: 0; z-index: 40; pointer-events: none; margin: -14px 0 0 -14px; width: 28px; height: 28px; transform-origin: center; }
+.sfly.g1 { background: no-repeat center / 22px url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M4 16l8-8 8 8' fill='none' stroke='%23181b3a' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/><path d='M4 16l8-8 8 8' fill='none' stroke='%23d8d4cc' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/></svg>"); opacity: calc(var(--s) * 1); }
+.sfly.g1.tail { opacity: .55; }
+.sfly.g2 { border-radius: 50%; background: radial-gradient(circle, #ffffff 0 22%, #8fd0ff 40%, rgba(60,140,255,0) 70%); width: calc(34px * var(--s)); height: calc(34px * var(--s)); margin: -17px 0 0 -17px; filter: drop-shadow(0 0 6px #5aa8ff); }
+.sfly.g3 { border-radius: 50%; background: radial-gradient(circle, #ffffff 0 20%, #e0b8ff 38%, #a050ff 55%, rgba(120,40,255,0) 72%); width: calc(46px * var(--s)); height: calc(46px * var(--s)); margin: -23px 0 0 -23px; filter: drop-shadow(0 0 10px #c08cff) drop-shadow(0 0 4px #fff); }
+.sfly.g3.head::after { content: '✦'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; font-size: 26px; text-shadow: 0 0 8px #fff; }
+
+/* 정보 카드: 역할 · 강약 / 시너지 창: 장 습성 */
+#infoBox.pinfo .pc-role { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; } #infoBox.pinfo .pc-role b { font-size: 18px; color: #fff; width: 100%; }
+#infoBox.pinfo .pc-role .gd { font-size: 15px; color: #8ef08c; } #infoBox.pinfo .pc-role .bd { font-size: 15px; color: #ff9a9a; }
+.synsheet .ss-hab { margin-top: 10px; font-size: 19px; color: #fff; background: #181b3a; border-radius: 10px; padding: 8px 12px; text-align: left; } .synsheet .ss-hab b { color: #ffe14a; } .synsheet .ss-hab small { color: #8ef08c; font-size: 16px; }
