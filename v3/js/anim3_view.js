@@ -10,6 +10,7 @@
 (function (root) {
   const R = root.Renderer && root.Renderer.prototype, A3 = root.ANIM3, G = root.GEOM;
   if (!R || !A3) return;
+  try { if (new URLSearchParams(location.search).get('anim3') === '0') return; } catch (e) { }   // 끄기(비교 · 문제 생길 때): ?anim3=0
   const TAU = Math.PI * 2, SPR = 0.52, OUT = '#1d1b3a';
   const FAM = { fire: 'fire', gatling: 'mech', bolt: 'storm', ice: 'frost', light: 'knight', corrode: 'demon', combo: 'mage' };
   const GRADE = { 1: 1, 2: 2, 3: 3, 4: 3, 5: 4, 6: 5 };
