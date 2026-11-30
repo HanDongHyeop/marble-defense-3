@@ -173,7 +173,7 @@
   };
 
   // 각성 준비된 캐릭터를 누르면 카드 · 아니면 정보 카드
-  const num = v => (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : v >= 1000 ? (v / 1e3).toFixed(1) + 'K' : String(Math.round(v)));
+  const num = v => (v >= 1e8 ? (v / 1e8).toFixed(1) + '억' : v >= 1e5 ? Math.round(v / 1e4).toLocaleString('ko-KR') + '만' : Math.round(v).toLocaleString('ko-KR'));   // [v4] K 단위는 안 읽힘(11차 인지 테스트) → 쉼표 숫자 · 만 · 억
   const baseShow = U.showInfo;
   U.showInfo = function (i) {
     const g = this.g, tw = g && g.tiles[i] && g.tiles[i].tower;
@@ -204,7 +204,7 @@
       <div class="pc-role"><b>${F.role || ''}</b><span class="gd">강: ${F.good || '-'}</span><span class="bd">약: ${F.bad || '-'}</span></div>
       <div class="pc-sec">흔적 <b>${tw.tr.length} / ${S}</b>${tw.lunch ? `<span class="pc-lunch">도시락 +${tw.lunch} · 먹이면 흔적 +${tw.lunch}</span>` : ''}</div><div class="pc-slots">${slots.join('')}</div>
       ${nxt}
-      <div class="pc-foot"><span>계열 강화 <b>Lv ${upg}</b> <small>(${FAMN[tw.type]} 전체)</small></span><span>초당 <b>${num(st.dps)}</b></span></div>`;
+      <div class="pc-foot"><span>계열 강화 <b>Lv ${upg}</b> <small>(${FAMN[tw.type]} 전체)</small></span><span>초당 피해 <b>${num(st.dps)}</b></span></div>`;
   };
 
   // ---------------------------------------------------------------- [v4] 웨이브 피해 순위(슬롯바운드 '최고 유닛' · 랜다2 기여도처럼 — 누가 좋은지 한눈에) · 준비 시간 동안 판 오른쪽 위
