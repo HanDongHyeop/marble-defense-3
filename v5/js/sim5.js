@@ -30,7 +30,7 @@
       const sp = Object.keys(D.SPECIAL).filter(k => D.SPECIAL[k].open || this.has(D.SPECIAL[k].node));
       const spW = sp.reduce((s, k) => s + D.SPECIAL[k].w, 0);
       // 판 구성: 주인공 계열 k칸(3~6 · 많을수록 드묾) + 다른 계열 + 유닛 아닌 그림. 3번 고르므로 k 가 클수록 '같은 그림 3개'가 잘 나온다(3칸 1% · 4칸 5% · 5칸 12% · 6칸 24%)
-      { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } }
+      { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } } if (this.core('feat')) k = Math.min(7, k + 1);
         const F = Math.min(8, Math.max(k + 1, this.rnd() < 0.5 ? 5 : 6)), oth = fams.filter(f => f !== feat);
         for (let i = 0; i < k; i++) cells.push({ sym: feat, open: false });
         for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
@@ -38,10 +38,11 @@
       if (this.core('joker') && !cells.some(c => c.sym === 'joker')) { const b = cells.filter(c => !D.FAM[c.sym]); (b.length ? this.pick(b) : this.pick(cells)).sym = 'joker'; }
       if (this.core('noblank')) for (const c of cells) if (c.sym === 'blank') c.sym = 'gold5';
       for (let i = n - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
-      this.ticket = { cells, n, grp: {}, up: false, opened: 0, picks: 0, max: D.PICKS + (this.core('big') ? 1 : 0), done: false, no: (this.ticket ? this.ticket.no || 0 : 0) + 1 };
+      this.ticket = { cells, n, grp: {}, up: false, opened: 0, picks: 0, max: D.PICKS + (this.core('big') ? 1 : 0), done: false, fams: 0, no: (this.ticket ? this.ticket.no || 0 : 0) + 1 };
+      if (this.core('peekone')) this.pick(cells).peek = true;
       this.emit({ t: 'ticket' }); return { ok: true, cost };
     }
-    scratchCost() { if (this.freeNext) return 0; return Math.round(D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP * (this.core('regular') ? 0.5 : 1)); }
+    scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; return Math.round(D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP * (this.core('regular') ? 0.5 : 1)); }
     canScratch(i) {
       if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
       if (this.units.length > this.cap) return 'cap'; if (this.gold < this.scratchCost()) return 'gold'; return '';
@@ -53,7 +54,8 @@
       this.scr++; this.stat.scr++;
       const T = this.ticket;
       if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }
-      this.openCell(i); T.picks++; if (T.picks >= T.max || !T.cells.some(c => !c.open)) T.done = true;
+      this.openCell(i); T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
+      if (T.picks >= T.max || !T.cells.some(c => !c.open)) { T.done = true; if (this.core('triple') && T.fams >= T.picks) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
       if (this.has('core') && D.CORE_AT.includes(this.scr) && this.cores.length < 4) {
         const pool = Object.keys(D.CORE).filter(k => !this.core(k)); const opts = [];
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
@@ -67,8 +69,9 @@
       if (s === 'joker') { let best = null, bn = 0; for (const f in T.grp) if (T.grp[f].n > bn) { bn = T.grp[f].n; best = f; } s = best || this.pick(D.FAMS.filter(f => f !== this.picky)); c.as = s; }
       this.emit({ t: 'open', i, sym: c.sym, as: s });
       if (D.FAM[s]) return this.gotFam(s, i);
-      if (s === 'gold') { this.gold += 25; this.emit({ t: 'gain', i, k: 'gold', v: 25 }); }
-      else if (s === 'gold5') { this.gold += 5; this.emit({ t: 'gain', i, k: 'gold', v: 5 }); }
+      const gm = this.core('golden') ? 2 : 1;
+      if (s === 'gold') { this.gold += 25 * gm; this.emit({ t: 'gain', i, k: 'gold', v: 25 * gm }); }
+      else if (s === 'gold5') { this.gold += 5 * gm; this.emit({ t: 'gain', i, k: 'gold', v: 5 * gm }); }
       else if (s === 'ess') { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); }
       else if (s === 'free') this.freeNext = true;
       else if (s === 'up') T.up = true;
@@ -96,12 +99,11 @@
           if (this.core('line')) { this.ess += 2; this.freeNext = true; } }
         base.lv = Math.max(base.lv + 1, D.STAR2[base.g]); G.cur = []; G.g = Math.max(G.g, 0);
         this.emit({ t: 'fuse', id: base.id, from: other.id, i }); this.checkPromo(base);
-        if (this.core('four')) G.four = base.id;
+        if (this.core('four')) { base.lv += 3; this.emit({ t: 'lvup', id: base.id, v: 3 }); this.checkPromo(base); }
         return;
       }
       const u = this.addUnit(f, G.g, i); G.cur.push(u.id);
       if (G.n === 2 && this.core('twin') && this.rnd() < 0.25) { this.addUnit(f, G.g, i); }
-      if (G.n === 4 && G.four && this.unit(G.four)) { const b = this.unit(G.four); b.lv += 3; this.emit({ t: 'lvup', id: b.id, v: 3 }); this.checkPromo(b); }
     }
     isLine(c) {
       if (c.length < 3) return false; const p = c.map(i => [i % 3, (i / 3) | 0]);
@@ -132,7 +134,7 @@
     removeUnit(id) { this.units = this.units.filter(u => u.id !== id); this.pending = this.pending.filter(p => p.uid !== id); }
     stats(u) {
       const b = D.baseStats(u.fam, u.g, u.star, u.br), m = D.lvMul(u.lv); let hp = b[0] * m[0], atk = b[1] * m[1], as = b[2] * m[2], rng = b[3];
-      hp *= 1 + 0.15 * this.item('armor'); atk *= 1 + 0.1 * this.item('whet'); as *= 1 + 0.08 * this.item('metro'); if (rng >= 100) rng += 30 * this.item('scope');
+      hp *= 1 + 0.15 * this.item('armor'); atk *= 1 + 0.1 * this.item('whet'); if (u.star >= 2) atk *= 1 + 0.12 * this.item('crown'); as *= 1 + 0.08 * this.item('metro'); if (rng >= 100) rng += 30 * this.item('scope');
       for (const a of u.awake) { const A = D.AWAKE[a]; if (A.k === 'hp') hp *= 1 + A.v; if (A.k === 'atk') atk *= 1 + A.v; if (A.k === 'as') as *= 1 + A.v; if (A.k === 'rng') rng += A.v; }
       if (u.traits.includes('도발')) hp *= 1.15; const p = this.tv(u, '포격'); if (p) rng += p;
       const F = this.factions(); hp *= 1 + F.guard.v / 100; atk *= 1 + F.charge.v / 100; as *= 1 + F.hunt.v / 100;
@@ -192,13 +194,13 @@
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
-      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; } this.stopT = 0; this.trapN = this.item('trap') * 3;
+      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; u.chillT = 0; u.emberT = 0; } this.stopT = 0; this.trapN = this.item('trap') * 3;
       this.emit({ t: 'battle' }); return { ok: true };
     }
     alive() { return this.units.filter(u => !u.dead); }
-    uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (u.rapidT > 0) a *= 1.8; if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
+    uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (this.t < 6) a *= 1 + 0.25 * this.item('drum'); if (u.chillT > 0) a *= 0.75; if (u.rapidT > 0) a *= 1.8; if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
     hurtM(u, m, dmg, tag) {   // 아군 → 몬스터
-      if (m.dead) return 0; let d = dmg; if (m.vuln > 0) d *= 1 + m.vulnV / 100; if (m.arm) d *= 1 - m.arm; d = Math.max(1, Math.round(d));
+      if (m.dead) return 0; let d = dmg; if (m.boss) d *= 1 + 0.2 * this.item('bell'); if (u && tag !== 'burn' && this.item('venom')) { m.burn = 3; m.burnD = Math.max(m.burnD || 0, u.atk * 0.1 * this.item('venom')); m.burnU = u.id; } if (m.vuln > 0) d *= 1 + m.vulnV / 100; if (m.arm) d *= 1 - m.arm; d = Math.max(1, Math.round(d));
       m.hp -= d; if (u) u.dealt = (u.dealt || 0) + d; this.emit({ t: 'dmg', m: m.id, v: d, tag });
       if (u && u.traits.includes('흡혈') && !u.dead) u.hp = Math.min(u.mhp, u.hp + d * 0.15);
       const ex = u ? this.tv(u, '단죄') : 0; if (ex && !m.boss && m.hp > 0 && m.hp / m.mhp <= ex / 100) { m.hp = 0; this.emit({ t: 'exec', m: m.id }); }
@@ -252,10 +254,11 @@
       if (u.fam === 'knight') u.guardT = Math.max(u.guardT, 1.5 * k);
     }
     hurtU(m, u, dmg) {   // 몬스터 → 아군
-      let d = dmg * (1 - this.weak / 100); if (u.guardT > 0) d *= 0.5; if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
+      let d = dmg * (1 - this.weak / 100); if (this.t < 5) d *= 1 - Math.min(0.6, 0.3 * this.item('aegis')); if (u.guardT > 0) d *= 0.5; if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
       if (this.alive().some(o => o !== u && o.x > u.x + 10 && o.traits.includes('수호'))) d *= 0.85;
       const front = Math.max(...this.alive().map(o => o.x)); if (u.x === front && this.item('flag')) d *= 1 - 0.15 * this.item('flag');
       d = Math.max(1, Math.round(d)); u.hp -= d; this.emit({ t: 'udmg', u: u.id, v: d });
+      { const ab = m && D.STAGES[this.stage].abil; if (ab) { if (ab.k === 'chill') u.chillT = 2; else if (ab.k === 'ember') u.emberT = 3; } }   /* 스테이지 몬스터 능력 */
       let ref = (u.traits.includes('가시') ? 0.3 : 0) + this.tv(u, '가시갑옷') / 100; if (ref && m && !m.dead) this.hurtM(null, m, u.atk * ref, 'thorn');
       if (u.hp <= 0) {
         if (u.traits.includes('불사') && !u.usedUndying) { u.usedUndying = true; u.hp = 1; return; }
@@ -276,14 +279,14 @@
         if (u.traits.includes('재생')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.02 * dt); if (this.item('medkit')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.01 * this.item('medkit') * dt);
         if (u.traits.includes('치유')) { u.healT -= dt; if (u.healT <= 0) { u.healT = 4; const o = al.filter(o => !o.dead && o.hp < o.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (o) { o.hp = Math.min(o.mhp, o.hp + u.atk * 1.5); this.emit({ t: 'heal', u: o.id }); } } }
         const bz = this.tv(u, '눈보라'); if (bz) { u.blizT -= dt; if (u.blizT <= 0) { u.blizT = 8; for (const o of this.mons) if (!o.dead) { this.hurtM(u, o, u.atk * bz / 100, 'aoe'); o.slow = 2; o.slowV = Math.max(o.slowV || 0, 30); } this.emit({ t: 'bliz' }); } }
-        if (u.guardT > 0) u.guardT -= dt; if (u.rapidT > 0) u.rapidT -= dt; u.sk -= dt;
+        if (u.guardT > 0) u.guardT -= dt; if (u.rapidT > 0) u.rapidT -= dt; u.sk -= dt; if (u.chillT > 0) u.chillT -= dt; if (u.emberT > 0) { u.emberT -= dt; u.hp = Math.max(1, u.hp - u.mhp * 0.02 * dt); }
         if (u.sk <= 0 && live.some(m => !m.dead && this.dist(u, m) <= Math.max(u.rng, 90))) this.castSkill(u, live);
         u.cd -= dt; let tg = null, bd = 1e9, far = null, fd = -1;
         for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
-        else { const k = Math.min(1, SPD * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
+        else { const k = Math.min(1, SPD * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
       const al2 = this.alive();

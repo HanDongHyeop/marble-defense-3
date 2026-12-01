@@ -70,7 +70,7 @@
         const hop = 0;   /* 전투 시작 때 폴짝 뛰지 않고 바로 옆모습으로 */
         if (!battle) { const sd = SIDE[art]; if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
         const h = drawUnitArt(art, x, y + hop, battle ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv });
-        if (!dead) { if (battle) P.bar(Math.round(x - 5), Math.round(y - h - 3), 10, 1, u.hp / u.mhp, '#7ed06a'); if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
+        if (!dead) { if (battle) { P.bar(Math.round(x - 5), Math.round(y - h - 3), 10, 1, u.hp / u.mhp, '#7ed06a'); let sx = x - 5; for (const [on, col] of [[u.chillT > 0, '#7fd6f2'], [u.emberT > 0, '#ef8a2a'], [u.guardT > 0, '#f2c84b']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } } if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
           if (prep && G.pending.some(q2 => q2.uid === u.id)) P.icon('aup', x - 2.5, y - h - 5 - (Math.floor(S.t * 3) % 2), 1, true);
           P.hit(x - 11, y - h - 3, 22, h + 8, { unit: u.id }); a.h = h; }
       } else { const m = it.m, p = it.p, M = D.MON[m.k], a = S.ma[m.id] || (S.ma[m.id] = {}), mo = AN.mons[D.STAGES[G.stage].mons[m.k]] || AN.mons[M.art]; if (!mo) continue;
@@ -359,10 +359,10 @@
     P.text('복권 바운드', W / 2, 30, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text('긁어서 부대를 만드는 디펜스', W / 2, 52, C.tx, { a: 'c' });
     ['knight_1', 'fire_2', 'frost_2', 'mech_3', 'storm_4', 'knight_5'].forEach((a, i) => drawUnitArt(a, 40 + i * 38, 230 - (i % 2) * 14, 'front', { t: S.t + i * 0.3, big: true }));
     const y = 96 + BG.h + 12; P.inset(W / 2 - 40, y, 80, 14, '#241d2b'); P.icon('orig', W / 2 - 34, y + 3, 1, true); P.text('기원석 ' + META.orig, W / 2 - 22, y + 3, C.c);
-    D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text('생명력 ×' + St.mul, x + 39, y + 105, C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
+    D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v5.4 · 2026-12-01', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v5.5 · 2026-12-01', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);

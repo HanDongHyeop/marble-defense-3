@@ -127,10 +127,17 @@
     joker:  { name: '조커 복권', d: '복권마다 조커 1칸 보장' },
     freshen:{ name: '판 갈이 공짜', d: '마음에 안 드는 판을 공짜로 바꿈' },
     first:  { name: '행운의 첫 칸', d: '판마다 첫 긁기는 반드시 유닛' },
-    four:   { name: '네 개 대박', d: '같은 그림 4개면 그 유닛 Lv +3' },
+    four:   { name: '대박 전직', d: '같은 그림 3개로 전직하면 Lv +3 더' },
     amp:    { name: '흔적 증폭', d: '흔적을 받을 때 25% 확률로 +1 레벨 더' },
     picky:  { name: '편식', d: '이번 판 복권에서 한 계열이 빠짐(고를 때 정해짐)' },
     rich:   { name: '이자 왕', d: '이자 한도 2배' },
+    // v5.5: '3번 고르는 판' 규칙에 맞춘 코어 6종
+    peekone:{ name: '엿보기', d: '새 판마다 한 칸이 미리 보임' },
+    feat:   { name: '몰아주기', d: '판에 주인공 계열이 1칸 더 깔림' },
+    refund: { name: '꽝 환불', d: '꽝을 고르면 긁기 값을 돌려받음' },
+    lastfree:{ name: '마지막은 공짜', d: '판의 마지막 긁기 값 0' },
+    golden: { name: '황금 손', d: '금화 그림의 골드 2배' },
+    triple: { name: '올 유닛', d: '한 판에서 고른 칸이 전부 유닛이면 정수 +1' },
   };
   // 상점 아이템(정수 · 2웨이브마다 3개 진열 · 전투에서 알아서 작동)
   D.ITEM = {
@@ -140,6 +147,10 @@
     trap:  { name: '덫', d: '전투 시작 때 앞선 적 3마리 2초 기절', p: 3 }, piggy: { name: '저금통', d: '웨이브 보상 골드 +20', p: 3 },
     horn:  { name: '확성기', d: '흔적 효과 +20%', p: 5 }, reserve: { name: '예비 병력', d: '유닛 한도 +1', p: 6 },
     charm: { name: '부적', d: '목숨 +2', p: 3 }, powder: { name: '화약', d: '번지는 피해 +30%', p: 4 },
+    // v5.5: 아이템 6종
+    drum:  { name: '전투 북', d: '전투 시작 6초 동안 공속 +25%', p: 4 }, aegis: { name: '수호 결계', d: '전투 시작 5초 동안 받는 피해 −30%', p: 4 },
+    boots: { name: '날개 장화', d: '아군 이동 속도 +25%', p: 3 }, crown: { name: '왕관', d: '2성 이상 아군 공격력 +12%', p: 5 },
+    bell:  { name: '사냥 종', d: '보스에게 주는 피해 +20%', p: 4 }, venom: { name: '독병', d: '모든 공격이 3초 화상(공격력의 10%)', p: 5 },
   };
   // 판 밖 트리(기원석). req = 먼저 열어야 하는 것
   D.TREE = [
@@ -175,7 +186,7 @@
     brute: { name: '큰바위', hp: 110, atk: 11, as: 16, rng: 50, spd: 38, art: 'meadow_giant_1' },
     shoot: { name: '도토리 투석꾼', hp: 26, atk: 6, as: 20, rng: 110, spd: 50, art: 'meadow_fast_3' },
     shield:{ name: '방패돌', hp: 80, atk: 6, as: 20, rng: 45, spd: 45, art: 'meadow_giant_2', arm: 0.3 },
-    boss:  { name: '초원의 왕', hp: 1750, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
+    boss:  { name: '초원의 왕', hp: 2000, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
   };
   // 웨이브(쉬움 10): [종류, 수]… hp = 웨이브 배율. 5 = 심판(빠른 물량) · 10 = 보스
   D.WAVES = [
@@ -192,7 +203,7 @@
   // 자리: 3줄 × 4칸. x = 기지에서 거리(0 = 성문, 1000 = 몬스터 나오는 곳). col 3이 맨 앞
   D.FIELD = 700; D.PLACE_MAX = 400; D.LAT = 70; D.MOVE = 62; D.ADV_MAX = 500;
   // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
-  D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[48, 116], [100, 114], [150, 102], [200, 88], [250, 66]], half: 16 };   /* v5.4: 길을 한 줄 대각선으로 편 배경(기울기 2° → 14° → 16° → 24°, 전체 약 14°) */
+  D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[48, 116], [90, 112], [150, 99], [200, 85], [250, 66]], half: 15 };   /* v5.5: 길을 한 번 더 편 배경(d2 · 구간 기울기 약 5° → 12° → 16° → 21°, 전체 약 14°) */
   // 유닛 스킬(2성부터 · 쿨타임마다 알아서 씀 · 3성은 1.5배). 계열마다 하나
   D.SKILL = {
     knight: { name: '방패 올리기', cd: 12, d: '3초 동안 받는 피해 −50%' },
@@ -234,8 +245,8 @@
   // 스테이지: 같은 길 · 다른 배경과 몬스터 그림. mul = 몬스터 생명력 배율, atk = 공격력 배율. 앞 스테이지를 깨면 열림
   D.STAGES = [
     { id: 'meadow', name: '열린 초원', bg: 'img/bg/meadow.png', mul: 1, atk: 1, mons: { grunt: 'meadow_normal_1', fast: 'meadow_fast_1', brute: 'meadow_giant_1', shoot: 'meadow_fast_3', shield: 'meadow_giant_2', boss: 'meadow_boss' } },
-    { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, mons: { grunt: 'snow_normal_1', fast: 'snow_fast_1', brute: 'snow_giant_1', shoot: 'snow_fast_3', shield: 'snow_giant_2', boss: 'snow_boss' } },
-    { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 2.6, atk: 1.6, mons: { grunt: 'volcano_normal_1', fast: 'volcano_fast_1', brute: 'volcano_giant_1', shoot: 'volcano_fast_3', shield: 'volcano_giant_2', boss: 'volcano_boss' } },
+    { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, mons: { grunt: 'snow_normal_1', fast: 'snow_fast_1', brute: 'snow_giant_1', shoot: 'snow_fast_3', shield: 'snow_giant_2', boss: 'snow_boss' } },
+    { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 2.6, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, mons: { grunt: 'volcano_normal_1', fast: 'volcano_fast_1', brute: 'volcano_giant_1', shoot: 'volcano_fast_3', shield: 'volcano_giant_2', boss: 'volcano_boss' } },
   ];
   root.D5 = D;
 })(typeof window !== 'undefined' ? window : globalThis);
