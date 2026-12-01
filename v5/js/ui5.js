@@ -29,9 +29,11 @@
     else ctx.drawImage(im, f * a.w, 0, a.w, a.h, sx - a.ax, sy - a.ay, a.w, a.h);
     ctx.restore(); return a.h;
   }
-  function charH(art) { const c = AN.chars[art]; return c ? c.idle.h : 40; }
+  function charH(art) { if (window.NEW5 && NEW5[art]) return NEW5[art].h; const c = AN.chars[art]; return c ? c.idle.h : 40; }
   function drawChar(art, sx, sy, o) {   // o: {t, atkT, view: 'e'(옆) | 'n'(뒤) | 없음(앞 · 움직임 있음), alpha}
-    o = o || {}; const c = AN.chars[art]; if (!c) return 40;
+    o = o || {}; const nw = window.NEW5 && NEW5[art], ni = nw && P.img(nw.src);
+    if (nw) { if (!ni) return nw.h; const ctx = P.ctx, lunge = o.atkT != null && o.atkT < 0.14 ? 2 : 0, bob = lunge ? 0 : Math.floor((o.t || 0) * 2.4) % 2; ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha; ctx.drawImage(ni, Math.round(sx - nw.ax + lunge), Math.round(sy - nw.ay - bob)); ctx.restore(); return nw.h; }
+    const c = AN.chars[art]; if (!c) return 40;
     const dv = o.view && window.DIR5 && DIR5[art] && DIR5[art][o.view], di = dv && P.img(dv.src);
     if (di) { const ctx = P.ctx, lunge = o.atkT != null && o.atkT < 0.14 ? 3 : 0, bob = lunge ? 0 : Math.floor((o.t || 0) * 2.4) % 2; ctx.save(); if (o.alpha != null) ctx.globalAlpha = o.alpha;
       ctx.drawImage(di, Math.round(sx - dv.ax + (o.view === 'e' ? lunge : 0)), Math.round(sy - dv.ay - bob - (o.view === 'n' ? lunge : 0))); ctx.restore(); return dv.h; }
@@ -365,6 +367,7 @@
     cv = document.getElementById('cv'); P.init(cv); resize(); window.addEventListener('resize', resize);
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; });
     try { await Promise.all([document.fonts.load('11px Galmuri11'), document.fonts.load('bold 11px Galmuri11'), document.fonts.load('10px Galmuri9')]); } catch (e) { }
+    if (window.NEW5) for (const k in NEW5) P.img(NEW5[k].src);
     for (const k in AN.chars) { P.img(AN.chars[k].idle.src); if (window.DIR5 && DIR5[k]) for (const v in DIR5[k]) P.img(DIR5[k][v].src); }
     if (window.SND5) SND5.set(!META.mute);
     if (q.get('start')) startRun();

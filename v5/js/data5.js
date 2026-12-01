@@ -100,7 +100,9 @@
     const a = Math.min(lv - 1, 29), b = Math.max(0, lv - 30); return [1 + a * 0.015 + b * 0.0075, 1 + a * 0.01 + b * 0.005, 1 + a * 0.005 + b * 0.0025];
   };
   D.unitName = (fam, g, star, br) => { const l = D.LINE[fam][g]; return star === 1 ? l.n : star === 2 ? l.br[br].n2 : l.br[br].n3; };
-  D.unitArt = (fam, g, star, br) => { const l = D.LINE[fam][g]; if (star === 1) return { art: l.art, own: true }; const x = l.br[br]; if (star === 2) return { art: x.art2 || l.art, own: !!x.art2 }; return { art: x.art3 || x.art2 || l.art, own: !!x.art3 }; };
+  D.unitArt = (fam, g, star, br) => { const l = D.LINE[fam][g]; if (star === 1) return { art: l.art, own: true };
+    const N = root.NEW5 || {}, k2 = fam + '_' + g + '_' + 'ab'[br] + '2', k3 = fam + '_' + g + '_' + 'ab'[br] + '3'; if (star === 3 && N[k3]) return { art: k3, own: true }; if (star >= 2 && N[k2] && !(star === 3 && l.br[br].art3)) return { art: k2, own: star === 2 };
+    const x = l.br[br]; if (star === 2) return { art: x.art2 || l.art, own: !!x.art2 }; return { art: x.art3 || x.art2 || l.art, own: !!x.art3 }; };
 
   // 복권 그림(유닛 5계열 말고)
   D.SPECIAL = {
