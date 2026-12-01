@@ -1,6 +1,6 @@
 // 복권 바운드 — 화면 v2(슬롯바운드 풍 · 시안 C 확정). 위 = 전장(대각선 길), 아래 = 복권 기계. 좌표 = 270칸 단위(화면에는 2배로 찍음)
 (function () {
-  const D = window.D5, P = window.P5, C = P.C, AN = window.AN5, Game = window.Game5, NEW = window.NEW5 || {}, DIR = window.DIR5 || {};
+  const D = window.D5, P = window.P5, C = P.C, AN = window.AN5, Game = window.Game5, NEW = window.NEW5 || {}, DIR = window.DIR5 || {}, SIDE = window.SIDE5 || {};
   const W = P.W; let H = P.H, cv, G = null;
   const S = { screen: 'lobby', modal: null, drag: null, t: 0, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, speed: 1, acc: 0, shake: 0, banner: null, toast: null, glow: null, sel: null, tip: null, absorb: null, treeSel: null, pressed: null, conf: [] };
   const META_KEY = 'lb5_meta'; let META = { nodes: {}, orig: 0 };
@@ -30,8 +30,10 @@
   function drawUnitArt(art, x, y, mode, o) {
     o = o || {}; const k = o.big ? 2 : 1, ctx = P.ctx; let h = 20;
     ctx.save(); ctx.translate(x, y); if (k !== 1) ctx.scale(k, k);
-    const d = mode === 'side' && DIR[art] && DIR[art].e, di = d && P.img(d.src);
-    if (di) h = sprite(di, 0, 0, d.w, d.h, 0, 0, d.ax, d.ay, o.flip, o.alpha, o.sil);
+    const d = mode === 'side' && DIR[art] && DIR[art].e, di = d && P.img(d.src), sd = mode === 'side' && SIDE[art];
+    const sa = sd && ((o.atkT != null && o.atkT < 0.42 && sd.atk) || (o.walk && sd.walk)), si = sa && P.img(sa.src);
+    if (si) { const f = sa === sd.atk ? Math.min(7, Math.floor(o.atkT / 0.42 * 8)) : Math.floor((o.t || 0) * 10) % 8; h = sprite(si, f * sa.w, 0, sa.w, sa.h, 0, 0, sa.ax, sa.ay, o.flip, o.alpha, o.sil); if (d) h = d.h / 2; }
+    else if (di) h = sprite(di, 0, 0, d.w, d.h, 0, 0, d.ax, d.ay, o.flip, o.alpha, o.sil);
     else if (NEW[art]) { const n = NEW[art], ni = P.img(n.src); if (ni) h = sprite(ni, 0, 0, n.w, n.h, 0, -(Math.floor((o.t || 0) * 2.2) % 2) * 0.5, n.ax, n.ay, o.flip, o.alpha, o.sil); }
     else { const c = AN.chars[art]; if (c) { const a = c.idle, im = P.img(a.src); if (im) { const f = animFrame(a, o.t || 0); h = sprite(im, f * a.w, 0, a.w, a.h, 0, 0, a.ax, a.ay, (c.face || 1) !== 1 ? !o.flip : o.flip, o.alpha, o.sil); } } }
     ctx.restore(); return h * k;
@@ -44,7 +46,7 @@
     const ctx = P.ctx, prep = G.phase === 'prep', battle = G.phase === 'battle';
     P.parch(FX - 3, FY - 3, FW + 6, FH + 6); ctx.save(); ctx.beginPath(); ctx.rect(FX, FY, FW, FH); ctx.clip();
     if (S.shake > S.t) ctx.translate(Math.round(rr(S.t * 60) * 3 - 1.5), 0);
-    const bg = P.img(BG.src); if (bg) ctx.drawImage(bg, OX, OY, BG.w, BG.h); else P.rect(FX, FY, FW, FH, '#5a9a4a');
+    const bg = P.img(D.STAGES[G.stage].bg) || P.img(BG.src); if (bg) ctx.drawImage(bg, OX, OY, BG.w, BG.h); else P.rect(FX, FY, FW, FH, '#5a9a4a');
     // 배치할 수 있는 곳(끌고 있을 때만)
     if (prep && S.drag && S.drag.moved) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; for (let a = 30; a <= D.PLACE_MAX; a += 18) for (let l = -1; l <= 1.01; l += 0.4) { const p = pos(a, l); ctx.fillRect(Math.round(p.x) - 0.5, Math.round(p.y) - 0.5, 1, 1); } const e1 = pos(D.PLACE_MAX, -1), e2 = pos(D.PLACE_MAX, 1); for (let i = 0; i <= 10; i++) P.rect(e1.x + (e2.x - e1.x) * i / 10, e1.y + (e2.y - e1.y) * i / 10, 1, 1, i % 2 ? '#fff' : '#e2574f'); }
     if (S.absorb) P.rect(FX, FY, FW, FH, 'rgba(10,6,14,0.5)');
@@ -57,17 +59,18 @@
         let x = p.x, y = p.y, flip = false, sil = null;
         if (battle && !dead) { const tp = u.tx != null ? pos(u.tx, u.ty) : { x: p.x + 10, y: p.y - 5 }; flip = tp.x < p.x - 2; const dx = tp.x - p.x, dy = tp.y - p.y, dl = Math.hypot(dx, dy) || 1;
           if (u.mv) y -= Math.abs(Math.sin((S.t + u.id) * 11)) * 1.5;
-          if (a.atk != null) { const k = (S.t - a.atk) / 0.2; if (k < 1) { const e = k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3; x += dx / dl * e; y += dy / dl * e; } } }
+          if (a.atk != null) { const k = (S.t - a.atk) / 0.2, amp = SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
+          if (u.mv && SIDE[art] && SIDE[art].walk) y = p.y; }
         if (a.hurt > S.t) x += 0.5;
         if (S.sel === u.id || (S.tip && S.tip.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.absorb.src === u.id ? '#e2574f' : '#7ed06a';
         if (a.born && S.t - a.born < 0.4) sil = D.GCOL[u.g];
         P.rect(x - 4, y - 0.5, 8, 1.5, 'rgba(0,0,0,0.28)'); ringFx(x, y, u.star);
         const hop = a.turn && S.t - a.turn < 0.25 ? -Math.sin((S.t - a.turn) / 0.25 * Math.PI) * 3 : 0;
-        const h = drawUnitArt(art, x, y + hop, battle ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip });
+        const h = drawUnitArt(art, x, y + hop, battle ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv });
         if (!dead) { if (battle) P.bar(Math.round(x - 5), Math.round(y - h - 3), 10, 1, u.hp / u.mhp, '#7ed06a'); if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
           if (prep && G.pending.some(q2 => q2.uid === u.id)) P.icon('aup', x - 2.5, y - h - 5 - (Math.floor(S.t * 3) % 2), 1, true);
           P.hit(x - 11, y - h - 3, 22, h + 8, { unit: u.id }); a.h = h; }
-      } else { const m = it.m, p = it.p, M = D.MON[m.k], a = S.ma[m.id] || (S.ma[m.id] = {}), mo = AN.mons[M.art]; if (!mo) continue;
+      } else { const m = it.m, p = it.p, M = D.MON[m.k], a = S.ma[m.id] || (S.ma[m.id] = {}), mo = AN.mons[D.STAGES[G.stage].mons[m.k]] || AN.mons[M.art]; if (!mo) continue;
         const an = mo.move_east, im = P.img(an.src); if (!im) continue; const dying = m.dead ? Math.max(0, (a.die - S.t) / 0.25) : 1;
         let x = p.x, y = p.y; const tp = m.tx != null ? pos(m.tx, m.ty) : { x: p.x - 10, y: p.y + 5 }, flip = tp.x < p.x + 2, dx = tp.x - p.x, dy = tp.y - p.y, dl = Math.hypot(dx, dy) || 1;
         if (a.atk != null) { const k = (S.t - a.atk) / 0.22; if (k < 1) { const e = k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3.5; x += dx / dl * e; y += dy / dl * e; } }
@@ -95,6 +98,8 @@
     P.icon('swords', cx - 42, FY + 3, 1, true);
     for (let i = -1; i <= 2; i++) { const n = w + i; if (n < 1 || n > 10) continue; const Wv = D.WAVES[n], col = Wv.boss ? '#e2574f' : Wv.judge ? '#ef9a3c' : i === 0 ? '#fff' : '#9a90a6'; if (i === 0) P.text(String(n), cx - 3, FY - 1, col, { a: 'c', f: 'big', ol: 'full' }); else P.text(String(n), cx - 3 + i * 17 + (i > 0 ? 3 : -3), FY + 3, col, { a: 'c', ol: true }); }
     const Wn = D.WAVES[w]; if (Wn.boss || Wn.judge) P.text(Wn.boss ? '보스' : '심판', cx, FY + 15, Wn.boss ? '#e2574f' : '#ef9a3c', { a: 'c', ol: 'full' });
+    { const F = G.factions(); let fy = FY + 2; for (const k in D.FACTION) { const f = F[k], Fd = D.FACTION[k]; if (!f.n) continue; P.rect(FX + 2, fy, 30, 10, 'rgba(18,12,22,0.8)'); P.rect(FX + 2, fy, 2, 10, f.lv ? Fd.col : '#5c5266'); P.text(Fd.name, FX + 6, fy + 1, f.lv ? Fd.col : '#8f869a'); P.tiny(f.n + '/' + (f.n >= 2 ? 4 : 2), FX + 21, fy + 3, f.lv ? '#fff' : '#8f869a'); fy += 11; } P.hit(FX + 2, FY + 2, 30, 44, () => { S.modal = { type: 'faction' }; }, 1, '진영'); }
+    { let fx0 = FX + FW - 2; for (let i = 2; i >= 0; i--) { const F = D.FATE[i], f = G.fate[i], pr = G.fateProg(i), ok = !f.done && pr >= F.need; fx0 -= 21; P.rect(fx0, FY + 2, 20, 12, 'rgba(18,12,22,0.8)'); P.frame(fx0, FY + 2, 20, 12, f.done ? '#463c4f' : ok ? (Math.floor(S.t * 3) % 2 ? '#fff' : C.y) : '#63566d'); P.text(F.tier, fx0 + 3, FY + 4, f.done ? '#5c5266' : ok ? C.y : C.tx); P.tiny(f.done ? '-' : pr + '/' + F.need, fx0 + 9, FY + 6, f.done ? '#5c5266' : '#fff'); } P.hit(fx0, FY + 2, 64, 13, () => { S.modal = { type: 'fate' }; }, 1, '운명'); }
     if (S.absorb) { const s = S.absorb.src ? '받을 유닛을 누르세요' : '먹일 유닛을 누르세요'; P.panel(cx - 52, FY + FH - 17, 104, 14, '#241d2b', '#7ed06a'); P.text(s, cx, FY + FH - 14, '#b8f0a8', { a: 'c' }); }
     if (S.glow && S.t - S.glow.t0 < S.glow.d) { const k = 1 - (S.t - S.glow.t0) / S.glow.d; ctx.globalAlpha = k * 0.9; for (let i = 0; i < 3; i++) P.frame(FX - 3 + i, FY - 3 + i, FW + 6 - i * 2, FH + 6 - i * 2, i === 1 ? '#fff' : S.glow.col); ctx.globalAlpha = 1; }
     P.hit(FX, FY, FW, FH, { field: 1 }, -1);
@@ -146,14 +151,15 @@
       else if (e.t === 'udie') { const u = G.unit(e.u); if (u) { const p = uPos(u); fx({ type: 'poof', x: p.x, y: p.y - 3, d: 0.4, s: 2, col: '#e2574f' }); } }
       else if (e.t === 'arc') { const a = G.mons.find(x => x.id === e.a), b = G.mons.find(x => x.id === e.b); if (a && b) { const pa = pos(a.x, a.y), pb = pos(b.x, b.y); fx({ type: 'arc', x0: pa.x, y0: pa.y, x1: pb.x, y1: pb.y, d: 0.15 }); } }
       else if (e.t === 'esc') { snd('boom'); S.shake = S.t + 0.3; S.glow = { col: '#e2574f', t0: S.t, d: 0.6 }; S.banner = { s: '성문이 뚫렸다! 목숨 -' + Math.min(e.loss, 9), t0: S.t, col: '#e2574f' }; }
-      else if (e.t === 'quake' || e.t === 'boom') { const p = pos(e.x, 0); fx({ type: 'ring', x: p.x, y: p.y, d: 0.4, col: '#ffb070', r: 18 }); S.shake = S.t + 0.15; }
+      else if (e.t === 'quake' || e.t === 'boom') { const p = pos(e.x, e.y || 0); fx({ type: 'ring', x: p.x, y: p.y, d: 0.4, col: '#ffb070', r: 18 }); S.shake = S.t + 0.15; }
       else if (e.t === 'meteor' || e.t === 'bliz' || e.t === 'stop') { S.banner = { s: e.t === 'meteor' ? '메테오!' : e.t === 'bliz' ? '눈보라!' : '시간 정지!', t0: S.t, col: e.t === 'meteor' ? '#ef9a3c' : '#7fd6f2' }; S.glow = { col: e.t === 'meteor' ? '#ef9a3c' : '#7fd6f2', t0: S.t, d: 0.5 }; }
       else if (e.t === 'strike') { const m = G.mons.find(x => x.id === e.m); if (m) { const mp = pos(m.x, m.y); fx({ type: 'pillar', x: mp.x, y: mp.y, w: 3, col: '#ffe04a', d: 0.3 }); } }
       else if (e.t === 'heal' || e.t === 'revive') { const u = G.unit(e.u); if (u) { const p = uPos(u); flo(e.t === 'heal' ? '+' : '부활!', p.x, p.y - 22, '#7ed06a'); } }
+      else if (e.t === 'skill') { const u = G.unit(e.u); if (u) { const p = uPos(u); snd('tierup', 300); flo(e.name, p.x, p.y - 24, D.FAM[u.fam].col); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: D.FAM[u.fam].col, r: 14 }); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
       else if (e.t === 'core') { snd('card'); S.banner = { s: '코어: ' + D.CORE[e.k].name, t0: S.t, col: '#b98af0' }; }
       else if (e.t === 'item') S.banner = { s: D.ITEM[e.k].name + ' 구입', t0: S.t, col: '#b98af0' };
-      else if (e.t === 'wavewin') { snd('win'); META.orig += G.reward.orig; save(); S.modal = { type: 'reward', t0: S.t }; }
-      else if (e.t === 'end') { snd(e.win ? 'win' : 'lose'); if (G.reward && G.phase === 'win') META.orig += G.reward.orig; save(); S.modal = { type: 'result', t0: S.t }; }
+      else if (e.t === 'wavewin') { if (!META.tut) { META.tut = 1; } snd('win'); META.orig += G.reward.orig; save(); S.modal = { type: 'reward', t0: S.t }; }
+      else if (e.t === 'end') { if (e.win) META.clear = Math.max(META.clear || 0, Math.min(D.STAGES.length - 1, G.stage + 1)); snd(e.win ? 'win' : 'lose'); if (G.reward && G.phase === 'win') META.orig += G.reward.orig; save(); S.modal = { type: 'result', t0: S.t }; }
     }
     G.ev.length = 0;
   }
@@ -228,12 +234,14 @@
     let y = y0 + 79; const sv = [s.hp, s.atk, s.as, s.rng], cw = (W - 8 - 6) / 4; for (let i = 0; i < 4; i++) { const x = 4 + i * (cw + 2); P.inset(x, y, cw, 15, '#241d2b'); P.iconC(statIcon[i], x + 8, y + 7.5, 1, true); P.text(String(sv[i]), x + 16, y + 4, '#fff'); } y += 18;
     // 흔적 칸 5개
     P.text('흔적', 6, y, C.o); P.text(u.traces.length + '/' + D.TRACE_SLOTS[u.g] + '칸', 26, y, C.dim); y += 10;
-    const rh = Math.max(11, Math.min(15, Math.floor((H - y - 50) / 5)));
+    const rh = Math.max(10, Math.min(15, Math.floor((H - y - 66) / 5)));
     for (let i = 0; i < 5; i++) { const t = u.traces[i], open = i < D.TRACE_SLOTS[u.g], yy = y + i * (rh + 1); P.inset(4, yy, W - 8, rh, open ? '#241d2b' : '#1b1620');
       if (t) { const T = D.TRACE[t.k], fc = D.FAM[TF[t.k]]; P.rect(5, yy + 1, 3, rh - 2, fc.col); P.icon(fc.sym, 11, yy + (rh - 10) / 2, 1, true); P.text(t.k + ' ' + ROM[t.lv - 1], 24, yy + (rh - 8) / 2 - 1, C.y); P.text(T.d.replace('{v}', T.v[t.lv - 1]).slice(0, 24), 24 + P.tw(t.k + ' ' + ROM[t.lv - 1]) + 5, yy + (rh - 8) / 2 - 1, C.tx); }
       else if (open) P.text('빈 칸', 12, yy + (rh - 8) / 2 - 1, '#6a5f76'); else { P.icon('lock', 10, yy + (rh - 5) / 2, 1, true); P.text('잠김', 20, yy + (rh - 8) / 2 - 1, '#5c5266'); } }
     y += 5 * (rh + 1) + 2;
     // 전직 특성(2칸 · 없으면 금지 표시)
+    { const fk = D.factionOf(u.fam, u.g, u.star, u.br), Sk = D.SKILL[u.fam]; P.text('스킬', 6, y + 3, C.o); P.inset(28, y, 158, 13, u.star >= 2 ? '#1f2a3a' : '#1b1620'); if (u.star >= 2) { P.text(Sk.name, 32, y + 2, C.c); P.text(Sk.d.slice(0, 18), 34 + P.tw(Sk.name), y + 2, C.tx); } else { P.iconC('ban', 36, y + 6.5, 1, false); P.text('2성부터 · ' + Sk.name, 43, y + 2, '#5c5266'); }
+      P.inset(188, y, W - 192, 13, fk ? '#241d2b' : '#1b1620'); if (fk) { P.rect(189, y + 1, 2, 11, D.FACTION[fk].col); P.text('진영 ' + D.FACTION[fk].name, 194, y + 2, D.FACTION[fk].col); } else { P.iconC('ban', 196, y + 6.5, 1, false); P.text('진영', 203, y + 2, '#5c5266'); } y += 15; }
     P.text('특성', 6, y + 3, C.o); for (let i = 0; i < 2; i++) { const t = u.traits[i], x = 28 + i * 119, ww = 117; P.inset(x, y, ww, 13, t ? '#2d2a1a' : '#1b1620'); if (t) { P.text(t, x + 4, y + 2, C.y); P.text(D.TRAIT[t].slice(0, 15), x + 6 + P.tw(t), y + 2, C.tx); } else { P.iconC('ban', x + 8, y + 6.5, 1, false); P.text((i + 2) + '성 전직 때', x + 15, y + 2, '#5c5266'); } }
     y += 16; const bw = (W - 12) / 3; P.btn(4, y, bw, 18, '흡수', { icon: 'feed', col: 'green', on: prep && G.units.length > 1, fn: () => { if (prep) { S.absorb = { src: null }; S.sel = null; } }, z: 3 }); P.btn(6 + bw, y, bw, 18, u.lock ? '잠금 풀기' : '잠금', { icon: 'lock', col: 'gray', fn: () => { u.lock = !u.lock; }, z: 3 }); P.btn(8 + bw * 2, y, bw, 18, '닫기', { col: 'gray', fn: () => { S.sel = null; }, z: 3 });
     P.hit(1, y0, w, H - y0, () => { }, 2); return true;
@@ -285,14 +293,20 @@
       row('gold', '골드 +' + R.gold + (R.int ? '  이자 +' + R.int : ''), C.y); if (R.ess) row('ess', '정수 +' + R.ess, '#d0b0ff'); row('orig', '기원석 +' + R.orig, C.c); P.text('쓰러진 아군 ' + R.deaths + ' · 놓친 적 ' + R.escaped, x + w / 2, yy + 2, C.dim, { a: 'c' });
       const shop = G.shop && G.wave % 2 === 1; P.btn(x + 20, y + 100, 120, 22, shop ? '상점으로' : '다음 준비', { col: 'green', fn: () => { S.modal = shop ? { type: 'shop' } : null; }, z: 5 });
     } else if (M.type === 'result') { overlay(0.7); const R = G.result, k = S.t - M.t0; bigTitle(R.win ? 'STAGE CLEAR' : 'DEFEAT', 80, R.win ? C.y : C.r, k);
-      P.text(R.win ? '10웨이브를 모두 막았습니다' : R.wave + '웨이브에서 성문이 뚫렸습니다', W / 2, 122, C.tx, { a: 'c' }); const x = 65, y = 140; P.panel(x, y, 140, 34, '#3b3142', R.win ? C.y : C.r); P.inset(x + 6, y + 6, 128, 14, '#241d2b'); P.icon('orig', x + 12, y + 10, 1, true); P.text('기원석 +' + R.orig + ' (성장 트리)', x + 24, y + 9, C.c);
+      P.text(R.win ? D.STAGES[G.stage].name + ' · 10웨이브를 모두 막았습니다' : R.wave + '웨이브에서 성문이 뚫렸습니다', W / 2, 122, C.tx, { a: 'c' }); const x = 65, y = 140; P.panel(x, y, 140, 34, '#3b3142', R.win ? C.y : C.r); P.inset(x + 6, y + 6, 128, 14, '#241d2b'); P.icon('orig', x + 12, y + 10, 1, true); P.text('기원석 +' + R.orig + ' (성장 트리)', x + 24, y + 9, C.c);
       P.btn(x + 10, y + 46, 120, 22, '로비로', { col: 'green', fn: () => { G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 });
-    } else if (M.type === 'quit') { overlay(); P.panel(45, 190, 180, 70, '#3b3142'); P.text('판을 그만둘까요?', W / 2, 200, C.tx, { a: 'c' }); P.btn(53, 226, 80, 22, '그만두기', { col: 'red', fn: () => { G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 226, 80, 22, '계속', { col: 'green', fn: () => { S.modal = null; }, z: 5 });
+    } else if (M.type === 'quit') { overlay(); P.panel(45, 190, 180, 70, '#3b3142'); P.text('로비로 나갈까요? (이어하기 가능)', W / 2, 200, C.tx, { a: 'c' }); P.btn(53, 226, 80, 22, '나가기', { col: 'red', fn: () => { saveT = -9; autosave(); G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 226, 80, 22, '계속', { col: 'green', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'odds') { overlay(); const x = 12, y = 60, w = 246; P.panel(x, y, w, 300, '#3b3142'); P.text('등급 확률', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); let yy = y + 28;
       for (let g = 4; g >= 0; g--) { const open = g === 0 || G.has('g' + g); P.inset(x + 8, yy, w - 16, 13, '#241d2b'); P.rect(x + 9, yy + 1, 3, 11, D.GCOL[g]); P.text(D.GRADES[g], x + 16, yy + 2, D.GCOL[g]); P.text(open ? gradeOdds(g).toFixed(2) + '%' : '잠김 · 성장 트리에서 열기', x + 60, yy + 2, open ? C.tx : C.dim); yy += 14; }
       yy += 3; yy += P.wrap('희귀도 Lv' + G.rar + ' · 등급은 그 복권에서 같은 그림이 처음 나올 때 정해져 끝까지 그대로입니다. 흡수하면 레벨만 오릅니다.', x + 10, yy, w - 20, C.dim) + 4;
       P.text('복권 그림', x + 10, yy, C.y); yy += 12; for (const k in D.SPECIAL) { const o = D.SPECIAL[k], open = o.open || G.has(o.node); if (k === 'blank' || !open) continue; P.icon(k, x + 10, yy, 1, true); yy += P.wrap(o.name + ': ' + o.d, x + 24, yy, w - 34, C.tx) + 2; }
       P.btn(x + 83, y + 274, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
+    } else if (M.type === 'faction') { overlay(); const x = 12, y = 90, w = 246, F = G.factions(); P.panel(x, y, w, 200, '#3b3142'); P.text('진영', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('2성부터 갈래의 역할에 따라 진영이 붙습니다. 같은 진영의 서로 다른 유닛이 2명 · 4명이면 켜집니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 52;
+      for (const k in D.FACTION) { const Fd = D.FACTION[k], f = F[k]; P.inset(x + 8, yy, w - 16, 26, '#241d2b'); P.rect(x + 9, yy + 1, 3, 24, f.lv ? Fd.col : '#5c5266'); P.text(Fd.name + '  ' + f.n + '명', x + 16, yy + 3, f.lv ? Fd.col : C.dim); P.text(Fd.roles.join(' · '), x + w - 12, yy + 3, C.dim, { a: 'r' }); P.text('2명: ' + Fd.d.replace('{v}', Fd.v[0]) + '   4명: ' + Fd.v[1] + '%', x + 16, yy + 14, f.lv ? C.tx : '#6a5f76'); yy += 28; }
+      P.btn(x + 83, y + 172, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
+    } else if (M.type === 'fate') { overlay(); const x = 12, y = 90, w = 246; P.panel(x, y, w, 190, '#3b3142'); P.text('운명 스톤', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('미션을 깨고 수령하면 다음에 새로 나오는 유닛의 등급이 오릅니다(열린 등급 안에서). 심판 웨이브를 이기면 새로 받습니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 54;
+      D.FATE.forEach((F, i) => { const f = G.fate[i], pr = G.fateProg(i), ok = !f.done && pr >= F.need; P.inset(x + 8, yy, w - 16, 30, '#241d2b'); P.text(F.tier, x + 14, yy + 6, ok ? C.y : C.tx, { f: 'big' }); P.text(F.name + '  ' + pr + '/' + F.need, x + 32, yy + 4, f.done ? C.dim : '#fff'); P.text(F.d, x + 32, yy + 15, C.dim); if (f.done) P.text('받음', x + w - 30, yy + 10, C.dim, { a: 'c' }); else P.btn(x + w - 54, yy + 5, 42, 20, '수령', { col: ok ? 'green' : 'off', on: ok, fn: () => { if (G.claimFate(i)) { snd('jackpot'); S.banner = { s: '운명 스톤 ' + F.tier + ' · 다음 유닛 등급 +' + F.up, t0: S.t, col: C.y }; S.modal = null; } }, z: 5 }); yy += 32; });
+      P.btn(x + 83, y + 162, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'bag') { overlay(); const x = 12, y = 80, w = 246; P.panel(x, y, w, 270, '#3b3142'); P.text('코어 · 아이템', x + w / 2, y + 6, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); let yy = y + 28;
       for (const k of G.cores) { P.inset(x + 8, yy, w - 16, 24, '#241d2b'); pic('c_' + k, x + 20, yy + 12, 16); P.text(D.CORE[k].name, x + 32, yy + 2, C.y); P.text(D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : ''), x + 32, yy + 12, C.tx); yy += 26; }
       const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; for (const k in ic) { P.inset(x + 8, yy, w - 16, 18, '#241d2b'); pic(k, x + 18, yy + 9, 16); P.text(D.ITEM[k].name + (ic[k] > 1 ? ' ×' + ic[k] : ''), x + 30, yy + 5, '#c0f0c8'); P.text(D.ITEM[k].d, x + 84, yy + 5, C.tx); yy += 19; }
@@ -301,13 +315,18 @@
     }
   }
   // ───── 로비 · 트리
-  function startRun() { G = new Game({ meta: META.nodes, seed: q.get('seed') ? +q.get('seed') : undefined }); Object.assign(S, { screen: 'run', modal: null, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, sel: null, tip: null, absorb: null, conf: [], toast: null, glow: null, banner: null }); window.G5 = G; }
+  const RUN_KEY = 'lb5_run'; let saveT = 0;
+  function autosave() { if (!G || S.t - saveT < 2) return; saveT = S.t; try { if (G.phase === 'prep' && !G.pending.length) { const s2 = G.save(); if (s2) localStorage.setItem(RUN_KEY, s2); } else if (G.phase === 'over' || G.phase === 'win') localStorage.removeItem(RUN_KEY); } catch (e) { } }
+  function resumeRun() { try { const s2 = localStorage.getItem(RUN_KEY); if (!s2) return false; G = Game.load(s2, META.nodes); Object.assign(S, { screen: 'run', modal: null, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, sel: null, tip: null, absorb: null, conf: [], toast: null, glow: null, banner: null }); window.G5 = G; return true; } catch (e) { return false; } }
+  const hasRun = () => { try { return !!localStorage.getItem(RUN_KEY); } catch (e) { return false; } };
+  function startRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) { } G = new Game({ meta: META.nodes, stage: Math.min(S.stage || 0, META.clear || 0), seed: q.get('seed') ? +q.get('seed') : undefined }); Object.assign(S, { screen: 'run', modal: null, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, sel: null, tip: null, absorb: null, conf: [], toast: null, glow: null, banner: null }); window.G5 = G; }
   function drawLobby() {
     const ctx = P.ctx; P.rect(0, 0, W, H, '#17131c'); const bg = P.img(BG.src); if (bg) { ctx.globalAlpha = 0.55; ctx.drawImage(bg, -15, 96, BG.w, BG.h); ctx.globalAlpha = 1; } P.rect(0, 96, W, 2, C.line); P.rect(0, 96 + BG.h, W, 2, C.line);
     P.text('복권 바운드', W / 2, 30, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text('긁어서 부대를 만드는 디펜스', W / 2, 52, C.tx, { a: 'c' });
     ['knight_1', 'fire_2', 'frost_2', 'mech_3', 'storm_4', 'knight_5'].forEach((a, i) => drawUnitArt(a, 40 + i * 38, 230 - (i % 2) * 14, 'front', { t: S.t + i * 0.3, big: true }));
     const y = 96 + BG.h + 12; P.inset(W / 2 - 40, y, 80, 14, '#241d2b'); P.icon('orig', W / 2 - 34, y + 3, 1, true); P.text('기원석 ' + META.orig, W / 2 - 22, y + 3, C.c);
-    P.btn(55, y + 22, 160, 30, '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58, 160, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } });
+    D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text('생명력 ×' + St.mul, x + 39, y + 105, C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
+    const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 160, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } });
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
     P.text('v5.1 · 2026-12-01', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
@@ -334,6 +353,7 @@
     const T = S.toast; if (T) { const k = S.t - T.t0; if (k > 1.8) S.toast = null; else if (k >= 0) { const al = k < 0.12 ? k / 0.12 : k > 1.3 ? 1 - (k - 1.3) / 0.5 : 1, col = D.GCOL[T.g], w = Math.max(P.tw(T.s), P.tw(T.sub || '')) + 22, cx = W / 2, cy = FY + 44; ctx.globalAlpha = Math.max(0, al);
         if (T.g >= 1) for (let i = 0; i < 12; i++) { const a = i * 0.5236 + k * 0.8, r0 = 12, r1 = 22 + T.g * 6; for (let r = r0; r < r1; r += 2) P.rect(cx + Math.cos(a) * r * 1.8, cy + 8 + Math.sin(a) * r * 0.9, 1, 1, col); }
         P.rect(cx - w / 2, cy, w, 24, 'rgba(15,11,19,0.9)'); P.frame(cx - w / 2, cy, w, 24, col); P.frame(cx - w / 2 - 1, cy - 1, w + 2, 26, C.line); P.text(T.s, cx, cy + 3, T.g ? col : C.tx, { a: 'c' }); P.text(T.sub || '', cx, cy + 13, C.dim, { a: 'c' }); ctx.globalAlpha = 1; } }
+    if (!META.tut && G.wave === 1 && G.phase === 'prep' && !S.modal && !S.banner) { const st = G.stat.scr === 0 ? '① 아래 복권 칸을 눌러 긁어 보세요(한 칸마다 골드)' : G.units.length < 2 ? '② 같은 그림 3개 = 전직 · 계속 긁어 부대를 만드세요' : S.sel || S.tip ? '③ 유닛을 끌면 자리 이동 · 다른 유닛 위에 놓으면 흡수' : '④ 유닛을 눌러 보거나, 준비되면 [전투 시작]'; const w = P.tw(st) + 14, y = FY + FH - 18, bob = Math.floor(S.t * 2) % 2; P.panel((W - w) >> 1, y - bob, w, 14, '#2d4a3a', '#7ed06a'); P.text(st, W / 2, y + 3 - bob, '#d8ffd0', { a: 'c' }); }
     if (S.banner) { const k = S.t - S.banner.t0; if (k > 1.6) S.banner = null; else { const w = P.tw(S.banner.s) + 14, y = FY + FH - 34; P.panel((W - w) >> 1, y, w, 14, '#241d2b', S.banner.col); P.text(S.banner.s, W / 2, y + 3, S.banner.col, { a: 'c' }); } }
   }
   // ───── 한 바퀴
@@ -377,14 +397,14 @@
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; S.t += dt;
     if (G && G.phase === 'battle' && !S.modal) { S.acc += dt * S.speed; let n = 0; while (S.acc >= window.DT5 && n++ < 12) { S.acc -= window.DT5; G.tick(); pump(); if (G.phase !== 'battle') break; } }
-    if (G) pump(); draw(); requestAnimationFrame(loop);
+    if (G) { pump(); autosave(); } draw(); requestAnimationFrame(loop);
   }
   window.addEventListener('load', async () => {
     cv = document.getElementById('cv'); P.init(cv); resize(); window.addEventListener('resize', resize);
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; });
     try { await Promise.all([document.fonts.load('16px NeoDGM', '가Aa1'), document.fonts.load('12px Galmuri11', '가')]); } catch (e) { }
-    P.img(BG.src); for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src);
+    P.img(BG.src); for (const St of D.STAGES) P.img(St.bg); for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
     if (window.SND5) SND5.set(!META.mute); if (q.get('start')) startRun();
-    window.S5 = S; window.UI5 = { startRun, pos, unpos, cellRect, uPos, at, BOT }; requestAnimationFrame(loop);
+    window.S5 = S; window.UI5 = { startRun, resumeRun, pos, unpos, cellRect, uPos, at, BOT }; requestAnimationFrame(loop);
   });
 })();

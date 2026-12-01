@@ -1,15 +1,16 @@
 // 복권 바운드 — 규칙 엔진(화면 없음 · 봇도 같이 씀). 복권 긁기 · 흡수(레벨 + 흔적) · 전직 · 코어 · 상점 · 전투
 (function (root) {
   const D = root.D5;
-  const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const mulberry = self => () => { let a = self.rs | 0; a = a + 0x6D2B79F5 | 0; self.rs = a; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const DT = 1 / 30;
   class Game {
     constructor(o) {
-      o = o || {}; this.meta = o.meta || {}; this.rnd = mulberry(o.seed == null ? (Math.random() * 1e9) | 0 : o.seed); this.headless = !!o.headless;
+      o = o || {}; this.meta = o.meta || {}; this.rs = o.seed == null ? (Math.random() * 1e9) | 0 : o.seed; this.rnd = mulberry(this); this.headless = !!o.headless; this.stage = o.stage || 0;
       this.gold = D.GOLD0 + (this.has('gold') ? 40 : 0); this.ess = 0; this.lives = D.LIVES0 + (this.has('life') ? 3 : 0);
       this.wave = 1; this.phase = 'prep'; this.units = []; this.uid = 1; this.cores = []; this.items = []; this.rar = 0;
       this.scr = 0; this.scrWave = 0; this.freeNext = false; this.pending = []; this.ev = []; this.orig = 0; this.picky = null;
       this.shop = null; this.mons = []; this.queue = []; this.t = 0; this.log = []; this.stat = { scr: 0, unitsMade: 0, fuse: 0, line: 0, absorb: 0 };
+      this.fate = D.FATE.map(() => ({ base: 0, done: false })); this.fateUp = 0;
       this.newTicket(true);
     }
     has(n) { return !!this.meta[n]; }
@@ -81,7 +82,7 @@
     maxGrade() { let g = 0; while (g < 4 && this.has('g' + (g + 1))) g++; return g; }
     gotFam(f, i) {
       const T = this.ticket; let G = T.grp[f];
-      if (!G) { G = T.grp[f] = { n: 0, g: this.rollGrade(), cur: [], cells: [] }; if (T.up) { T.up = false; G.g = Math.min(4, G.g + 1); } }
+      if (!G) { G = T.grp[f] = { n: 0, g: this.rollGrade(), cur: [], cells: [] }; if (T.up) { T.up = false; G.g = Math.min(4, G.g + 1); } if (this.fateUp) { G.g = Math.min(Math.max(this.maxGrade(), G.g), G.g + this.fateUp); this.fateUp = 0; } }
       G.n++; G.cells.push(i);
       G.cur = G.cur.filter(id => { const u = this.unit(id); return u && u.star === 1 && u.fam === f && u.g === G.g; });
       if (G.cur.length >= 2) {   // 같은 그림 3개 = 전직(2성)
@@ -132,8 +133,10 @@
       hp *= 1 + 0.15 * this.item('armor'); atk *= 1 + 0.1 * this.item('whet'); as *= 1 + 0.08 * this.item('metro'); if (rng >= 100) rng += 30 * this.item('scope');
       for (const a of u.awake) { const A = D.AWAKE[a]; if (A.k === 'hp') hp *= 1 + A.v; if (A.k === 'atk') atk *= 1 + A.v; if (A.k === 'as') as *= 1 + A.v; if (A.k === 'rng') rng += A.v; }
       if (u.traits.includes('도발')) hp *= 1.15; const p = this.tv(u, '포격'); if (p) rng += p;
+      const F = this.factions(); hp *= 1 + F.guard.v / 100; atk *= 1 + F.charge.v / 100; as *= 1 + F.hunt.v / 100;
       return { hp: Math.round(hp), atk: Math.round(atk * 10) / 10, as: Math.round(as), rng: Math.round(rng) };
     }
+    factions() { const c = {}; for (const u of this.units) { const f = D.factionOf(u.fam, u.g, u.star, u.br); if (!f) continue; (c[f] = c[f] || new Set()).add(u.fam + u.g + u.br); } const o = {}; for (const k in D.FACTION) { const n = c[k] ? c[k].size : 0; o[k] = { n, lv: n >= 4 ? 2 : n >= 2 ? 1 : 0, v: n >= 4 ? D.FACTION[k].v[1] : n >= 2 ? D.FACTION[k].v[0] : 0 }; } return o; }
     tv(u, k) { const t = u.traces.find(x => x.k === k); return t ? D.TRACE[k].v[t.lv - 1] * (1 + 0.2 * this.item('horn')) : 0; }
     absorbInfo(src, dst) {
       const k = D.LINE[src.fam][src.g].tr, ex = dst.traces.find(t => t.k === k), slots = D.TRACE_SLOTS[dst.g], conv = 1 + D.CONV_LV[src.g];
@@ -166,6 +169,8 @@
       if (p.type === 'awake' && u) u.awake.push(p.opts[choice] == null ? p.opts[0] : p.opts[choice]);
       this.pending.shift(); if (u) this.checkPromo(u);
     }
+    fateProg(i) { const F = D.FATE[i], f = this.fate[i]; const v = F.key === 'absorb' ? this.stat.absorb - f.base : F.key === 'star2' ? this.units.filter(u => u.star >= 2).length : this.units.filter(u => u.star >= 3).length; return Math.min(F.need, v); }
+    claimFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || this.fateProg(i) < F.need) return false; f.done = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }
     rarCost() { return this.rar < D.RAR_MAX ? D.RAR_COST[this.rar] : null; }
     rarUp() { const c = this.rarCost(); if (c == null || !this.has('rar') || this.gold < c) return false; this.gold -= c; this.rar++; return true; }
     // ───── 상점
@@ -177,7 +182,7 @@
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
       this.phase = 'battle'; this.t = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
-      const W = D.WAVES[this.wave], mul = D.waveMul(this.wave), am = 1 + (this.wave - 1) * 0.1; let n = 0;
+      const W = D.WAVES[this.wave], ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul, am = (1 + (this.wave - 1) * 0.1) * ST.atk; let n = 0;
       const list = []; for (const [k, c] of W.m) for (let i = 0; i < c; i++) list.push(k);
       if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
       const gap = W.judge ? 0.38 : 0.75;
@@ -185,11 +190,11 @@
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
-      this.allAs = allAs; this.weak = Math.min(60, weak); this.stopT = 0; this.trapN = this.item('trap') * 3;
+      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.SKILL[u.fam].cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; } this.stopT = 0; this.trapN = this.item('trap') * 3;
       this.emit({ t: 'battle' }); return { ok: true };
     }
     alive() { return this.units.filter(u => !u.dead); }
-    uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
+    uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (u.rapidT > 0) a *= 1.8; if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
     hurtM(u, m, dmg, tag) {   // 아군 → 몬스터
       if (m.dead) return 0; let d = dmg; if (m.vuln > 0) d *= 1 + m.vulnV / 100; if (m.arm) d *= 1 - m.arm; d = Math.max(1, Math.round(d));
       m.hp -= d; if (u) u.dealt = (u.dealt || 0) + d; this.emit({ t: 'dmg', m: m.id, v: d, tag });
@@ -205,7 +210,7 @@
       if (tr.includes('장전') && u.first) mult *= 3; u.first = false;
       if (tr.includes('강타') && u.n % 3 === 0) mult *= 2; if (tr.includes('분노') && u.hp < u.mhp / 2) mult *= 1.4; if (tr.includes('저격')) mult *= 1.25;
       if (tr.includes('처형') && tg.hp / tg.mhp <= 0.25) mult *= 2; if (tg.boss) { if (tr.includes('보스 사냥')) mult *= 1.4; for (const a of u.awake) if (D.AWAKE[a].k === 'boss') mult *= 1 + D.AWAKE[a].v; }
-      const base = u.atk * mult, sp = 1 + 0.3 * this.item('powder');
+      const base = u.atk * mult, sp = 1 + 0.3 * this.item('powder') + (this.blastV || 0) / 100;
       this.emit({ t: 'atk', u: u.id, m: tg.id, big: mult >= 2 }); this.hurtM(u, tg, base);
       if (tr.includes('광역')) for (const o of this.near(tg, 60)) this.hurtM(u, o, base * 0.5 * sp, 'aoe');
       if (tr.includes('관통탄')) { const o = this.mons.filter(o => !o.dead && o !== tg && o.x >= tg.x).sort((a, b) => a.x - b.x)[0]; if (o) this.hurtM(u, o, base * 0.6); }
@@ -229,8 +234,16 @@
       if ((v = this.tv(u, '연쇄'))) { let cur = tg; const hit = [tg]; for (let i = 0; i < v; i++) { const o = this.near(cur, 150, hit).sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0]; if (!o) break; this.hurtM(u, o, base * 0.4 * sp, 'bolt'); this.emit({ t: 'arc', a: cur.id, b: o.id }); hit.push(o); cur = o; } }
       if ((v = this.tv(u, '낙뢰')) && this.rnd() < 0.15) { const o = this.mons.filter(o => !o.dead).sort((a, b) => b.hp - a.hp)[0]; if (o) { this.hurtM(u, o, u.atk * v / 100, 'bolt'); this.emit({ t: 'strike', m: o.id }); } }
     }
+    castSkill(u, live) {
+      const S = D.SKILL[u.fam], k = u.star >= 3 ? 1.5 : 1, al = live.filter(m => !m.dead); u.sk = S.cd; this.emit({ t: 'skill', u: u.id, name: S.name });
+      if (u.fam === 'knight') u.guardT = 3 * k;
+      else if (u.fam === 'fire') { for (const m of al) if (this.dist(u, m) <= 110) this.hurtM(u, m, u.atk * 2.5 * k, 'aoe'); this.emit({ t: 'boom', x: u.x, y: u.y }); }
+      else if (u.fam === 'frost') { for (const m of al.sort((a, b) => this.dist(u, a) - this.dist(u, b)).slice(0, 3)) { m.stun = Math.max(m.stun, m.boss ? 0.5 : 1.5 * k); this.hurtM(u, m, u.atk * 1.2 * k, 'aoe'); } this.emit({ t: 'bliz' }); }
+      else if (u.fam === 'mech') u.rapidT = 4 * k;
+      else if (u.fam === 'storm') { const m = al.sort((a, b) => b.hp - a.hp)[0]; if (m) { this.hurtM(u, m, u.atk * 4 * k, 'bolt'); this.emit({ t: 'strike', m: m.id }); } }
+    }
     hurtU(m, u, dmg) {   // 몬스터 → 아군
-      let d = dmg * (1 - this.weak / 100); if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
+      let d = dmg * (1 - this.weak / 100); if (u.guardT > 0) d *= 0.5; if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
       if (this.alive().some(o => o !== u && o.x > u.x + 10 && o.traits.includes('수호'))) d *= 0.85;
       const front = Math.max(...this.alive().map(o => o.x)); if (u.x === front && this.item('flag')) d *= 1 - 0.15 * this.item('flag');
       d = Math.max(1, Math.round(d)); u.hp -= d; this.emit({ t: 'udmg', u: u.id, v: d });
@@ -254,6 +267,8 @@
         if (u.traits.includes('재생')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.02 * dt); if (this.item('medkit')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.01 * this.item('medkit') * dt);
         if (u.traits.includes('치유')) { u.healT -= dt; if (u.healT <= 0) { u.healT = 4; const o = al.filter(o => !o.dead && o.hp < o.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (o) { o.hp = Math.min(o.mhp, o.hp + u.atk * 1.5); this.emit({ t: 'heal', u: o.id }); } } }
         const bz = this.tv(u, '눈보라'); if (bz) { u.blizT -= dt; if (u.blizT <= 0) { u.blizT = 8; for (const o of this.mons) if (!o.dead) { this.hurtM(u, o, u.atk * bz / 100, 'aoe'); o.slow = 2; o.slowV = Math.max(o.slowV || 0, 30); } this.emit({ t: 'bliz' }); } }
+        if (u.guardT > 0) u.guardT -= dt; if (u.rapidT > 0) u.rapidT -= dt; u.sk -= dt;
+        if (u.sk <= 0 && live.some(m => !m.dead && this.dist(u, m) <= Math.max(u.rng, 90))) this.castSkill(u, live);
         u.cd -= dt; let tg = null, bd = 1e9, far = null, fd = -1;
         for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
@@ -292,9 +307,12 @@
       this.wave++; this.scrWave = 0; this.mons = [];
       if (this.wave >= D.WAVES.length) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.has('shop') && this.wave % 2 === 1) this.rollShop();
+      if (D.WAVES[w].judge) this.fate = D.FATE.map(() => ({ base: this.stat.absorb, done: false }));
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig }; this.emit({ t: 'end', win }); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'rar', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
+    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.ev = []; g.mons = []; g.queue = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }
   root.Game5 = Game; root.DT5 = DT;

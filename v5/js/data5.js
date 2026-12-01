@@ -175,7 +175,7 @@
     brute: { name: '큰바위', hp: 110, atk: 11, as: 16, rng: 50, spd: 38, art: 'meadow_giant_1' },
     shoot: { name: '도토리 투석꾼', hp: 26, atk: 6, as: 20, rng: 110, spd: 50, art: 'meadow_fast_3' },
     shield:{ name: '방패돌', hp: 80, atk: 6, as: 20, rng: 45, spd: 45, art: 'meadow_giant_2', arm: 0.3 },
-    boss:  { name: '초원의 왕', hp: 1150, atk: 22, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
+    boss:  { name: '초원의 왕', hp: 1500, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
   };
   // 웨이브(쉬움 10): [종류, 수]… hp = 웨이브 배율. 5 = 심판(빠른 물량) · 10 = 보스
   D.WAVES = [
@@ -184,7 +184,7 @@
     { m: [['fast', 12], ['grunt', 3]], judge: true }, { m: [['shield', 2], ['grunt', 5], ['shoot', 2]] }, { m: [['brute', 2], ['fast', 5], ['shoot', 3]] },
     { m: [['shield', 3], ['brute', 2], ['grunt', 5]] }, { m: [['brute', 3], ['shoot', 4], ['fast', 6]] }, { m: [['boss', 1], ['grunt', 4]], boss: true },
   ];
-  D.waveMul = w => 1 + (w - 1) * 0.34 + Math.max(0, w - 5) * 0.14;
+  D.waveMul = w => 1 + (w - 1) * 0.4 + Math.max(0, w - 5) * 0.2;
   D.WAVE_GOLD = w => 70 + w * 12;
   D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 3; D.NEW_TICKET = 20;
   D.CAP0 = 5; D.LIVES0 = 10; D.GOLD0 = 110;
@@ -192,5 +192,33 @@
   D.FIELD = 700; D.PLACE_MAX = 400; D.LAT = 70; D.MOVE = 62; D.ADV_MAX = 500;
   // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
   D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[46, 121], [150, 112], [205, 94], [252, 60]], half: 19 };
+  // 유닛 스킬(2성부터 · 쿨타임마다 알아서 씀 · 3성은 1.5배). 계열마다 하나
+  D.SKILL = {
+    knight: { name: '방패 올리기', cd: 12, d: '3초 동안 받는 피해 −50%' },
+    fire:   { name: '화염 폭발', cd: 10, d: '주변 적 모두에게 공격력 ×2.5' },
+    frost:  { name: '빙결 파동', cd: 11, d: '가까운 적 3명을 1.5초 얼리고 공격력 ×1.2' },
+    mech:   { name: '집중 사격', cd: 12, d: '4초 동안 공속 +80%' },
+    storm:  { name: '번개 강타', cd: 10, d: '가장 튼튼한 적에게 공격력 ×4' },
+  };
+  // 진영(2성부터 · 갈래 역할로 정해짐). 같은 진영의 서로 다른 유닛 2명 / 4명이면 팀 보너스
+  D.FACTION = {
+    guard:  { name: '수호', roles: ['방어형', '지원형'], col: '#62b0f0', d: '모든 아군 생명력 +{v}%', v: [10, 22] },
+    charge: { name: '돌격', roles: ['공격형', '속공형'], col: '#e2574f', d: '모든 아군 공격력 +{v}%', v: [8, 18] },
+    hunt:   { name: '사냥', roles: ['저격형', '치명형'], col: '#7ed06a', d: '모든 아군 공속 +{v}%', v: [8, 18] },
+    blast:  { name: '포화', roles: ['범위형', '균형형'], col: '#ef9a3c', d: '번지는 피해 +{v}%', v: [20, 45] },
+  };
+  D.factionOf = (fam, g, star, br) => { if (star < 2) return null; const r = D.LINE[fam][g].br[br].role; for (const k in D.FACTION) if (D.FACTION[k].roles.includes(r)) return k; return null; };
+  // 운명 스톤(판 중 미션 3장). 깨고 [수령]하면 다음에 새로 나오는 유닛 그림의 등급이 오르고 그 긁기는 공짜. 심판(5웨이브)을 이기면 새로 받음
+  D.FATE = [
+    { tier: 'C', name: '흡수 5번', key: 'absorb', need: 5, up: 1, d: '다음 유닛 등급 +1 · 긁기 공짜' },
+    { tier: 'B', name: '2성 유닛 2명', key: 'star2', need: 2, up: 2, d: '다음 유닛 등급 +2 · 긁기 공짜' },
+    { tier: 'A', name: '3성 유닛 1명', key: 'star3', need: 1, up: 3, d: '다음 유닛 등급 +3 · 긁기 공짜' },
+  ];
+  // 스테이지: 같은 길 · 다른 배경과 몬스터 그림. mul = 몬스터 생명력 배율, atk = 공격력 배율. 앞 스테이지를 깨면 열림
+  D.STAGES = [
+    { id: 'meadow', name: '열린 초원', bg: 'img/bg/meadow.png', mul: 1, atk: 1, mons: { grunt: 'meadow_normal_1', fast: 'meadow_fast_1', brute: 'meadow_giant_1', shoot: 'meadow_fast_3', shield: 'meadow_giant_2', boss: 'meadow_boss' } },
+    { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, mons: { grunt: 'snow_normal_1', fast: 'snow_fast_1', brute: 'snow_giant_1', shoot: 'snow_fast_3', shield: 'snow_giant_2', boss: 'snow_boss' } },
+    { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 3, atk: 1.8, mons: { grunt: 'volcano_normal_1', fast: 'volcano_fast_1', brute: 'volcano_giant_1', shoot: 'volcano_fast_3', shield: 'volcano_giant_2', boss: 'volcano_boss' } },
+  ];
   root.D5 = D;
 })(typeof window !== 'undefined' ? window : globalThis);
