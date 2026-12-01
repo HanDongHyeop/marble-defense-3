@@ -111,17 +111,20 @@
     unit(id) { return this.units.find(u => u.id === id); }
     addUnit(f, g, cell) {
       const u = { id: this.uid++, fam: f, g, star: 1, br: 0, lv: 1, traces: [], traits: [], awake: [], lock: false, pos: this.freeSpot(D.FAM[f].base[3] < 100) };
-      this.units.push(u); this.stat.unitsMade++; this.emit({ t: 'unit', id: u.id, cell }); return u;
+      this.units.push(u); this.unstack(u); this.stat.unitsMade++; this.emit({ t: 'unit', id: u.id, cell }); return u;
     }
     // 자리 = 길 위 아무 곳(a = 성문에서 거리 30~PLACE_MAX, l = 길 폭 −1~1). 전투 시작 전까지 마음대로 옮김
     freeSpot(melee) {
       const base = melee ? 300 : 170; let best = null, bd = -1;
-      for (let k = 0; k < 24; k++) { const a = Math.max(40, Math.min(D.PLACE_MAX, base + (this.rnd() - 0.5) * 150)), l = (this.rnd() * 2 - 1) * 0.85; let md = 1e9; for (const u of this.units) md = Math.min(md, Math.hypot(u.pos.a - a, (u.pos.l - l) * D.LAT)); if (md > bd) { bd = md; best = { a, l }; } if (md > 60) break; }
+      for (let k = 0; k < 40; k++) { const a = Math.max(40, Math.min(D.PLACE_MAX, base + (this.rnd() - 0.5) * 150)), l = (this.rnd() * 2 - 1) * 0.85; let md = 1e9; for (const u of this.units) md = Math.min(md, Math.hypot(u.pos.a - a, (u.pos.l - l) * D.LAT)); if (md > bd) { bd = md; best = { a, l }; } if (md > 60) break; }
       return best;
     }
     moveUnit(id, a, l) {
       if (this.phase !== 'prep') return false; const u = this.unit(id); if (!u) return false;
-      u.pos = { a: Math.max(30, Math.min(D.PLACE_MAX, a)), l: Math.max(-1, Math.min(1, l)) }; return true;
+      u.pos = { a: Math.max(30, Math.min(D.PLACE_MAX, a)), l: Math.max(-1, Math.min(1, l)) }; this.unstack(u); return true;
+    }
+    unstack(u) {   /* 다른 유닛과 겹치지 않게 살짝 밀어냄(겹치면 누를 수 없음) */
+      for (let k = 0; k < 12; k++) { let moved = false; for (const o of this.units) { if (o === u) continue; let dx = u.pos.a - o.pos.a, dy = (u.pos.l - o.pos.l) * D.LAT, d = Math.hypot(dx, dy); if (d >= 34) continue; if (d < 0.5) { dx = 1; dy = 0.3 + k * 0.2; d = Math.hypot(dx, dy); } const p = 34 - d + 1; u.pos.a = Math.max(30, Math.min(D.PLACE_MAX, u.pos.a + dx / d * p)); u.pos.l = Math.max(-1, Math.min(1, u.pos.l + dy / d * p / D.LAT)); moved = true; } if (!moved) break; }
     }
     removeUnit(id) { this.units = this.units.filter(u => u.id !== id); this.pending = this.pending.filter(p => p.uid !== id); }
     stats(u) {
@@ -189,7 +192,7 @@
     uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
     hurtM(u, m, dmg, tag) {   // 아군 → 몬스터
       if (m.dead) return 0; let d = dmg; if (m.vuln > 0) d *= 1 + m.vulnV / 100; if (m.arm) d *= 1 - m.arm; d = Math.max(1, Math.round(d));
-      m.hp -= d; this.emit({ t: 'dmg', m: m.id, v: d, tag });
+      m.hp -= d; if (u) u.dealt = (u.dealt || 0) + d; this.emit({ t: 'dmg', m: m.id, v: d, tag });
       if (u && u.traits.includes('흡혈') && !u.dead) u.hp = Math.min(u.mhp, u.hp + d * 0.15);
       const ex = u ? this.tv(u, '단죄') : 0; if (ex && !m.boss && m.hp > 0 && m.hp / m.mhp <= ex / 100) { m.hp = 0; this.emit({ t: 'exec', m: m.id }); }
       if (m.hp <= 0) { m.dead = true; this.emit({ t: 'mdie', m: m.id }); if (u && u.traits.includes('현상금')) this.gold += 2; }
@@ -284,8 +287,8 @@
       if (this.has('int')) { it = Math.min(20 * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
       this.gold += g + it; const e = this.has('shop') ? 2 + (D.WAVES[w].judge || D.WAVES[w].boss ? 2 : 0) : 0; this.ess += e;
       const o = 1 + (D.WAVES[w].judge ? 3 : 0) + (D.WAVES[w].boss ? 6 : 0); this.orig += o;
-      for (const u of this.units) { u.dead = false; }
-      this.reward = { gold: g, int: it, ess: e, orig: o, wave: w, deaths: this.deaths, escaped: this.escaped };
+      const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
+      this.reward = { gold: g, int: it, ess: e, orig: o, wave: w, deaths: this.deaths, escaped: this.escaped, top };
       this.wave++; this.scrWave = 0; this.mons = [];
       if (this.wave >= D.WAVES.length) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.has('shop') && this.wave % 2 === 1) this.rollShop();

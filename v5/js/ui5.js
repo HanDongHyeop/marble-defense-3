@@ -36,6 +36,7 @@
     else { const c = AN.chars[art]; if (c) { const a = c.idle, im = P.img(a.src); if (im) { const f = animFrame(a, o.t || 0); h = sprite(im, f * a.w, 0, a.w, a.h, 0, 0, a.ax, a.ay, (c.face || 1) !== 1 ? !o.flip : o.flip, o.alpha, o.sil); } } }
     ctx.restore(); return h * k;
   }
+  function pic(key, cx, cy, size) { const im = P.img('img/i/' + key + '.png'); if (im) P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); return !!im; }
   const artOf = u => D.unitArt(u.fam, u.g, u.star, u.br).art;
   // ───── 전장 그리기
   function ringFx(x, y, star) { if (star < 2) return; const col = star === 3 ? '#f2c84b' : '#d6d9e4', r = star === 3 ? 7 : 6; for (let i = 0; i < 14; i++) { const a = i * 0.449; P.ctx.fillStyle = i % 2 && star === 3 ? '#fff' : col; P.ctx.fillRect(Math.round((x + Math.cos(a) * r) * 2) / 2, Math.round((y + Math.sin(a) * r * 0.4) * 2) / 2, 1, 0.5); } }
@@ -112,7 +113,7 @@
     P.stars(x + (w - 23) / 2, y + 52, u.star, 3, 1);
   }
   // ───── 엔진 사건 → 연출
-  function cellRect(i) { const cs = Math.min(46, Math.floor((H - BOT - 22 - 62) / (G.ticket.n / 3)) - 2); return { x: 7 + (i % 3) * (cs + 2), y: BOT + 22 + ((i / 3) | 0) * (cs + 2), s: cs }; }
+  function cellRect(i) { const cs = Math.min(46, Math.floor((H - BOT - 22 - 66) / (G.ticket.n / 3)) - 2); return { x: 7 + (i % 3) * (cs + 2), y: BOT + 22 + ((i / 3) | 0) * (cs + 2), s: cs }; }
   function gradeOdds(g) { const m = 1 + 0.6 * G.rar; let rest = 100; const o = [0, 0, 0, 0, 0]; for (let k = 4; k >= 1; k--) { if (G.has('g' + k)) { o[k] = D.G_ODDS[k] * m; rest -= o[k]; } } o[0] = rest; return o[g]; }
   function summonFx(u, cell) {
     const g = u.g, col = D.GCOL[g], p = pos(u.pos.a, u.pos.l), c = cell != null ? cellRect(cell) : null, a = S.ua[u.id] || (S.ua[u.id] = {});
@@ -203,9 +204,9 @@
     if (prep) { const why = G.canStart(); P.btn(rx, sy, rw, 26, '전투 시작', { icon: 'skull', col: why ? 'off' : 'red', on: !why, fn: () => { const r = G.startBattle(); if (!r.ok) toast(WHY[r.why] || ''); } }); }
     else { P.inset(rx, sy, rw, 26); P.text('전투 중', rx + rw / 2, sy + 4, C.dim, { a: 'c' }); P.text('남은 적 ' + (G.mons.filter(m => !m.dead).length + G.queue.length), rx + rw / 2, sy + 14, C.tx, { a: 'c' }); }
     // 코어 · 아이템 줄
-    const by = y0 + 19 + th + 3; if (by + 14 <= H - 2) { P.inset(4, by, W - 8, 15); P.text('코어 ' + G.cores.length + '/4', 8, by + 3, C.dim); let x = 44; for (const k of G.cores) { P.inset(x, by + 2, 26, 11, '#3f2d5a'); P.text(D.CORE[k].name.slice(0, 3), x + 13, by + 4, '#d8c0ff', { a: 'c' }); x += 28; } x = Math.max(x + 4, 120); P.text('아이템', x, by + 3, C.dim); x += 24; const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; for (const k in ic) { if (x + 26 > W - 6) break; P.inset(x, by + 2, 26, 11, '#2d4a3a'); P.text(D.ITEM[k].name.slice(0, 3), x + 13, by + 4, '#c0f0c8', { a: 'c' }); x += 28; } P.hit(4, by, W - 8, 16, () => { S.modal = { type: 'bag' }; }, 1); }
+    const by = y0 + 19 + th + 3; if (by + 20 <= H - 2) { P.inset(4, by, W - 8, 20); P.text('코어', 8, by + 6, C.dim); let x = 26; for (let i = 0; i < 4; i++) { P.inset(x, by + 1, 18, 18, i < G.cores.length ? '#3f2d5a' : '#1b1620'); if (G.cores[i]) pic('c_' + G.cores[i], x + 9, by + 10, 16); x += 19; } x += 6; P.text('아이템', x, by + 6, C.dim); x += 26; const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; for (const k in ic) { if (x + 18 > W - 6) break; P.inset(x, by + 1, 18, 18, '#2d4a3a'); pic(k, x + 9, by + 10, 16); if (ic[k] > 1) P.tiny(String(ic[k]), x + 13, by + 13, '#fff'); x += 19; } P.hit(4, by, W - 8, 20, () => { S.modal = { type: 'bag' }; }, 1); }
     // 부대 한눈에(작은 유닛을 고르기 쉽게 · 누르면 정보, 끌면 전장으로)
-    const ry = by + 18; if (ry + 26 <= H - 2) { const us = G.units.slice().sort((a, b) => b.g - a.g || b.star - a.star || b.lv - a.lv), hh = Math.min(52, H - ry - 3), big = hh >= 46, cw = Math.min(big ? 33 : 30, Math.floor((W - 8) / Math.max(8, us.length)));
+    const ry = by + 23; if (ry + 26 <= H - 2) { const us = G.units.slice().sort((a, b) => b.g - a.g || b.star - a.star || b.lv - a.lv), hh = Math.min(52, H - ry - 3), big = hh >= 46, cw = Math.min(big ? 33 : 30, Math.floor((W - 8) / Math.max(8, us.length)));
       us.forEach((u, i) => { const cx = 4 + i * cw; if (cx + cw > W - 3) return; P.inset(cx, ry, cw - 1, hh, S.sel === u.id ? '#4a3f53' : '#241d2b'); P.rect(cx + 1, ry + 1, cw - 3, 2, D.GCOL[u.g]); drawUnitArt(artOf(u), cx + cw / 2 - 0.5, ry + hh - 9, 'front', { t: S.t + u.id, big: big && cw >= 30 }); for (let k = 0; k < u.star; k++) P.rect(cx + 3 + k * 4, ry + hh - 6, 3, 3, C.y); P.tiny(String(u.lv), cx + cw - 3 - P.tinyW(String(u.lv)), ry + hh - 7, '#fff'); if (prep) P.hit(cx, ry, cw - 1, hh, { unit: u.id }, 1); }); }
     if (!prep) P.rect(4, y0 + 19, tw, th, 'rgba(15,11,19,0.55)');
     if (prep && G.units.length > G.cap) { P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); P.text('한도 초과 · 흡수로 줄이기', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); }
@@ -261,7 +262,7 @@
       P.text('흔적 · 레벨은 그대로 따라갑니다', W / 2, 290, C.dim, { a: 'c' });
     } else if (M.type === 'core' || M.type === 'awake') { overlay(); const p = p0; if (!p) { S.modal = null; return; } const isC = p.type === 'core';
       P.text(isC ? '코어' : '각성', W / 2, 60, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); P.text(isC ? '복권 규칙을 하나 고르세요' : '하나를 고르세요', W / 2, 80, C.tx, { a: 'c' });
-      p.opts.forEach((k, i) => { const o = isC ? D.CORE[k] : D.AWAKE[k], y = 96 + i * 48; P.panel(15, y, 240, 44, '#3b3142', '#b98af0'); P.inset(19, y + 4, 232, 14, '#241d2b'); P.text(o.name, 24, y + 7, C.y); P.wrap(o.d, 24, y + 22, 224, C.tx); P.hit(15, y, 240, 44, () => { G.resolve(i); S.modal = null; }, 5); });
+      p.opts.forEach((k, i) => { const o = isC ? D.CORE[k] : D.AWAKE[k], y = 96 + i * 48; P.panel(15, y, 240, 44, '#3b3142', '#b98af0'); P.inset(19, y + 4, 36, 36, '#1a1520'); if (isC) pic('c_' + k, 37, y + 22, 32); else P.iconC('star', 37, y + 22, 3, true); P.inset(58, y + 4, 193, 14, '#241d2b'); P.text(o.name, 63, y + 7, C.y); P.wrap(o.d, 62, y + 21, 186, C.tx); P.hit(15, y, 240, 44, () => { G.resolve(i); S.modal = null; }, 5); });
     } else if (M.type === 'absorb') { overlay(0.6); const s = G.unit(M.src), d = G.unit(M.dst); if (!s || !d) { S.modal = null; return; } const I = G.absorbInfo(s, d), T = D.TRACE[I.k], x = 25, y = BOT + 6, w = 220;
       P.panel(x, y, w, 150, '#3b3142', '#7ed06a'); P.text('흡수', x + w / 2, y + 5, C.g, { a: 'c', f: 'big', ol: 'full' });
       P.inset(x + 6, y + 26, 60, 44, '#1a1520'); drawUnitArt(artOf(s), x + 36, y + 66, 'front', { t: S.t, big: true }); P.text('→', x + w / 2, y + 42, '#fff', { a: 'c', f: 'big' }); P.inset(x + w - 66, y + 26, 60, 44, '#1a1520'); drawUnitArt(artOf(d), x + w - 36, y + 66, 'front', { t: S.t, big: true });
@@ -275,12 +276,12 @@
     } else if (M.type === 'shop') { const Sh = G.shop; P.rect(0, 0, W, H, '#17131c'); P.hits.length = 0; P.hit(0, 0, W, H, () => { });
       P.rect(0, 0, W, 54, '#3b3142'); P.rect(0, 54, W, 2, C.line); for (let i = 0; i < 9; i++) P.rect(i * 30, 44, 30, 10, i % 2 ? '#b8443a' : '#f3ead6'); P.rect(0, 43, W, 1, C.line);
       P.text('상점', W / 2, 10, C.y, { a: 'c', f: 'big', ol: 'full' }); P.inset(W / 2 - 24, 28, 48, 13, '#241d2b'); P.icon('ess', W / 2 - 19, 31, 1, true); P.text(String(G.ess), W / 2 - 8, 30, '#d0b0ff');
-      Sh.items.forEach((k, i) => { const o = D.ITEM[k], y = 66 + i * 70, sold = Sh.sold[i]; P.panel(10, y, 250, 62, sold ? '#2e2734' : '#3b3142', sold ? '#463c4f' : C.tan); P.inset(15, y + 6, 50, 50, '#1a1520'); P.rect(16, y + 7, 48, 2, C.tan2); P.text(o.name.slice(0, 2), 40, y + 22, sold ? '#5c5266' : C.tan3, { a: 'c', f: 'big' });
+      Sh.items.forEach((k, i) => { const o = D.ITEM[k], y = 66 + i * 70, sold = Sh.sold[i]; P.panel(10, y, 250, 62, sold ? '#2e2734' : '#3b3142', sold ? '#463c4f' : C.tan); P.inset(15, y + 6, 50, 50, '#1a1520'); P.rect(16, y + 7, 48, 2, C.tan2); P.ctx.globalAlpha = sold ? 0.35 : 1; pic(k, 40, y + 32, 32); P.ctx.globalAlpha = 1;
         P.text(o.name, 71, y + 7, sold ? C.dim : C.y); P.wrap(o.d, 71, y + 20, 120, sold ? C.dim : C.tx); if (sold) P.text('샀음', 226, y + 26, C.dim, { a: 'c' }); else P.btn(198, y + 18, 56, 26, String(o.p), { icon: 'ess', col: G.ess >= o.p ? 'green' : 'off', on: G.ess >= o.p, fn: () => { if (!G.buy(i)) toast('정수가 모자라요'); else snd('coin'); }, z: 5 }); });
       P.btn(10, 280, 122, 24, '다시 진열 ' + Sh.reroll, { icon: 'ess', col: 'blue', on: G.ess >= Sh.reroll, fn: () => { G.rerollShop(); }, z: 5 }); P.btn(138, 280, 122, 24, '나가기', { col: 'red', fn: () => { S.modal = null; }, z: 5 });
       P.text('아이템은 전투에서 알아서 작동합니다 · 지금 ' + G.items.length + '개', W / 2, 312, C.dim, { a: 'c' });
     } else if (M.type === 'reward') { overlay(0.55); const R = G.reward, k = S.t - M.t0; bigTitle('VICTORY', 70, C.y, k); P.text('웨이브 ' + R.wave + ' 승리', W / 2, 108, C.tx, { a: 'c' });
-      const x = 55, y = 124, w = 160; P.panel(x, y, w, 92, '#3b3142', C.y); let yy = y + 6; const row = (ic, s, col) => { P.inset(x + 6, yy, w - 12, 14, '#241d2b'); P.iconC(ic, x + 15, yy + 7, 1, true); P.text(s, x + 26, yy + 3, col || C.tx); yy += 16; };
+      const x = 55, y = 124, w = 160; P.panel(x, y, w, 92, '#3b3142', C.y); if (R.top && R.top.length) { P.panel(x, y + 128, w, 46, '#3b3142'); P.text('이번 전투 피해', x + w / 2, y + 131, C.dim, { a: 'c' }); R.top.forEach((t, i) => { const u = G.unit(t.id); if (!u) return; const cx = x + 28 + i * 52; P.inset(cx - 22, y + 141, 48, 30, '#241d2b'); drawUnitArt(artOf(u), cx - 10, y + 168, 'front', { t: S.t }); P.text(String(t.v), cx + 2, y + 152, i ? C.tx : C.y); }); } let yy = y + 6; const row = (ic, s, col) => { P.inset(x + 6, yy, w - 12, 14, '#241d2b'); P.iconC(ic, x + 15, yy + 7, 1, true); P.text(s, x + 26, yy + 3, col || C.tx); yy += 16; };
       row('gold', '골드 +' + R.gold + (R.int ? '  이자 +' + R.int : ''), C.y); if (R.ess) row('ess', '정수 +' + R.ess, '#d0b0ff'); row('orig', '기원석 +' + R.orig, C.c); P.text('쓰러진 아군 ' + R.deaths + ' · 놓친 적 ' + R.escaped, x + w / 2, yy + 2, C.dim, { a: 'c' });
       const shop = G.shop && G.wave % 2 === 1; P.btn(x + 20, y + 100, 120, 22, shop ? '상점으로' : '다음 준비', { col: 'green', fn: () => { S.modal = shop ? { type: 'shop' } : null; }, z: 5 });
     } else if (M.type === 'result') { overlay(0.7); const R = G.result, k = S.t - M.t0; bigTitle(R.win ? 'STAGE CLEAR' : 'DEFEAT', 80, R.win ? C.y : C.r, k);
@@ -293,8 +294,8 @@
       P.text('복권 그림', x + 10, yy, C.y); yy += 12; for (const k in D.SPECIAL) { const o = D.SPECIAL[k], open = o.open || G.has(o.node); if (k === 'blank' || !open) continue; P.icon(k, x + 10, yy, 1, true); yy += P.wrap(o.name + ': ' + o.d, x + 24, yy, w - 34, C.tx) + 2; }
       P.btn(x + 83, y + 274, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'bag') { overlay(); const x = 12, y = 80, w = 246; P.panel(x, y, w, 270, '#3b3142'); P.text('코어 · 아이템', x + w / 2, y + 6, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); let yy = y + 28;
-      for (const k of G.cores) { P.inset(x + 8, yy, w - 16, 24, '#241d2b'); P.text(D.CORE[k].name, x + 12, yy + 2, C.y); P.text(D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : ''), x + 12, yy + 12, C.tx); yy += 26; }
-      const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; for (const k in ic) { P.inset(x + 8, yy, w - 16, 13, '#241d2b'); P.text(D.ITEM[k].name + (ic[k] > 1 ? ' ×' + ic[k] : ''), x + 12, yy + 2, '#c0f0c8'); P.text(D.ITEM[k].d, x + 70, yy + 2, C.tx); yy += 14; }
+      for (const k of G.cores) { P.inset(x + 8, yy, w - 16, 24, '#241d2b'); pic('c_' + k, x + 20, yy + 12, 16); P.text(D.CORE[k].name, x + 32, yy + 2, C.y); P.text(D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : ''), x + 32, yy + 12, C.tx); yy += 26; }
+      const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; for (const k in ic) { P.inset(x + 8, yy, w - 16, 18, '#241d2b'); pic(k, x + 18, yy + 9, 16); P.text(D.ITEM[k].name + (ic[k] > 1 ? ' ×' + ic[k] : ''), x + 30, yy + 5, '#c0f0c8'); P.text(D.ITEM[k].d, x + 84, yy + 5, C.tx); yy += 19; }
       if (!G.cores.length && !G.items.length) P.text('아직 없습니다', x + w / 2, yy + 10, C.dim, { a: 'c' });
       P.btn(x + 83, y + 244, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     }
@@ -356,7 +357,7 @@
     S.tip = null; S.sel = null; const I = G.absorbInfo(s, d); if (I.kind === 'same') G.absorb(s.id, d.id, 'take'); else S.modal = { type: 'absorb', src: s.id, dst: d.id };
   }
   function down(e) { e.preventDefault(); if (window.SND5) SND5.init(); const p = ptr(e), h = at(p.x, p.y); S.pressed = h; if (S.modal || !G) return;
-    const uid = h && h.fn && (h.fn.unit || (h.fn.field && unitAt(p.x, p.y))); if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
+    const uid = h && h.fn && (h.fn.unit && h.z >= 1 ? h.fn.unit : (h.fn.unit || h.fn.field) ? unitAt(p.x, p.y) : null);   /* 겹쳐 있으면 누른 곳에 가장 가까운 유닛 */ if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
   function move(e) { if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) S.drag.moved = true; if (S.drag.moved) S.drag.over = unitAt(p.x, p.y + 2, S.drag.id); }
   function up(e) {
     const p = ptr(e), h = at(p.x, p.y), d = S.drag; S.drag = null;
