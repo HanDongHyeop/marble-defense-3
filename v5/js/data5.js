@@ -189,6 +189,8 @@
   D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 3; D.NEW_TICKET = 20;
   D.CAP0 = 5; D.LIVES0 = 10; D.GOLD0 = 110;
   // 자리: 3줄 × 4칸. x = 기지에서 거리(0 = 성문, 1000 = 몬스터 나오는 곳). col 3이 맨 앞
-  D.SLOT_X = [50, 130, 210, 290]; D.LANES = 3; D.FIELD = 700;
+  D.FIELD = 700; D.PLACE_MAX = 400; D.LAT = 70; D.MOVE = 62; D.ADV_MAX = 500;
+  // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
+  D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[46, 121], [150, 112], [205, 94], [252, 60]], half: 19 };
   root.D5 = D;
 })(typeof window !== 'undefined' ? window : globalThis);

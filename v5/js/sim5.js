@@ -110,18 +110,18 @@
     // ───── 유닛
     unit(id) { return this.units.find(u => u.id === id); }
     addUnit(f, g, cell) {
-      const u = { id: this.uid++, fam: f, g, star: 1, br: 0, lv: 1, traces: [], traits: [], awake: [], lock: false, slot: this.freeSlot(D.FAM[f].base[3] < 100) };
+      const u = { id: this.uid++, fam: f, g, star: 1, br: 0, lv: 1, traces: [], traits: [], awake: [], lock: false, pos: this.freeSpot(D.FAM[f].base[3] < 100) };
       this.units.push(u); this.stat.unitsMade++; this.emit({ t: 'unit', id: u.id, cell }); return u;
     }
-    freeSlot(melee) {
-      const used = new Set(this.units.map(u => u.slot.lane + '_' + u.slot.col));
-      const order = melee ? [3, 2, 1, 0] : [2, 1, 0, 3];
-      for (const c of order) for (const l of [1, 0, 2]) if (!used.has(l + '_' + c)) return { lane: l, col: c };
-      return { lane: 0, col: 0 };
+    // 자리 = 길 위 아무 곳(a = 성문에서 거리 30~PLACE_MAX, l = 길 폭 −1~1). 전투 시작 전까지 마음대로 옮김
+    freeSpot(melee) {
+      const base = melee ? 300 : 170; let best = null, bd = -1;
+      for (let k = 0; k < 24; k++) { const a = Math.max(40, Math.min(D.PLACE_MAX, base + (this.rnd() - 0.5) * 150)), l = (this.rnd() * 2 - 1) * 0.85; let md = 1e9; for (const u of this.units) md = Math.min(md, Math.hypot(u.pos.a - a, (u.pos.l - l) * D.LAT)); if (md > bd) { bd = md; best = { a, l }; } if (md > 60) break; }
+      return best;
     }
-    moveUnit(id, lane, col) {
+    moveUnit(id, a, l) {
       if (this.phase !== 'prep') return false; const u = this.unit(id); if (!u) return false;
-      const o = this.units.find(x => x.slot.lane === lane && x.slot.col === col); if (o) o.slot = u.slot; u.slot = { lane, col }; return true;
+      u.pos = { a: Math.max(30, Math.min(D.PLACE_MAX, a)), l: Math.max(-1, Math.min(1, l)) }; return true;
     }
     removeUnit(id) { this.units = this.units.filter(u => u.id !== id); this.pending = this.pending.filter(p => p.uid !== id); }
     stats(u) {
@@ -178,9 +178,9 @@
       const list = []; for (const [k, c] of W.m) for (let i = 0; i < c; i++) list.push(k);
       if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
       const gap = W.judge ? 0.38 : 0.75;
-      for (const k of list) { const M = D.MON[k]; this.queue.push({ at: 0.5 + n * gap, k, hp: Math.round(M.hp * mul), atk: M.atk * am, lane: n % 3 }); n++; }
+      for (const k of list) { const M = D.MON[k]; this.queue.push({ at: 0.5 + n * gap, k, hp: Math.round(M.hp * mul), atk: M.atk * am, y: ((n % 3) - 1) * 0.62 + (this.rnd() - 0.5) * 0.3 }); n++; }
       let allAs = 0, weak = 0;
-      for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: D.SLOT_X[u.slot.col], cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
+      for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
       this.allAs = allAs; this.weak = Math.min(60, weak); this.stopT = 0; this.trapN = this.item('trap') * 3;
       this.emit({ t: 'battle' }); return { ok: true };
@@ -195,7 +195,8 @@
       if (m.hp <= 0) { m.dead = true; this.emit({ t: 'mdie', m: m.id }); if (u && u.traits.includes('현상금')) this.gold += 2; }
       return d;
     }
-    near(m, r, ex) { return this.mons.filter(o => !o.dead && o !== m && Math.abs(o.x - m.x) <= r && !(ex && ex.includes(o))); }
+    dist(a, b) { return Math.hypot(a.x - b.x, (a.y - b.y) * D.LAT); }
+    near(m, r, ex) { return this.mons.filter(o => !o.dead && o !== m && this.dist(o, m) <= r && !(ex && ex.includes(o))); }
     unitAttack(u, tg) {
       u.n++; let mult = 1; const tr = u.traits;
       if (tr.includes('장전') && u.first) mult *= 3; u.first = false;
@@ -227,48 +228,53 @@
     }
     hurtU(m, u, dmg) {   // 몬스터 → 아군
       let d = dmg * (1 - this.weak / 100); if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
-      if (this.alive().some(o => o !== u && o.slot.col > u.slot.col && o.traits.includes('수호'))) d *= 0.85;
-      const front = Math.max(...this.alive().map(o => o.slot.col)); if (u.slot.col === front && this.item('flag')) d *= 1 - 0.15 * this.item('flag');
+      if (this.alive().some(o => o !== u && o.x > u.x + 10 && o.traits.includes('수호'))) d *= 0.85;
+      const front = Math.max(...this.alive().map(o => o.x)); if (u.x === front && this.item('flag')) d *= 1 - 0.15 * this.item('flag');
       d = Math.max(1, Math.round(d)); u.hp -= d; this.emit({ t: 'udmg', u: u.id, v: d });
       let ref = (u.traits.includes('가시') ? 0.3 : 0) + this.tv(u, '가시갑옷') / 100; if (ref && m && !m.dead) this.hurtM(null, m, u.atk * ref, 'thorn');
       if (u.hp <= 0) {
         if (u.traits.includes('불사') && !u.usedUndying) { u.usedUndying = true; u.hp = 1; return; }
         const ph = this.tv(u, '불사조'); if (ph && !u.usedPhoenix) { u.usedPhoenix = true; u.hp = u.mhp * ph / 100; this.emit({ t: 'revive', u: u.id }); return; }
         u.dead = true; u.hp = 0; this.deaths++; this.emit({ t: 'udie', u: u.id });
-        const bx = (u.traits.includes('폭발') ? 3 : 0) + this.tv(u, '자폭'); if (bx) { for (const o of this.mons.filter(o => !o.dead && Math.abs(o.x - u.x) <= 130)) this.hurtM(null, o, u.atk * bx * (1 + 0.3 * this.item('powder')), 'aoe'); this.emit({ t: 'boom', x: u.x }); }
+        const bx = (u.traits.includes('폭발') ? 3 : 0) + this.tv(u, '자폭'); if (bx) { for (const o of this.mons.filter(o => !o.dead && this.dist(o, u) <= 130)) this.hurtM(null, o, u.atk * bx * (1 + 0.3 * this.item('powder')), 'aoe'); this.emit({ t: 'boom', x: u.x }); }
       }
     }
     tick() {
-      if (this.phase !== 'battle') return; const dt = DT; this.t += dt; this.stopT -= dt;
+      if (this.phase !== 'battle') return; const dt = DT, SPD = D.MOVE; this.t += dt; this.stopT -= dt;
       while (this.queue.length && this.queue[0].at <= this.t) { const q = this.queue.shift(), M = D.MON[q.k];
-        const m = { id: this.mid++, k: q.k, hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, spd: M.spd, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, lane: q.lane, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false };
+        const m = { id: this.mid++, k: q.k, hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, y: q.y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0 };
         if (this.trapN > 0) { this.trapN--; m.stun = 2; } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
-      const al = this.alive();
-      // 아군
+      const al = this.alive(), live = this.mons.filter(m => !m.dead);
+      // 아군: 가장 가까운 적에게 다가가 사거리 안이면 공격(저격 = 사거리 안에서 가장 먼 적)
       for (const u of al) {
-        if (u.dead) continue;
+        if (u.dead) continue; u.mv = 0;
         if (u.traits.includes('재생')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.02 * dt); if (this.item('medkit')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.01 * this.item('medkit') * dt);
         if (u.traits.includes('치유')) { u.healT -= dt; if (u.healT <= 0) { u.healT = 4; const o = al.filter(o => !o.dead && o.hp < o.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (o) { o.hp = Math.min(o.mhp, o.hp + u.atk * 1.5); this.emit({ t: 'heal', u: o.id }); } } }
         const bz = this.tv(u, '눈보라'); if (bz) { u.blizT -= dt; if (u.blizT <= 0) { u.blizT = 8; for (const o of this.mons) if (!o.dead) { this.hurtM(u, o, u.atk * bz / 100, 'aoe'); o.slow = 2; o.slowV = Math.max(o.slowV || 0, 30); } this.emit({ t: 'bliz' }); } }
-        u.cd -= dt; if (u.cd > 0) continue;
-        let tg = null, bd = 1e9; const far = u.traits.includes('저격');
-        for (const m of this.mons) { if (m.dead) continue; const d = Math.abs(m.x - u.x); if (d > u.rng) continue; const key = far ? -d : d; if (key < bd) { bd = key; tg = m; } }
-        if (tg) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } else u.cd = 0.05;
+        u.cd -= dt; let tg = null, bd = 1e9, far = null, fd = -1;
+        for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
+        if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
+        u.tx = tg.x; u.ty = tg.y;
+        if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
+        else { const k = Math.min(1, SPD * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
       }
-      // 몬스터
-      const al2 = this.alive(); let front = -1; for (const u of al2) if (u.slot.col > front) front = u.slot.col;
-      const fr = al2.filter(u => u.slot.col === front);
+      // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
+      const al2 = this.alive();
       for (const m of this.mons) {
-        if (m.dead) continue;
-        if (m.burn > 0) { m.burn -= dt; this.burnAcc = 0; m.bt = (m.bt || 0) + dt; if (m.bt >= 0.5) { m.bt = 0; this.hurtM(this.unit(m.burnU) || null, m, m.burnD * 0.5, 'burn'); if (m.dead) continue; } }
+        if (m.dead) continue; m.mv = 0;
+        if (m.burn > 0) { m.burn -= dt; m.bt = (m.bt || 0) + dt; if (m.bt >= 0.5) { m.bt = 0; this.hurtM(this.unit(m.burnU) || null, m, m.burnD * 0.5, 'burn'); if (m.dead) continue; } }
         if (m.vuln > 0) m.vuln -= dt; if (m.slow > 0) { m.slow -= dt; if (m.slow <= 0) m.slowV = 0; }
         if (m.stun > 0) { m.stun -= dt; continue; }
-        const sl = m.slow > 0 ? 1 - m.slowV / 100 : 1;
-        let tg = null; if (fr.length) tg = fr.find(u => u.traits.includes('도발')) || fr.find(u => u.slot.lane === m.lane) || fr[0];
-        if (tg && m.x - tg.x <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
-        else { m.x -= m.spd * sl * dt; if (tg && m.x - tg.x < m.rng) m.x = tg.x + m.rng;
+        const sl = m.slow > 0 ? 1 - m.slowV / 100 : 1; let tg = null, bd = 1e9;
+        for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }
+        if (tg) { const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
+          if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
+          else { const k = Math.min(1, SPD * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; } }
+        else { m.x -= SPD * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
           if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const loss = m.boss ? 99 : m.k === 'brute' ? 2 : 1; this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss }); } }
       }
+      // 겹치지 않게 살짝 밀어내기(같은 편끼리)
+      for (const arr of [al2, live]) for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const a = arr[i], b = arr[j]; if (a.dead || b.dead) continue; const dx = a.x - b.x, dy = (a.y - b.y) * D.LAT, d = Math.hypot(dx, dy); if (d < 26 && d > 0.01) { const p = (26 - d) / 2 * 0.3; a.x += dx / d * p; b.x -= dx / d * p; a.y = Math.max(-1.1, Math.min(1.1, a.y + dy / d * p / D.LAT)); b.y = Math.max(-1.1, Math.min(1.1, b.y - dy / d * p / D.LAT)); } }
       if (this.lives <= 0) { this.lives = 0; this.phase = 'over'; this.finish(false); return; }
       if (!this.queue.length && this.mons.every(m => m.dead)) this.winWave();
       if (this.t > 180) { for (const m of this.mons) if (!m.dead) { m.dead = true; this.lives -= m.boss ? 99 : 1; } }
