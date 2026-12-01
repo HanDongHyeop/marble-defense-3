@@ -26,6 +26,7 @@
     aup: ['..n..', '.nnn.', 'nnnnn'], adn: ['rrrrr', '.rrr.', '..r..'],
     unit: ['..e..', '.eee.', '..e..', '.eee.', 'e.e.e', '.e.e.'],
     skull: ['.eeeee.', 'eeeeeee', 'ekkekke', 'eeeeeee', '.eekee.', '.e.e.e.'],
+    battle: ['ee...........ee', 'eee.........eee', '.eee.......eee.', '..eee.....eee..', '...eee...eee...', '....eee.eee....', '.....eeeee.....', '......eee......', '.....eeeee.....', '....eee.eee....', '.y.eee...eee.y.', '.yyee.....eeyy.', '..yy.......yy..', '.mmyy.....yymm.', 'mm...y...y...mm'],
     swords: ['e.....e', '.e...e.', '..e.e..', '...e...', '..e.e..', '.m...m.', 'm.....m'],
     tree: ['...n...', '..nnn..', '.nnnnn.', 'nnnnnnn', '...m...', '...m...'],
     x: ['e...e', '.e.e.', '..e..', '.e.e.', 'e...e'],

@@ -22,36 +22,38 @@
     // ───── 복권
     get cols() { return 3; }
     newTicket(free) {
-      const left = this.ticket ? this.ticket.cells.filter(c => !c.open).length : 0;
-      const cost = free || !left || this.core('freshen') ? 0 : D.NEW_TICKET;
+      // 한 판 = 9칸을 보여 주고 섞은 뒤 PICKS 번만 고른다. 다 고르면 새 판은 공짜, 고를 기회가 남았는데 바꾸면 값을 낸다.
+      const cost = free || !this.ticket || this.ticket.done || this.core('freshen') ? 0 : D.NEW_TICKET;
       if (this.gold < cost) return { ok: false, why: 'gold' };
       this.gold -= cost;
-      const n = this.core('big') ? 12 : 9, fams = D.FAMS.filter(f => f !== this.picky), feat = this.pick(fams), cells = [];
+      const n = 9, fams = D.FAMS.filter(f => f !== this.picky), feat = this.pick(fams), cells = [];
       const sp = Object.keys(D.SPECIAL).filter(k => D.SPECIAL[k].open || this.has(D.SPECIAL[k].node));
       const spW = sp.reduce((s, k) => s + D.SPECIAL[k].w, 0);
-      for (let i = 0; i < n; i++) {
-        if (this.rnd() < 0.6) { let r = this.rnd() * (fams.length + 3); let f = feat; for (const x of fams) { r -= x === feat ? 4 : 1; if (r < 0) { f = x; break; } } cells.push({ sym: f, open: false }); }
-        else { let r = this.rnd() * spW, k = sp[0]; for (const x of sp) { r -= D.SPECIAL[x].w; if (r < 0) { k = x; break; } } cells.push({ sym: k, open: false }); }
-      }
-      for (let i = 0, need = 4 - cells.filter(c => D.FAM[c.sym]).length; need > 0 && i < n; i++) if (!D.FAM[cells[i].sym]) { cells[i].sym = this.rnd() < 0.5 ? feat : this.pick(fams); need--; }
+      // 판 구성: 주인공 계열 k칸(3~6 · 많을수록 드묾) + 다른 계열 + 유닛 아닌 그림. 3번 고르므로 k 가 클수록 '같은 그림 3개'가 잘 나온다(3칸 1% · 4칸 5% · 5칸 12% · 6칸 24%)
+      { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } }
+        const F = Math.min(8, Math.max(k + 1, this.rnd() < 0.5 ? 5 : 6)), oth = fams.filter(f => f !== feat);
+        for (let i = 0; i < k; i++) cells.push({ sym: feat, open: false });
+        for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
+        for (let i = F; i < n; i++) { let q = this.rnd() * spW, key = sp[0]; for (const x of sp) { q -= D.SPECIAL[x].w; if (q < 0) { key = x; break; } } cells.push({ sym: key, open: false }); } }
       if (this.core('joker') && !cells.some(c => c.sym === 'joker')) { const b = cells.filter(c => !D.FAM[c.sym]); (b.length ? this.pick(b) : this.pick(cells)).sym = 'joker'; }
       if (this.core('noblank')) for (const c of cells) if (c.sym === 'blank') c.sym = 'gold5';
       for (let i = n - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
-      this.ticket = { cells, n, grp: {}, up: false, opened: 0 };
+      this.ticket = { cells, n, grp: {}, up: false, opened: 0, picks: 0, max: D.PICKS + (this.core('big') ? 1 : 0), done: false, no: (this.ticket ? this.ticket.no || 0 : 0) + 1 };
       this.emit({ t: 'ticket' }); return { ok: true, cost };
     }
     scratchCost() { if (this.freeNext) return 0; return Math.round(D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP * (this.core('regular') ? 0.5 : 1)); }
     canScratch(i) {
-      const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
+      if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
       if (this.units.length > this.cap) return 'cap'; if (this.gold < this.scratchCost()) return 'gold'; return '';
     }
     scratch(i) {
+      if (this.ticket.done && this.headless) this.newTicket(true);   /* 화면에서는 ui5 가 잠깐 보여 준 뒤 새 판을 연다 */
       const why = this.canScratch(i); if (why) return { ok: false, why };
       const cost = this.scratchCost(); this.gold -= cost; if (this.freeNext) this.freeNext = false; else this.scrWave++;
       this.scr++; this.stat.scr++;
       const T = this.ticket;
       if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }
-      this.openCell(i);
+      this.openCell(i); T.picks++; if (T.picks >= T.max || !T.cells.some(c => !c.open)) T.done = true;
       if (this.has('core') && D.CORE_AT.includes(this.scr) && this.cores.length < 4) {
         const pool = Object.keys(D.CORE).filter(k => !this.core(k)); const opts = [];
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
@@ -312,7 +314,7 @@
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig }; this.emit({ t: 'end', win }); }
     save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'rar', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
-    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.ev = []; g.mons = []; g.queue = []; return g; }
+    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }
   root.Game5 = Game; root.DT5 = DT;
