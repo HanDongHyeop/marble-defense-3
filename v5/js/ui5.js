@@ -300,7 +300,7 @@
     P.icon('orig', W / 2 - 24, 206, 1, true); P.text('기원석 ' + META.orig, W / 2 - 12, 204, C.c, { f: 'b' });
     P.btn(55, 226, 160, 34, '게임 시작', { icon: 'swords', col: '#c0502a', hi: '#ff9a6a', fn: startRun }); P.btn(55, 266, 160, 26, '성장 트리', { icon: 'tree', col: '#3a5a9a', hi: '#6a9ae0', fn: () => { S.screen = 'tree'; } });
     P.text('전장 배치 시안', W / 2, 306, C.tx, { a: 'c', f: 'b' });
-    const info = { A: ['A 옆에서 보기', '화면 위 절반 · 아군 왼쪽, 적은 오른쪽에서'], B: ['B 위로 올려다보기', '위 65% · 아군은 뒷모습, 적은 위에서 내려옴'], C: ['C 대각선(추천)', '위 56% · 왼쪽 아래 성문, 적은 오른쪽 위에서'] };
+    const info = { A: ['A 옆에서 보기', '화면 위 절반 · 아군 왼쪽, 적은 오른쪽에서'], B: ['B 위로 올려다보기', '위 65% · 아군은 뒷모습, 적은 위에서 내려옴'], C: ['C 대각선(제안)', '위 56% · 얼굴이 보임 · 지금 그림 그대로 씀'] };
     'ABC'.split('').forEach((k, i) => { const y = 322 + i * 40, on = S.layout === k; P.panel(20, y, 230, 36, on ? '#3d4a7a' : C.pan, on ? '#ffd23a' : C.hi); P.text(info[k][0], 28, y + 5, on ? '#ffd23a' : C.tx, { f: 'b' }); P.text(info[k][1], 28, y + 19, C.dim, { f: 's' }); P.hit(20, y, 230, 36, () => { S.layout = k; META.layout = k; save(); }); });
     P.btn(W - 66, 4, 62, 18, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: '#3a3e66', hi: '#555a8c', f: 's', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
     P.text('v5 시안 · 2026-12-01', W / 2, H - 16, '#5a5c7c', { a: 'c', f: 's' });
