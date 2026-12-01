@@ -393,11 +393,14 @@
     const vw = window.innerWidth, vh = window.innerHeight, ar = Math.max(1.6, Math.min(2.2, vh / vw)); H = Math.round(W * ar); P.H = H; cv.width = W * 2; cv.height = H * 2;
     const s = Math.min(vw / W, vh / H); cv.style.width = Math.floor(W * s) + 'px'; cv.style.height = Math.floor(H * s) + 'px'; P.ctx.imageSmoothingEnabled = false;
   }
-  let last = 0;
+  let last = 0, avg = 4, slow = false, skip = false;
   function loop(ts) {
     const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; S.t += dt;
     if (G && G.phase === 'battle' && !S.modal) { S.acc += dt * S.speed; let n = 0; while (S.acc >= window.DT5 && n++ < 12) { S.acc -= window.DT5; G.tick(); pump(); if (G.phase !== 'battle') break; } }
-    if (G) { pump(); autosave(); } draw(); requestAnimationFrame(loop);
+    if (G) { pump(); autosave(); }
+    /* 느린 기기 방어: 그리기가 오래 걸리면 한 번 걸러 그린다(계산은 그대로) */
+    if (!(slow && (skip = !skip))) { const t0 = performance.now(); draw(); avg = avg * 0.9 + (performance.now() - t0) * 0.1; slow = avg > 14 ? true : avg < 9 ? false : slow; }
+    requestAnimationFrame(loop);
   }
   window.addEventListener('load', async () => {
     cv = document.getElementById('cv'); P.init(cv); resize(); window.addEventListener('resize', resize);

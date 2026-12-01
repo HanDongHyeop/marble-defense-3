@@ -218,7 +218,7 @@
   D.STAGES = [
     { id: 'meadow', name: '열린 초원', bg: 'img/bg/meadow.png', mul: 1, atk: 1, mons: { grunt: 'meadow_normal_1', fast: 'meadow_fast_1', brute: 'meadow_giant_1', shoot: 'meadow_fast_3', shield: 'meadow_giant_2', boss: 'meadow_boss' } },
     { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, mons: { grunt: 'snow_normal_1', fast: 'snow_fast_1', brute: 'snow_giant_1', shoot: 'snow_fast_3', shield: 'snow_giant_2', boss: 'snow_boss' } },
-    { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 3, atk: 1.8, mons: { grunt: 'volcano_normal_1', fast: 'volcano_fast_1', brute: 'volcano_giant_1', shoot: 'volcano_fast_3', shield: 'volcano_giant_2', boss: 'volcano_boss' } },
+    { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 2.6, atk: 1.6, mons: { grunt: 'volcano_normal_1', fast: 'volcano_fast_1', brute: 'volcano_giant_1', shoot: 'volcano_fast_3', shield: 'volcano_giant_2', boss: 'volcano_boss' } },
   ];
   root.D5 = D;
 })(typeof window !== 'undefined' ? window : globalThis);
