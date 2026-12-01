@@ -192,7 +192,7 @@
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
-      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.SKILL[u.fam].cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; } this.stopT = 0; this.trapN = this.item('trap') * 3;
+      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; } this.stopT = 0; this.trapN = this.item('trap') * 3;
       this.emit({ t: 'battle' }); return { ok: true };
     }
     alive() { return this.units.filter(u => !u.dead); }
@@ -237,12 +237,19 @@
       if ((v = this.tv(u, '낙뢰')) && this.rnd() < 0.15) { const o = this.mons.filter(o => !o.dead).sort((a, b) => b.hp - a.hp)[0]; if (o) { this.hurtM(u, o, u.atk * v / 100, 'bolt'); this.emit({ t: 'strike', m: o.id }); } }
     }
     castSkill(u, live) {
-      const S = D.SKILL[u.fam], k = u.star >= 3 ? 1.5 : 1, al = live.filter(m => !m.dead); u.sk = S.cd; this.emit({ t: 'skill', u: u.id, name: S.name });
-      if (u.fam === 'knight') u.guardT = 3 * k;
-      else if (u.fam === 'fire') { for (const m of al) if (this.dist(u, m) <= 110) this.hurtM(u, m, u.atk * 2.5 * k, 'aoe'); this.emit({ t: 'boom', x: u.x, y: u.y }); }
-      else if (u.fam === 'frost') { for (const m of al.sort((a, b) => this.dist(u, a) - this.dist(u, b)).slice(0, 3)) { m.stun = Math.max(m.stun, m.boss ? 0.5 : 1.5 * k); this.hurtM(u, m, u.atk * 1.2 * k, 'aoe'); } this.emit({ t: 'bliz' }); }
-      else if (u.fam === 'mech') u.rapidT = 4 * k;
-      else if (u.fam === 'storm') { const m = al.sort((a, b) => b.hp - a.hp)[0]; if (m) { this.hurtM(u, m, u.atk * 4 * k, 'bolt'); this.emit({ t: 'strike', m: m.id }); } }
+      const S = D.skillOf(u.fam, u.g, u.br), k = u.star >= 3 ? 1.5 : 1, al = live.filter(m => !m.dead), near = al.slice().sort((a, b) => this.dist(u, a) - this.dist(u, b)); u.sk = S.cd; this.emit({ t: 'skill', u: u.id, name: S.name });
+      const hit = (m, mul, tag) => {   /* 계열 덧효과: 불 = 화상 · 서리 = 느려짐 · 폭풍 = 피해 더 받음 · 기계 = 피해 +20% */
+        if (!m || m.dead) return; this.hurtM(u, m, u.atk * mul * k * (u.fam === 'mech' ? 1.2 : 1), tag || 'aoe'); if (m.dead) return;
+        if (u.fam === 'fire') { m.burn = 3; m.burnD = Math.max(m.burnD || 0, u.atk * 0.4); m.burnU = u.id; } else if (u.fam === 'frost') { m.slow = 2; m.slowV = Math.max(m.slowV || 0, 30); } else if (u.fam === 'storm') { m.vuln = 3; m.vulnV = Math.max(m.vulnV || 0, 15); } };
+      if (S.kind === 'guard') { u.guardT = 3 * k; hit(near[0], 1); }
+      else if (S.kind === 'smash') { hit(near[0], 3, 'bolt'); if (near[0]) this.emit({ t: 'strike', m: near[0].id }); }
+      else if (S.kind === 'rally') { u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.2 * k); this.emit({ t: 'heal', u: u.id }); hit(near[0], 1.8); }
+      else if (S.kind === 'exec') { const m = al.slice().sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; hit(m, 3.5, 'bolt'); if (m) this.emit({ t: 'strike', m: m.id }); }
+      else if (S.kind === 'rapid') u.rapidT = 4 * k;
+      else if (S.kind === 'snipe') { const m = al.slice().sort((a, b) => b.hp - a.hp)[0]; hit(m, 4, 'bolt'); if (m) this.emit({ t: 'strike', m: m.id }); }
+      else if (S.kind === 'blast') { for (const m of al) if (this.dist(u, m) <= 110) hit(m, 2.2); this.emit({ t: 'boom', x: u.x, y: u.y }); }
+      else if (S.kind === 'cheer') { for (const o of this.alive()) { o.hp = Math.min(o.mhp, o.hp + o.mhp * 0.12 * k); this.emit({ t: 'heal', u: o.id }); } }
+      if (u.fam === 'knight') u.guardT = Math.max(u.guardT, 1.5 * k);
     }
     hurtU(m, u, dmg) {   // 몬스터 → 아군
       let d = dmg * (1 - this.weak / 100); if (u.guardT > 0) d *= 0.5; if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;

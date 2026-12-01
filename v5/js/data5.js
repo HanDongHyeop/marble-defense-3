@@ -175,7 +175,7 @@
     brute: { name: '큰바위', hp: 110, atk: 11, as: 16, rng: 50, spd: 38, art: 'meadow_giant_1' },
     shoot: { name: '도토리 투석꾼', hp: 26, atk: 6, as: 20, rng: 110, spd: 50, art: 'meadow_fast_3' },
     shield:{ name: '방패돌', hp: 80, atk: 6, as: 20, rng: 45, spd: 45, art: 'meadow_giant_2', arm: 0.3 },
-    boss:  { name: '초원의 왕', hp: 1500, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
+    boss:  { name: '초원의 왕', hp: 1750, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
   };
   // 웨이브(쉬움 10): [종류, 수]… hp = 웨이브 배율. 5 = 심판(빠른 물량) · 10 = 보스
   D.WAVES = [
@@ -192,7 +192,7 @@
   // 자리: 3줄 × 4칸. x = 기지에서 거리(0 = 성문, 1000 = 몬스터 나오는 곳). col 3이 맨 앞
   D.FIELD = 700; D.PLACE_MAX = 400; D.LAT = 70; D.MOVE = 62; D.ADV_MAX = 500;
   // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
-  D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[46, 121], [150, 112], [205, 94], [252, 60]], half: 19 };
+  D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[48, 116], [100, 114], [150, 102], [200, 88], [250, 66]], half: 16 };   /* v5.4: 길을 한 줄 대각선으로 편 배경(기울기 2° → 14° → 16° → 24°, 전체 약 14°) */
   // 유닛 스킬(2성부터 · 쿨타임마다 알아서 씀 · 3성은 1.5배). 계열마다 하나
   D.SKILL = {
     knight: { name: '방패 올리기', cd: 12, d: '3초 동안 받는 피해 −50%' },
@@ -201,6 +201,22 @@
     mech:   { name: '집중 사격', cd: 12, d: '4초 동안 공속 +80%' },
     storm:  { name: '번개 강타', cd: 10, d: '가장 튼튼한 적에게 공격력 ×4' },
   };
+  // 유닛 스킬(2성부터): 갈래 역할이 '무엇을 하는가'를, 계열이 '덧붙는 효과'를 정한다 → 8 × 5 = 40가지. 3성은 효과 ×1.5
+  D.SKILL_ROLE = {
+    '방어형': { kind: 'guard', cd: 12, n: '방벽',        d: '3초 동안 받는 피해 −50%' },
+    '공격형': { kind: 'smash', cd: 10, n: '강타',        d: '앞의 적에게 공격력 ×3' },
+    '균형형': { kind: 'rally', cd: 11, n: '기합',        d: '생명력 20% 회복 + 공격력 ×1.8' },
+    '치명형': { kind: 'exec',  cd: 10, n: '급소 찌르기', d: '가장 다친 적에게 공격력 ×3.5' },
+    '속공형': { kind: 'rapid', cd: 12, n: '연속 공격',   d: '4초 동안 공속 +80%' },
+    '저격형': { kind: 'snipe', cd: 10, n: '저격',        d: '가장 튼튼한 적에게 공격력 ×4' },
+    '범위형': { kind: 'blast', cd: 10, n: '폭발',        d: '주변 적 모두에게 공격력 ×2.2' },
+    '지원형': { kind: 'cheer', cd: 13, n: '응원',        d: '아군 모두 생명력 12% 회복' },
+  };
+  D.SKILL_FAM = {
+    knight: { p: '강철', r: '쓴 뒤 1.5초 피해 −50%' }, fire: { p: '화염', r: '맞은 적 3초 화상' }, frost: { p: '빙결', r: '맞은 적 2초 느려짐' },
+    mech: { p: '기계', r: '피해 +20%' }, storm: { p: '번개', r: '맞은 적 3초 동안 피해 더 받음' },
+  };
+  D.skillOf = (fam, g, br) => { const R = D.SKILL_ROLE[D.LINE[fam][g].br[br || 0].role], F = D.SKILL_FAM[fam]; return { kind: R.kind, cd: R.cd, name: F.p + ' ' + R.n, d: R.d, r: F.r }; };
   // 진영(2성부터 · 갈래 역할로 정해짐). 같은 진영의 서로 다른 유닛 2명 / 4명이면 팀 보너스
   D.FACTION = {
     guard:  { name: '수호', roles: ['방어형', '지원형'], col: '#62b0f0', d: '모든 아군 생명력 +{v}%', v: [10, 22] },
