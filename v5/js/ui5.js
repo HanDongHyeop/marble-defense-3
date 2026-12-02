@@ -41,7 +41,7 @@
     ctx.restore(); return h * k;
   }
   function pic(key, cx, cy, size) { const im = P.img('img/i/' + key + '.png'); if (im) P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); return !!im; }
-  const FACE_SE = () => q.get('face') === 'se' || (q.get('face') !== 'e' && META.face === 'se');   /* 전투 방향: e = 완전 옆(걷기 · 공격 그림 있음) / se = 비스듬히(미리보기) */
+  const FACE_SE = () => q.get('face') === 'se' || (q.get('face') !== 'e' && META.face !== 'e');   /* 기본 = se(요청: 오른쪽 + 살짝 정면) */   /* 전투 방향: e = 완전 옆(걷기 · 공격 그림 있음) / se = 비스듬히(미리보기) */
   const GLIDE = /^(storm_[123]$|storm_[012]_|mech_[12]$|mech_[01]_|fire_1$|fire_0_|frost_1$|frost_0_)/;
   const artOf = u => D.unitArt(u.fam, u.g, u.star, u.br).art;
   // ───── 전장 그리기
@@ -364,9 +364,9 @@
     const y = 96 + BG.h + 12; P.inset(W / 2 - 40, y, 80, 14, '#241d2b'); P.icon('orig', W / 2 - 34, y + 3, 1, true); P.text('기원석 ' + META.orig, W / 2 - 22, y + 3, C.c);
     D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
-    P.btn(4, 4, 96, 14, META.face === 'se' ? '전투 방향: 비스듬히' : '전투 방향: 옆모습', { col: META.face === 'se' ? 'gold' : 'gray', fn: () => { META.face = META.face === 'se' ? 'e' : 'se'; save(); } });   /* A/B 미리보기 스위치 */
+    P.btn(4, 4, 96, 14, META.face !== 'e' ? '전투 방향: 비스듬히' : '전투 방향: 옆모습', { col: META.face !== 'e' ? 'gold' : 'gray', fn: () => { META.face = META.face !== 'e' ? 'e' : 'se'; save(); } });   /* A/B 미리보기 스위치 */
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v5.6 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v5.7 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);
