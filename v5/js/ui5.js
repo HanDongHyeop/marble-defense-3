@@ -473,7 +473,7 @@
     D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v6.6 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v6.7 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);
@@ -586,7 +586,9 @@
   function resize() {
     /* 아이폰(홈 화면에 추가한 웹앱)은 상태 표시줄 아래 얼마간을 시스템이 뿌옇게 덮는다 → 그 구간에는 아무것도 두지 않는다: 위 여백 = 안전 영역 + 28(노치/섬이 있는 폰만) */
     const sa = document.getElementById('sa'), cs2 = sa ? getComputedStyle(sa) : null, sat = cs2 ? parseFloat(cs2.paddingTop) || 0 : 0, sab = cs2 ? parseFloat(cs2.paddingBottom) || 0 : 0;
-    const padT = Math.round(sat > 30 ? sat + 28 : sat), padB = Math.round(sab * 0.5); document.body.style.paddingTop = padT + 'px'; document.body.style.paddingBottom = padB + 'px';
+    /* 아이폰 위쪽 흐림(2026-12-02 재지적): iOS 26은 화면 맨 위(상태 표시줄 아래로 이어지는 띠)에 깔린 내용을 시스템이 뿌옇게 덮는다. 홈 화면 앱이면 안전 영역 값(sat)이 오지만, 사파리로 열리면 sat = 0 이라 여백이 하나도 안 들어가 맨 윗줄이 그 띠에 걸렸다 → 아이폰이면 sat 이 0 이어도 34px 을 비운다. 시험: 주소 뒤 ?top=숫자 로 여백을 직접 정함 · ?ruler=1 로 눈금 표시 */
+    const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)), qTop = new URLSearchParams(location.search).get('top');
+    const padT = Math.round(qTop != null ? +qTop : sat > 30 ? sat + 28 : IOS ? 34 : sat), padB = Math.round(sab * 0.5); S.padInfo = 'sat ' + Math.round(sat) + ' pad ' + padT + ' ih ' + window.innerHeight; document.body.style.paddingTop = padT + 'px'; document.body.style.paddingBottom = padB + 'px';
     const vw = window.innerWidth, vh = window.innerHeight - padT - padB, ar = Math.max(1.5, Math.min(2.3, vh / vw)), Hraw = Math.round(W * ar);
     /* 세로 배치: 위 띠 + 전장 + [탭 20 + 확률 19 + 복권 3×(CS+2)+6 + 아이템 IH + 부대 RH + 틈 9]. 화면이 길면 복권 칸을 키우고(최대 54), 그래도 남으면 캔버스를 그만큼 짧게 해서 아래에 붙인다(남는 높이는 위쪽 여백으로) */
     const fixed = TOP + 6 + TABH + 19 + 6 + 9; RH = 40; IH = 28; let rem = Hraw - fixed - RH - IH; if (rem < 170 + 3 * 36) { RH = 36; IH = 22; rem = Hraw - fixed - RH - IH; }
@@ -602,7 +604,7 @@
     if (G) { pump(); autosave(); }
     const pf1 = performance.now(); if (S.pf) { S.pf.tick = Math.max(S.pf.tick, pf1 - pf0); S.pf.gap = Math.max(S.pf.gap, raw * 1000); }   /* 계측(tools/perf5.py) */
     /* 느린 기기 방어: 그리기가 오래 걸리면 한 번 걸러 그린다(계산은 그대로) */
-    if (!(slow && (skip = !skip))) { const t0 = performance.now(); draw(); if (q.get('fps')) { P.rect(0, H - 11, 74, 11, '#000'); P.text(Math.round(S.fps) + 'fps ' + avg.toFixed(1) + 'ms' + (slow ? ' 절반' : ''), 2, H - 10, '#7ed06a'); }   /* 주소 뒤에 ?fps=1 → 폰에서 프레임 확인 */ const dms = performance.now() - t0; if (S.pf) S.pf.draw = Math.max(S.pf.draw, dms); avg = avg * 0.9 + dms * 0.1; S.avg = avg; slow = avg > 24 ? true : avg < 16 ? false : slow; }   /* 그리기가 24ms 를 넘을 때만 한 번 걸러 그림(전에는 14ms 부터라 60↔30fps 를 오가며 끊겨 보였음) */
+    if (!(slow && (skip = !skip))) { const t0 = performance.now(); draw(); if (q.get('fps')) { P.rect(0, H - 11, 180, 11, '#000'); P.text(Math.round(S.fps) + 'fps ' + avg.toFixed(1) + 'ms' + (slow ? ' 절반' : '') + ' · ' + (S.padInfo || ''), 2, H - 10, '#7ed06a'); }   /* 주소 뒤에 ?fps=1 → 폰에서 프레임 확인 */ const dms = performance.now() - t0; if (S.pf) S.pf.draw = Math.max(S.pf.draw, dms); avg = avg * 0.9 + dms * 0.1; S.avg = avg; slow = avg > 24 ? true : avg < 16 ? false : slow; }   /* 그리기가 24ms 를 넘을 때만 한 번 걸러 그림(전에는 14ms 부터라 60↔30fps 를 오가며 끊겨 보였음) */
     requestAnimationFrame(loop);
   }
   window.addEventListener('load', async () => {
