@@ -7,7 +7,7 @@
     constructor(o) {
       o = o || {}; this.meta = o.meta || {}; this.rs = o.seed == null ? (Math.random() * 1e9) | 0 : o.seed; this.rnd = mulberry(this); this.headless = !!o.headless; this.stage = o.stage || 0;
       this.gold = D.GOLD0 + (this.has('gold') ? 40 : 0); this.ess = 0; this.lives = D.LIVES0 + (this.has('life') ? 3 : 0);
-      this.wave = 1; this.phase = 'prep'; this.units = []; this.uid = 1; this.cores = []; this.items = []; this.rar = 0;
+      this.wave = 1; this.phase = 'prep'; this.units = []; this.uid = 1; this.cores = []; this.items = [];
       this.scr = 0; this.scrWave = 0; this.freeNext = false; this.pending = []; this.ev = []; this.orig = 0; this.picky = null;
       this.shop = null; this.mons = []; this.queue = []; this.t = 0; this.log = []; this.stat = { scr: 0, unitsMade: 0, fuse: 0, line: 0, absorb: 0 };
       this.fate = D.FATE.map(() => ({ base: 0, done: false })); this.fateUp = 0;
@@ -79,9 +79,10 @@
       else if (s === 'bomb') { const x = i % 3, y = (i / 3) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, j = ny * 3 + nx; if (nx >= 0 && nx < 3 && ny >= 0 && j < T.n && !T.cells[j].open) this.openCell(j); } }
       else if (s === 'lunch') { const u = this.units.slice().sort((a, b) => b.lv - a.lv)[0]; if (u) { u.lv++; this.emit({ t: 'lvup', id: u.id, v: 1 }); this.checkPromo(u); } }
     }
+    odds(g) { return g >= 1 && this.has('g' + g) ? D.G_RES[g][(this.has('r' + g + 'a') ? 1 : 0) + (this.has('r' + g + 'b') ? 1 : 0)] : 0; }   /* 등급 확률(%) = 트리에서 연 것 + 연구 단계 */
     rollGrade() {
-      const m = 1 + 0.6 * this.rar, r = this.rnd() * 100; let acc = 0;
-      for (let g = 4; g >= 1; g--) { if (!this.has('g' + g)) continue; acc += D.G_ODDS[g] * m; if (r < acc) return g; }
+      const r = this.rnd() * 100; let acc = 0;
+      for (let g = 4; g >= 1; g--) { acc += this.odds(g); if (r < acc) return g; }
       return 0;
     }
     maxGrade() { let g = 0; while (g < 4 && this.has('g' + (g + 1))) g++; return g; }
@@ -175,8 +176,6 @@
     }
     fateProg(i) { const F = D.FATE[i], f = this.fate[i]; const v = F.key === 'absorb' ? this.stat.absorb - f.base : F.key === 'star2' ? this.units.filter(u => u.star >= 2).length : this.units.filter(u => u.star >= 3).length; return Math.min(F.need, v); }
     claimFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || this.fateProg(i) < F.need) return false; f.done = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }
-    rarCost() { return this.rar < D.RAR_MAX ? D.RAR_COST[this.rar] : null; }
-    rarUp() { const c = this.rarCost(); if (c == null || !this.has('rar') || this.gold < c) return false; this.gold -= c; this.rar++; return true; }
     // ───── 상점
     rollShop() { const pool = Object.keys(D.ITEM), a = []; while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: 1 }; }
     buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 2; this.emit({ t: 'item', k }); return true; }
@@ -323,7 +322,7 @@
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'rar', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
     static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }

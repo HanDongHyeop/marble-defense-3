@@ -5,7 +5,7 @@
   const S = { screen: 'lobby', modal: null, drag: null, t: 0, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, speed: 1, acc: 0, shake: 0, banner: null, toast: null, glow: null, sel: null, tip: null, absorb: null, treeSel: null, pressed: null, conf: [] };
   const META_KEY = 'lb5_meta'; let META = { nodes: {}, orig: 0 };
   try { const m = JSON.parse(localStorage.getItem(META_KEY) || 'null'); if (m && m.nodes) META = m; } catch (e) { }
-  for (const n of D.TREE) if (n.c === 0) META.nodes[n.id] = 1;
+  for (const n of D.TREE) if (n.c === 0) META.nodes[n.id] = 1; delete META.nodes.rar;   /* 'rar'(판 안 희귀도 올리기)는 2026-12-02 삭제 */
   const save = () => { try { localStorage.setItem(META_KEY, JSON.stringify(META)); } catch (e) { } };
   const q = new URLSearchParams(location.search);
   const snd = (n, gap) => { if (window.SND5 && n) SND5.play(n, gap); };
@@ -182,7 +182,7 @@
   }
   // ───── 엔진 사건 → 연출
   function cellRect(i) { return { x: 7 + (i % 3) * (CS + 2), y: BOT + TABH + 22 + ((i / 3) | 0) * (CS + 2), s: CS }; }
-  function gradeOdds(g) { const m = 1 + 0.6 * G.rar; let rest = 100; const o = [0, 0, 0, 0, 0]; for (let k = 4; k >= 1; k--) { if (G.has('g' + k)) { o[k] = D.G_ODDS[k] * m; rest -= o[k]; } } o[0] = rest; return o[g]; }
+  function gradeOdds(g) { let rest = 100; const o = [0, 0, 0, 0, 0]; for (let k = 4; k >= 1; k--) { o[k] = G.odds(k); rest -= o[k]; } o[0] = rest; return o[g]; }
   function summonFx(u, cell) {
     const g = u.g, col = D.GCOL[g], p = pos(u.pos.a, u.pos.l), c = cell != null ? cellRect(cell) : null, a = S.ua[u.id] || (S.ua[u.id] = {});
     S.hide[u.id] = S.t + 0.45; a.born = S.t + 0.45;
@@ -303,9 +303,7 @@
     const cnt = {}; for (const c of G.ticket.cells) if (!c.open) cnt[c.sym] = (cnt[c.sym] || 0) + 1; let ix = rx + 4; const keys = Object.keys(cnt).sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); if (dealing) keys.length = 0; if (!keys.length && !dealing) P.text('다 긁었어요', rx + 4, y + 13, C.tx);
     for (const k of keys) { if (ix + 17 > rx + rw) break; P.icon(D.FAM[k] ? D.FAM[k].sym : k, ix, y + 13, 1, true); P.tiny(String(cnt[k]), ix + 11, y + 17, '#fff'); ix += 18; } y += 28;
     const bw = (rw - 2) >> 1, ntc = G.ticket.done || G.core('freshen') ? 0 : D.NEW_TICKET, pend = G.pending.length;
-    const stack = rw < 100, bw2 = stack ? rw : bw;   /* 오른쪽 칸이 좁으면(복권 칸이 클 때) 단추를 위아래로 */
-    P.btn(rx, y, bw2, 18, '새 판 ' + (ntc || ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend) { const r = G.newTicket(); if (!r.ok) toast(WHY.gold); } } }); if (stack) y += 20;
-    if (G.has('rar')) { const rc = G.rarCost(); P.btn(stack ? rx : rx + bw + 2, y, bw2, 18, rc == null ? '희귀도 MAX' : '희귀도↑ ' + rc, { col: 'gold', on: prep && rc != null && G.gold >= rc, fn: () => { if (!prep) return; if (G.rarUp()) { snd('tierup'); S.banner = { s: '희귀도 Lv' + G.rar + ' · 높은 등급 ×' + (1 + 0.6 * G.rar).toFixed(1), t0: S.t, col: '#f2c84b' }; } else toast(rc == null ? '이미 최대' : WHY.gold); } }); } y += 21;
+    P.btn(rx, y, rw, 18, '새 판 ' + (ntc || ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend) { const r = G.newTicket(); if (!r.ok) toast(WHY.gold); } } }); y += 21;   /* 희귀도 올리기는 판 밖 트리의 연구로 옮김(2026-12-02) */
     // 코어 4칸(오른쪽 칸에 자리가 있으면 여기, 없으면 아이템 줄 앞에)
     const coreSlot = (x, yy, sz, i) => { const k = G.cores[i]; P.inset(x, yy, sz, sz, k ? '#3f2d5a' : '#1b1620'); if (k) { pic('c_' + k, x + sz / 2, yy + sz / 2, sz >= 24 ? 22 : 16); if (S.ctip && S.ctip.k === k) P.frame(x, yy, sz, sz, C.p); P.hit(x, yy, sz, sz, () => { S.ctip = { k, x: x + sz / 2, y: yy, t0: S.t }; }, 1); } };
     const csz = Math.min(26, Math.floor(rw / 4) - 1), coreRight = y + 12 + csz <= bot + 1;
@@ -440,7 +438,7 @@
     } else if (M.type === 'quit') { overlay(); P.panel(45, 190, 180, 70, '#3b3142'); P.text('로비로 나갈까요? (이어하기 가능)', W / 2, 200, C.tx, { a: 'c' }); P.btn(53, 226, 80, 22, '나가기', { col: 'red', fn: () => { saveT = -9; autosave(); G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 226, 80, 22, '계속', { col: 'green', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'odds') { overlay(); const x = 12, y = 60, w = 246; P.panel(x, y, w, 300, '#3b3142'); P.text('등급 확률', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); let yy = y + 28;
       for (let g = 4; g >= 0; g--) { const open = g === 0 || G.has('g' + g); P.inset(x + 8, yy, w - 16, 13, '#241d2b'); P.rect(x + 9, yy + 1, 3, 11, D.GCOL[g]); P.text(D.GRADES[g], x + 16, yy + 2, D.GCOL[g]); P.text(open ? gradeOdds(g).toFixed(2) + '%' : '잠김 · 성장 트리에서 열기', x + 60, yy + 2, open ? C.tx : C.dim); yy += 14; }
-      yy += 3; yy += P.wrap('희귀도 Lv' + G.rar + ' · 등급은 그 복권에서 같은 그림이 처음 나올 때 정해져 끝까지 그대로입니다. 흡수하면 레벨만 오릅니다.', x + 10, yy, w - 20, C.dim) + 4;
+      yy += 3; yy += P.wrap('등급 확률은 성장 트리의 연구로 올립니다 · 등급은 그 복권에서 같은 그림이 처음 나올 때 정해져 끝까지 그대로입니다. 흡수하면 레벨만 오릅니다.', x + 10, yy, w - 20, C.dim) + 4;
       P.text('복권 그림', x + 10, yy, C.y); yy += 12; for (const k in D.SPECIAL) { const o = D.SPECIAL[k], open = o.open || G.has(o.node); if (k === 'blank' || !open) continue; P.icon(k, x + 10, yy, 1, true); yy += P.wrap(o.name + ': ' + o.d, x + 24, yy, w - 34, C.tx) + 2; }
       P.btn(x + 83, y + 274, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'faction') { overlay(); const x = 12, y = 90, w = 246, F = G.factions(); P.panel(x, y, w, 200, '#3b3142'); P.text('진영', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('2성부터 갈래의 역할에 따라 진영이 붙습니다. 같은 진영의 서로 다른 유닛이 2명 · 4명이면 켜집니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 52;
@@ -470,7 +468,7 @@
     D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v6.3 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v6.4 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);
@@ -504,14 +502,18 @@
   }
   function drawTree() {
     P.rect(0, 0, W, H, '#17131c'); P.panel(1, 1, W - 2, 30, '#3b3142'); P.text('성장 트리', 8, 6, C.y, { f: 'big', ol: 'full' }); P.inset(170, 8, 50, 14, '#241d2b'); P.icon('orig', 175, 11, 1, true); P.text(String(META.orig), 187, 11, C.c); P.btn(W - 44, 7, 40, 16, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } });
-    P.text('기원석: 웨이브 +1 · 심판 +3 · 보스 +6', 8, 36, C.dim);
-    for (const n of D.TREE) { const x = 5 + n.x * 66, y = 50 + n.y * 50, own = META.nodes[n.id], can = !own && (!n.req || META.nodes[n.req]); if (n.req) P.rect(x + 31, y - 6, 2, 6, META.nodes[n.req] ? C.g : '#463c4f');
-      P.panel(x, y, 64, 44, own ? '#2d4a3a' : can ? '#4a3f53' : '#241d2b', S.treeSel === n.id ? C.y : own ? C.g : '#63566d'); P.wrap(n.name, x + 4, y + 5, 58, own ? '#c0f0c8' : can ? '#fff' : C.dim);
-      if (own) P.text('열림', x + 32, y + 31, C.g, { a: 'c' }); else { P.icon(can ? 'orig' : 'lock', x + 20, y + 31, 1, true); P.text(String(n.c), x + 31, y + 31, can ? C.c : C.dim); }
-      P.hit(x, y, 64, 44, () => { S.treeSel = n.id; }); }
-    const n = D.TREE.find(t => t.id === S.treeSel), y = 50 + 5 * 50 + 4; P.panel(5, y, W - 10, 64, '#3b3142');
+    P.text('기원석: 웨이브 +1 · 심판 +3 · 보스 +6', 8, 34, C.dim);
+    const RP = Math.max(34, Math.min(42, Math.floor((H - 46 - 72 - 44) / 8))), NH = RP - 4, TY = 46;   /* 줄 간격은 화면 높이에 맞춤 */
+    P.rect(3, TY + 3 * RP - 3, W - 6, 1, '#463c4f'); P.text('등급 · 연구', W - 6, TY + 3 * RP - 13, '#5c5266', { a: 'r' });
+    const byId = {}; for (const n of D.TREE) byId[n.id] = n;
+    for (const n of D.TREE) { if (!n.req) continue; const q = byId[n.req], on = META.nodes[n.req], x = 5 + n.x * 66, y = TY + n.y * RP, qx = 5 + q.x * 66, qy = TY + q.y * RP; if (q.x === n.x) P.rect(x + 31, qy + NH, 2, y - qy - NH, on ? C.g : '#463c4f'); else P.rect(qx + 64, y + NH / 2 - 1, x - qx - 64, 2, on ? C.g : '#463c4f'); }
+    for (const n of D.TREE) { const x = 5 + n.x * 66, y = TY + n.y * RP, own = META.nodes[n.id], can = !own && (!n.req || META.nodes[n.req]), res = n.id[0] === 'r';
+      P.panel(x, y, 64, NH, own ? (res ? '#2d3f5a' : '#2d4a3a') : can ? '#4a3f53' : '#241d2b', S.treeSel === n.id ? C.y : own ? (res ? C.b : C.g) : '#63566d'); P.text(n.name, x + 32, y + 4, own ? '#d8f0e0' : can ? '#fff' : C.dim, { a: 'c' });
+      if (own) P.text(res ? '연구 끝' : '열림', x + 32, y + NH - 13, res ? C.b : C.g, { a: 'c' }); else { const cs = String(n.c), tw3 = P.tw(cs) + 11; P.icon(can ? 'orig' : 'lock', x + 32 - tw3 / 2, y + NH - 12, 1, true); P.text(cs, x + 32 - tw3 / 2 + 11, y + NH - 13, can ? C.c : C.dim); }
+      P.hit(x, y, 64, NH, () => { S.treeSel = n.id; }); }
+    const n = D.TREE.find(t => t.id === S.treeSel), y = TY + 8 * RP + 2; P.panel(5, y, W - 10, 64, '#3b3142');
     if (n) { const own = META.nodes[n.id], can = !own && (!n.req || META.nodes[n.req]); P.text(n.name, 12, y + 6, C.y); P.wrap(n.d, 12, y + 18, W - 24, C.tx);
-      if (own) P.text('이미 열었습니다', 12, y + 44, C.g); else if (!can) P.text('앞 칸을 먼저 열어야 합니다', 12, y + 44, C.dim); else P.btn(12, y + 38, 110, 20, '열기 ' + n.c, { icon: 'orig', col: 'green', on: META.orig >= n.c, fn: () => { if (META.orig >= n.c) { META.orig -= n.c; META.nodes[n.id] = 1; save(); snd('tierup'); } } }); }
+      if (own) P.text('이미 열었습니다', 12, y + 44, C.g); else if (!can) P.text('앞 칸을 먼저 열어야 합니다', 12, y + 44, C.dim); else P.btn(12, y + 38, 110, 20, (n.id[0] === 'r' ? '연구 ' : '열기 ') + n.c, { icon: 'orig', col: 'green', on: META.orig >= n.c, fn: () => { if (META.orig >= n.c) { META.orig -= n.c; META.nodes[n.id] = 1; save(); snd('tierup'); } } }); }
     else P.text('칸을 누르면 설명이 나옵니다', 12, y + 8, C.dim);
     P.text('시험용', 8, H - 38, '#5c5266'); P.btn(5, H - 26, 84, 20, '전부 열기', { col: 'gray', fn: () => { for (const t of D.TREE) META.nodes[t.id] = 1; save(); } }); P.btn(93, H - 26, 84, 20, '기원석 +20', { col: 'gray', fn: () => { META.orig += 20; save(); } }); P.btn(181, H - 26, 84, 20, '처음으로', { col: 'gray', fn: () => { META.nodes = {}; META.orig = 0; for (const t of D.TREE) if (t.c === 0) META.nodes[t.id] = 1; save(); } });
   }
