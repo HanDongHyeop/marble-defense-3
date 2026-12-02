@@ -8,12 +8,14 @@
 @font-face{font-family:NeoDGM;src:url(font/NeoDunggeunmo.woff)}
 html,body{margin:0;height:100%;background:#0f0b13;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 body{display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box}
-#sa{position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#sa{position:absolute;top:0;left:-9px;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* 아이폰 위쪽 흐림의 원인(2026-12-02): iOS 26 은 홈 화면 웹앱의 상태 표시줄 + 그 아래 약 40pt 를 시스템이 뿌옇게 덮는다(스크롤 가장자리 효과 · 끄는 CSS/메타 없음). 단, 화면 맨 윗줄이 '고정된 · 전체 폭 · 단색 · 누를 수 있는' 상자에 닿아 있으면 흐림 대신 그 색을 이어 쓴다 → 맨 위에 얇은 단색 띠를 고정해 둔다. backdrop-filter · pointer-events:none 을 붙이면 다시 흐려지니 붙이지 말 것 */
+#topband{position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top,0px) + 4px);background:#0f0b13;z-index:5}
 canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;touch-action:none}
 </style></head><body>
-<div id="sa"></div><canvas id="cv"></canvas>
+<div id="topband"></div><div id="sa"></div><canvas id="cv"></canvas>
 <script>/* ?ruler=1 : 화면 맨 위부터 10px 마다 눈금(아이폰 위쪽 흐림이 어디까지인지 재는 용도) */
 if (/[?&]ruler=1/.test(location.search)) { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;top:0;width:100%;z-index:9;pointer-events:none;font:10px monospace;color:#fff'; let h = ''; for (let y = 0; y <= 140; y += 10) h += '<div style="position:absolute;top:' + y + 'px;left:0;width:100%;border-top:1px solid ' + (y % 50 ? '#ff0' : '#f33') + '"><span style="background:#000;margin-left:' + (20 + (y / 10 % 4) * 70) + 'px">' + y + '</span></div>'; d.innerHTML = h; document.body.appendChild(d); }
 </script>
-<script src="js/anim5.js?v=202612021810"></script><script src="js/dir5.js?v=202612021810"></script><script src="js/new5.js?v=202612021810"></script><script src="js/side5.js?v=202612021810"></script><script src="js/mon5.js?v=202612021810"></script><script src="js/fx5.js?v=202612021810"></script><script src="js/data5.js?v=202612021810"></script><script src="js/sim5.js?v=202612021810"></script><script src="js/pix5.js?v=202612021810"></script><script src="js/snd5.js?v=202612021810"></script><script src="js/ui5.js?v=202612021810"></script>
+<script src="js/anim5.js?v=202612021822"></script><script src="js/dir5.js?v=202612021822"></script><script src="js/new5.js?v=202612021822"></script><script src="js/side5.js?v=202612021822"></script><script src="js/mon5.js?v=202612021822"></script><script src="js/fx5.js?v=202612021822"></script><script src="js/data5.js?v=202612021822"></script><script src="js/sim5.js?v=202612021822"></script><script src="js/pix5.js?v=202612021822"></script><script src="js/snd5.js?v=202612021822"></script><script src="js/ui5.js?v=202612021822"></script>
 </body></html>
