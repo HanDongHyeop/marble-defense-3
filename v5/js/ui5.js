@@ -30,9 +30,13 @@
   }
   function animFrame(a, t, once) { const n = a.order.length; let i = Math.floor(t * a.fps); if (once) i = Math.min(n - 1, i); else i %= n; return a.order[i]; }
   // 캐릭터: mode 'front'(준비 · 앞모습 움직임) | 'side'(전투 · 옆모습) — o: {t, alpha, sil, flip, big}
+  /* 번개 해파리의 독구름(2026-12-02 오너: 모양은 그대로, 독구름 이펙트만) — PixelLab 이펙트 도구로 만든 8장짜리 연기 조각(img/fx/puff.png)을 몸 둘레 세 곳에서 번갈아 피움 */
+  const PUFF = { storm_2: [[-13, -9, 0], [12, -20, 0.45], [-4, -31, 0.8]] };
+  function puffs(art, back) { const L = PUFF[art], im = L && P.img('img/fx/puff.png'); if (!im) return; for (let i = 0; i < L.length; i++) { if ((i === 1) !== back) continue; const u = ((S.t || 0) / 1.5 + L[i][2]) % 1, f = Math.min(7, Math.floor(u * 9)); if (u * 9 < 8) sprite(im, f * 26, 0, 26, 28, L[i][0], L[i][1] - u * 5, 13, 14, false, 0.85); } }
   function drawUnitArt(art, x, y, mode, o) {
     o = o || {}; const k = o.big ? 2 : 1, ctx = P.ctx; let h = 20;
     ctx.save(); ctx.translate(x, y); if (k !== 1) ctx.scale(k, k);
+    const pf = PUFF[art] && !o.sil && (o.alpha == null || o.alpha > 0.6); if (pf) puffs(art, true);
     const se = mode === 'side' && FACE_SE() && DIR[art] && DIR[art].se, sei = se && P.img(se.src);
     if (sei) { h = sprite(sei, 0, 0, se.w, se.h, 0, o.walk ? -(Math.floor((o.t || 0) * 7) % 2) * 0.5 : 0, se.ax, se.ay, o.flip, o.alpha, o.sil); ctx.restore(); return h * k; }   /* B안: 비스듬한 그림(멈춘 그림) */
     const d = mode === 'side' && DIR[art] && DIR[art].e, di = d && P.img(d.src), sd = mode === 'side' && SIDE[art];
@@ -41,6 +45,7 @@
     else if (di) h = sprite(di, 0, 0, d.w, d.h, 0, 0, d.ax, d.ay, o.flip, o.alpha, o.sil);
     else if (NEW[art]) { const n = NEW[art], ni = P.img(n.src); if (ni) h = sprite(ni, 0, 0, n.w, n.h, 0, -(Math.floor((o.t || 0) * 2.2) % 2) * 0.5, n.ax, n.ay, o.flip, o.alpha, o.sil); }
     else { const c = AN.chars[art]; if (c) { const a = c.idle, im = P.img(a.src); if (im) { const f = animFrame(a, o.t || 0); h = sprite(im, f * a.w, 0, a.w, a.h, 0, 0, a.ax, a.ay, (c.face || 1) !== 1 ? !o.flip : o.flip, o.alpha, o.sil); } } }
+    if (pf) puffs(art, false);
     ctx.restore(); return h * k;
   }
   function pic(key, cx, cy, size) { const im = P.img('img/i/' + key + '.png'); if (im) P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); return !!im; }
@@ -468,7 +473,7 @@
     D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v6.4 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v6.5 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);
