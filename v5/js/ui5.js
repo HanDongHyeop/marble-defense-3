@@ -30,6 +30,8 @@
   function drawUnitArt(art, x, y, mode, o) {
     o = o || {}; const k = o.big ? 2 : 1, ctx = P.ctx; let h = 20;
     ctx.save(); ctx.translate(x, y); if (k !== 1) ctx.scale(k, k);
+    const se = mode === 'side' && FACE_SE() && DIR[art] && DIR[art].se, sei = se && P.img(se.src);
+    if (sei) { h = sprite(sei, 0, 0, se.w, se.h, 0, o.walk ? -(Math.floor((o.t || 0) * 7) % 2) * 0.5 : 0, se.ax, se.ay, o.flip, o.alpha, o.sil); ctx.restore(); return h * k; }   /* B안: 비스듬한 그림(멈춘 그림) */
     const d = mode === 'side' && DIR[art] && DIR[art].e, di = d && P.img(d.src), sd = mode === 'side' && SIDE[art];
     const sa = sd && ((o.atkT != null && o.atkT < 0.42 && sd.atk) || (o.walk && sd.walk)), si = sa && P.img(sa.src);
     if (si) { const f = sa === sd.atk ? Math.min(7, Math.floor(o.atkT / 0.42 * 8)) : Math.floor((o.t || 0) * 10) % 8; h = sprite(si, f * sa.w, 0, sa.w, sa.h, 0, 0, sa.ax, sa.ay, o.flip, o.alpha, o.sil); if (d) h = d.h / 2; }
@@ -39,6 +41,7 @@
     ctx.restore(); return h * k;
   }
   function pic(key, cx, cy, size) { const im = P.img('img/i/' + key + '.png'); if (im) P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); return !!im; }
+  const FACE_SE = () => q.get('face') === 'se' || (q.get('face') !== 'e' && META.face === 'se');   /* 전투 방향: e = 완전 옆(걷기 · 공격 그림 있음) / se = 비스듬히(미리보기) */
   const GLIDE = /^(storm_[123]$|storm_[012]_|mech_[12]$|mech_[01]_|fire_1$|fire_0_|frost_1$|frost_0_)/;
   const artOf = u => D.unitArt(u.fam, u.g, u.star, u.br).art;
   // ───── 전장 그리기
@@ -60,15 +63,15 @@
       if (it.u) { const u = it.u, p = it.p, a = S.ua[u.id] || (S.ua[u.id] = {}), dead = battle && u.dead, art = artOf(u);
         let x = p.x, y = p.y, flip = false, sil = null;
         if (battle && !dead) { const tp = u.tx != null ? pos(u.tx, u.ty) : { x: p.x + 10, y: p.y - 5 }; flip = tp.x < p.x - 2; const dx = tp.x - p.x, dy = tp.y - p.y, dl = Math.hypot(dx, dy) || 1;
-          if (u.mv && !(SIDE[art] && SIDE[art].walk)) y -= GLIDE.test(art) ? Math.sin((S.t + u.id) * 5) * 0.5 : Math.abs(Math.sin((S.t + u.id) * 11)) * 1.5;   /* 떠다니거나 굴러가는 것은 미끄러지듯 */
-          if (a.atk != null) { const k = (S.t - a.atk) / 0.2, amp = SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
+          if (u.mv && !FACE_SE() && !(SIDE[art] && SIDE[art].walk)) y -= GLIDE.test(art) ? Math.sin((S.t + u.id) * 5) * 0.5 : Math.abs(Math.sin((S.t + u.id) * 11)) * 1.5;   /* 떠다니거나 굴러가는 것은 미끄러지듯 */
+          if (a.atk != null) { const k = (S.t - a.atk) / 0.2, amp = !FACE_SE() && SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
           if (u.mv && SIDE[art] && SIDE[art].walk) y = p.y; }
         if (a.hurt > S.t) x += 0.5;
         if (S.sel === u.id || (S.tip && S.tip.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.drag && S.drag.moved && S.drag.id === u.id ? '#e2574f' : S.drag && S.drag.over === u.id ? '#ffffff' : '#7ed06a';
         if (a.born && S.t - a.born < 0.4) sil = D.GCOL[u.g];
         P.rect(x - 4, y - 0.5, 8, 1.5, 'rgba(0,0,0,0.28)'); ringFx(x, y, u.star);
         const hop = 0;   /* 전투 시작 때 폴짝 뛰지 않고 바로 옆모습으로 */
-        if (!battle) { const sd = SIDE[art]; if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
+        if (!battle) { const sd = SIDE[art]; if (FACE_SE()) { if (DIR[art] && DIR[art].se) P.img(DIR[art].se.src); } else if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
         const h = drawUnitArt(art, x, y + hop, battle ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv });
         if (!dead) { if (battle) { P.bar(Math.round(x - 5), Math.round(y - h - 3), 10, 1, u.hp / u.mhp, '#7ed06a'); let sx = x - 5; for (const [on, col] of [[u.chillT > 0, '#7fd6f2'], [u.emberT > 0, '#ef8a2a'], [u.guardT > 0, '#f2c84b']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } } if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
           if (prep && G.pending.some(q2 => q2.uid === u.id)) P.icon('aup', x - 2.5, y - h - 5 - (Math.floor(S.t * 3) % 2), 1, true);
@@ -361,8 +364,9 @@
     const y = 96 + BG.h + 12; P.inset(W / 2 - 40, y, 80, 14, '#241d2b'); P.icon('orig', W / 2 - 34, y + 3, 1, true); P.text('기원석 ' + META.orig, W / 2 - 22, y + 3, C.c);
     D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
+    P.btn(4, 4, 96, 14, META.face === 'se' ? '전투 방향: 비스듬히' : '전투 방향: 옆모습', { col: META.face === 'se' ? 'gold' : 'gray', fn: () => { META.face = META.face === 'se' ? 'e' : 'se'; save(); } });   /* A/B 미리보기 스위치 */
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v5.5 · 2026-12-01', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v5.6 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);
