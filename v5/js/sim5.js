@@ -6,7 +6,7 @@
   class Game {
     constructor(o) {
       o = o || {}; this.meta = o.meta || {}; this.rs = o.seed == null ? (Math.random() * 1e9) | 0 : o.seed; this.rnd = mulberry(this); this.headless = !!o.headless; this.stage = o.stage || 0;
-      this.gold = D.GOLD0 + (this.has('gold') ? 40 : 0); this.ess = 0; this.lives = D.LIVES0 + (this.has('life') ? 3 : 0);
+      this.gold = D.GOLD0 + (this.has('gold1') ? 20 : 0) + (this.has('gold2') ? 20 : 0); this.ess = this.has('ess') ? 2 : 0; this.lives = D.LIVES0 + (this.has('life1') ? 1 : 0) + (this.has('life2') ? 1 : 0); this.shieldUsed = false;
       this.wave = 1; this.phase = 'prep'; this.units = []; this.uid = 1; this.cores = []; this.items = [];
       this.scr = 0; this.scrWave = 0; this.freeNext = false; this.pending = []; this.ev = []; this.orig = 0; this.picky = null;
       this.shop = null; this.mons = []; this.queue = []; this.t = 0; this.log = []; this.stat = { scr: 0, unitsMade: 0, fuse: 0, line: 0, absorb: 0 };
@@ -56,8 +56,8 @@
       if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }
       this.openCell(i); T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
       if (T.picks >= T.max || !T.cells.some(c => !c.open)) { T.done = true; if (this.core('triple') && T.fams >= T.picks) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
-      if (this.has('core') && D.CORE_AT.includes(this.scr) && this.cores.length < 4) {
-        const pool = Object.keys(D.CORE).filter(k => !this.core(k)); const opts = [];
+      if (D.CORE_AT.includes(this.scr) && this.cores.length < 4) {
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node))); const opts = [];   /* 트리에서 연 코어만 */
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
         this.pending.push({ type: 'core', opts });
       }
@@ -141,7 +141,7 @@
       const F = this.factions(); hp *= 1 + F.guard.v / 100; atk *= 1 + F.charge.v / 100; as *= 1 + F.hunt.v / 100;
       return { hp: Math.round(hp), atk: Math.round(atk * 10) / 10, as: Math.round(as), rng: Math.round(rng) };
     }
-    factions() { const c = {}; for (const u of this.units) { const f = D.factionOf(u.fam, u.g, u.star, u.br); if (!f) continue; (c[f] = c[f] || new Set()).add(u.fam + u.g + u.br); } const o = {}; for (const k in D.FACTION) { const n = c[k] ? c[k].size : 0; o[k] = { n, lv: n >= 4 ? 2 : n >= 2 ? 1 : 0, v: n >= 4 ? D.FACTION[k].v[1] : n >= 2 ? D.FACTION[k].v[0] : 0 }; } return o; }
+    factions() { const c = {}; for (const u of this.units) { const f = D.factionOf(u.fam, u.g, u.star, u.br); if (!f) continue; (c[f] = c[f] || new Set()).add(u.fam + u.g + u.br); } const o = {}; for (const k in D.FACTION) { const n = c[k] ? c[k].size : 0; o[k] = { n, lv: n >= 4 ? 2 : n >= 2 ? 1 : 0, v: n >= 4 ? D.FACTION[k].v[1] : n >= 2 ? D.FACTION[k].v[0] : 0 }; if (!this.has(D.FACTION_NODE[k])) o[k] = { n: 0, lv: 0, v: 0 };   /* 트리에서 연 진영만 */ } return o; }
     tv(u, k) { const t = u.traces.find(x => x.k === k); return t ? D.TRACE[k].v[t.lv - 1] * (1 + 0.2 * this.item('horn')) : 0; }
     absorbInfo(src, dst) {
       const k = D.LINE[src.fam][src.g].tr, ex = dst.traces.find(t => t.k === k), slots = D.TRACE_SLOTS[dst.g], conv = 1 + D.CONV_LV[src.g];
@@ -174,10 +174,11 @@
       if (p.type === 'awake' && u) u.awake.push(p.opts[choice] == null ? p.opts[0] : p.opts[choice]);
       this.pending.shift(); if (u) this.checkPromo(u);
     }
-    fateProg(i) { const F = D.FATE[i], f = this.fate[i]; const v = F.key === 'absorb' ? this.stat.absorb - f.base : F.key === 'star2' ? this.units.filter(u => u.star >= 2).length : this.units.filter(u => u.star >= 3).length; return Math.min(F.need, v); }
-    claimFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || this.fateProg(i) < F.need) return false; f.done = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }
+    fateOn(i) { return this.has('fate') && this.has(D.FATE_NODE[i]); }   /* 트리에서 연 운명 스톤만 */
+    fateProg(i) { if (!this.fateOn(i)) return 0; const F = D.FATE[i], f = this.fate[i]; const v = F.key === 'absorb' ? this.stat.absorb - f.base : F.key === 'star2' ? this.units.filter(u => u.star >= 2).length : this.units.filter(u => u.star >= 3).length; return Math.min(F.need, v); }
+    claimFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || !this.fateOn(i) || this.fateProg(i) < F.need) return false; f.done = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }
     // ───── 상점
-    rollShop() { const pool = Object.keys(D.ITEM), a = []; while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: 1 }; }
+    rollShop() { const pool = Object.keys(D.ITEM).filter(k => !D.ITEM[k].node || this.has(D.ITEM[k].node)), a = [];   /* 트리에서 연 아이템만 */ while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: this.has('sreroll') ? 0 : 1 }; }
     buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 2; this.emit({ t: 'item', k }); return true; }
     rerollShop() { const S = this.shop; if (!S || this.ess < S.reroll) return false; this.ess -= S.reroll; const r = S.reroll + 1; this.rollShop(); this.shop.reroll = r; return true; }
     // ───── 전투
@@ -300,7 +301,7 @@
           if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
           else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; } }
         else { m.x -= SPD * D.MON_MOVE * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
-          if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const loss = m.boss ? 99 : m.k === 'brute' ? 2 : 1; this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss }); } }
+          if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; let loss = m.boss ? 99 : m.k === 'brute' ? 2 : 1; if (!m.boss && this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); }   /* 트리 '초보 방패' */ this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss }); } }
       }
       // 겹치지 않게 살짝 밀어내기(같은 편끼리)
       for (const arr of [al2, live]) for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const a = arr[i], b = arr[j]; if (a.dead || b.dead) continue; const dx = a.x - b.x, dy = (a.y - b.y) * D.LAT, d = Math.hypot(dx, dy); if (d < 26 && d > 0.01) { const p = (26 - d) / 2 * 0.3; a.x += dx / d * p; b.x -= dx / d * p; a.y = Math.max(-1.1, Math.min(1.1, a.y + dy / d * p / D.LAT)); b.y = Math.max(-1.1, Math.min(1.1, b.y - dy / d * p / D.LAT)); } }
@@ -309,20 +310,21 @@
       if (this.t > 180) { for (const m of this.mons) if (!m.dead) { m.dead = true; this.lives -= m.boss ? 99 : 1; } }
     }
     winWave() {
-      const w = this.wave; let g = D.WAVE_GOLD(w) + 20 * this.item('piggy'), it = 0;
+      const w = this.wave; let g = D.WAVE_GOLD(w) + 20 * this.item('piggy') + (this.has('win') ? 3 : 0), it = 0;
       if (this.has('int')) { it = Math.min(20 * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
-      this.gold += g + it; const e = this.has('shop') ? 2 + (D.WAVES[w].judge || D.WAVES[w].boss ? 2 : 0) : 0; this.ess += e;
-      const o = 1 + (D.WAVES[w].judge ? 3 : 0) + (D.WAVES[w].boss ? 6 : 0); this.orig += o;
+      this.gold += g + it; const e = 2 + (D.WAVES[w].judge || D.WAVES[w].boss ? 2 : 0); this.ess += e;
+      if (this.has('gate') && (D.WAVES[w].judge || D.WAVES[w].boss)) this.lives += 1;   /* 트리 '관문 회복' */
+      const o = (1 + (D.WAVES[w].judge ? 3 : 0) + (D.WAVES[w].boss ? 6 : 0)) * (D.ORIG_MUL[this.stage] || 1); this.orig += o;
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
       this.reward = { gold: g, int: it, ess: e, orig: o, wave: w, deaths: this.deaths, escaped: this.escaped, top };
       this.wave++; this.scrWave = 0; this.mons = [];
       if (this.wave >= D.WAVES.length) { this.phase = 'win'; this.finish(true); return; }
-      this.phase = 'prep'; if (this.has('shop') && this.wave % 2 === 1) this.rollShop();
+      this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();
       if (D.WAVES[w].judge) this.fate = D.FATE.map(() => ({ base: this.stat.absorb, done: false }));
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
     static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }

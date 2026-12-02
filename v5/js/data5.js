@@ -156,35 +156,72 @@
   // 판 밖 트리(기원석). req = 먼저 열어야 하는 것
   // 등급 확률(%) = [열기, 연구 Ⅰ, 연구 Ⅱ] — 2026-12-02 오너 지시: 판 안의 '희귀도 올리기'를 없애고 판 밖 트리의 연구로(슬롯바운드처럼 · 오래 모으는 성장)
   D.G_RES = [null, [9, 12, 15], [3, 4.5, 6], [0.9, 1.3, 1.8], [0.25, 0.4, 0.6]];
-  D.TREE = [
-    // 위 3줄: 등급(가로 = 희귀 · 영웅 · 전설 · 신화 / 세로 = 열기 → 연구 Ⅰ → 연구 Ⅱ)
-    { id: 'g1', name: '희귀 등급', d: '복권에서 희귀 유닛이 나옴(9%)', c: 0, x: 0, y: 0 },
-    { id: 'g2', name: '영웅 등급', d: '영웅 유닛이 나옴(3%)', c: 4, req: 'g1', x: 1, y: 0 },
-    { id: 'g3', name: '전설 등급', d: '전설 유닛이 나옴(0.9%)', c: 10, req: 'g2', x: 2, y: 0 },
-    { id: 'g4', name: '신화 등급', d: '신화 유닛이 나옴(0.25%)', c: 20, req: 'g3', x: 3, y: 0 },
-    { id: 'r1a', name: '희귀 연구 Ⅰ', d: '희귀 확률 9% → 12%', c: 15, req: 'g1', x: 0, y: 1 },
-    { id: 'r1b', name: '희귀 연구 Ⅱ', d: '희귀 확률 12% → 15%', c: 30, req: 'r1a', x: 0, y: 2 },
-    { id: 'r2a', name: '영웅 연구 Ⅰ', d: '영웅 확률 3% → 4.5%', c: 30, req: 'g2', x: 1, y: 1 },
-    { id: 'r2b', name: '영웅 연구 Ⅱ', d: '영웅 확률 4.5% → 6%', c: 55, req: 'r2a', x: 1, y: 2 },
-    { id: 'r3a', name: '전설 연구 Ⅰ', d: '전설 확률 0.9% → 1.3%', c: 60, req: 'g3', x: 2, y: 1 },
-    { id: 'r3b', name: '전설 연구 Ⅱ', d: '전설 확률 1.3% → 1.8%', c: 100, req: 'r3a', x: 2, y: 2 },
-    { id: 'r4a', name: '신화 연구 Ⅰ', d: '신화 확률 0.25% → 0.4%', c: 120, req: 'g4', x: 3, y: 1 },
-    { id: 'r4b', name: '신화 연구 Ⅱ', d: '신화 확률 0.4% → 0.6%', c: 200, req: 'r4a', x: 3, y: 2 },
-    // 아래 5줄: 기능
-    { id: 'shop', name: '상점', d: '2웨이브마다 상점 · 정수', c: 0, x: 0, y: 3 },
-    { id: 'cap1', name: '유닛 한도 6', d: '유닛 한도 +1', c: 3, x: 0, y: 4 },
-    { id: 'cap2', name: '유닛 한도 7', d: '유닛 한도 +1', c: 8, req: 'cap1', x: 0, y: 5 },
-    { id: 'cap3', name: '유닛 한도 8', d: '유닛 한도 +1', c: 16, req: 'cap2', x: 0, y: 6 },
-    { id: 'core', name: '코어', d: '긁다 보면 복권 규칙 카드', c: 0, x: 1, y: 3 },
-    { id: 'sp_peek', name: '돋보기', d: '복권에 돋보기가 나옴', c: 2, x: 1, y: 4 },
-    { id: 'sp_lunch', name: '도시락', d: '복권에 도시락이 나옴', c: 3, req: 'sp_peek', x: 1, y: 5 },
-    { id: 'sp_bomb', name: '폭탄', d: '복권에 폭탄이 나옴', c: 4, req: 'sp_lunch', x: 1, y: 6 },
-    { id: 'sp_up', name: '등급 별', d: '복권에 등급 별이 나옴', c: 6, req: 'sp_bomb', x: 1, y: 7 },
-    { id: 'gold', name: '두둑한 시작', d: '시작 골드 +40', c: 2, x: 2, y: 3 },
-    { id: 'int', name: '이자', d: '웨이브마다 가진 골드의 10%(최대 +20)', c: 3, req: 'gold', x: 2, y: 4 },
-    { id: 'life', name: '튼튼한 성문', d: '목숨 +3', c: 5, req: 'int', x: 2, y: 5 },
-    { id: 'awake', name: '잠든 힘', d: '3성이 Lv30 · 60 · 100에서 각성', c: 12, req: 'life', x: 2, y: 6 },
-  ];
+  // ── 2026-12-02 다시 설계(오너: 슬롯바운드처럼 뉴런 모양 성장 트리 · 스텝/개수/조건 모방). 슬롯바운드 원본 = 113칸 · 7구역(연구 25 · 보급 15 · 유닛 13 · 상점 17 · 코어 28 · 블라스트 8 · 기타 7) · 뿌리 '봉인 해제'(값 1) · 칸마다 부모 1개 · 한 번만 삼 · 스테이지 클리어 조건 · '구역 N칸 이상' 조건.
+  //    우리 = 63칸 · 7구역. 칸은 이미 있는 시스템만 건드린다(새 규칙 대량 추가는 유니티 이전 뒤 — 03_유니티_이전후_작업목록.md).
+  //    칸: id · sec(구역) · name · d(효과) · c(기원석) · req(부모) · x,y(뿌리 0,0 기준 격자) · ic(심볼) · cond(그 번호 스테이지를 깨야 열림) · gate(같은 구역을 n칸 열어야 열림) · core/item(그 코어 · 아이템이 나오게 함)
+  D.TREE_SEC = {
+    etc:    { name: '기타', col: '#b8c0c8' }, research: { name: '연구', col: '#b070ff' }, supply: { name: '보급', col: '#e2574f' }, unit: { name: '유닛', col: '#62b0f0' },
+    shop:   { name: '상점', col: '#d0b0ff' }, core: { name: '코어', col: '#f2c84b' }, lot: { name: '복권', col: '#7ed06a' },
+  };
+  D.TREE = (() => {
+    const T = [], N = (id, sec, name, d, c, req, x, y, ic, o) => T.push(Object.assign({ id, sec, name, d, c, req, x, y, ic }, o || {}));
+    N('seal', 'etc', '봉인 해제', '성장 트리의 봉인이 풀린다', 1, null, 0, 0, { bm: 'lock' });
+    // 연구(위쪽): 등급 열기 → 연구 Ⅰ → 연구 Ⅱ · 운명 스톤
+    N('g1', 'research', '희귀 등급', '복권에서 희귀 유닛이 나옴(9%)', 4, 'seal', 0, -1, { gem: 1 });
+    N('r1a', 'research', '희귀 연구 Ⅰ', '희귀 확률 9% → 12%', 15, 'g1', 1, -2, { gem: 1, pips: 1 });
+    N('r1b', 'research', '희귀 연구 Ⅱ', '희귀 확률 12% → 15%', 30, 'r1a', 2, -2, { gem: 1, pips: 2 });
+    N('g2', 'research', '영웅 등급', '영웅 유닛이 나옴(3%)', 35, 'g1', 0, -3, { gem: 2 }, { cond: 0 });
+    N('r2a', 'research', '영웅 연구 Ⅰ', '영웅 확률 3% → 4.5%', 30, 'g2', -1, -3, { gem: 2, pips: 1 });
+    N('r2b', 'research', '영웅 연구 Ⅱ', '영웅 확률 4.5% → 6%', 55, 'r2a', -2, -3, { gem: 2, pips: 2 });
+    N('g3', 'research', '전설 등급', '전설 유닛이 나옴(0.9%)', 60, 'g2', 0, -5, { gem: 3 }, { cond: 1 });
+    N('r3a', 'research', '전설 연구 Ⅰ', '전설 확률 0.9% → 1.3%', 60, 'g3', -1, -5, { gem: 3, pips: 1 });
+    N('r3b', 'research', '전설 연구 Ⅱ', '전설 확률 1.3% → 1.8%', 100, 'r3a', -2, -5, { gem: 3, pips: 2 });
+    N('g4', 'research', '신화 등급', '신화 유닛이 나옴(0.25%)', 100, 'g3', 0, -7, { gem: 4 }, { cond: 2 });
+    N('r4a', 'research', '신화 연구 Ⅰ', '신화 확률 0.25% → 0.4%', 120, 'g4', -1, -7, { gem: 4, pips: 1 });
+    N('r4b', 'research', '신화 연구 Ⅱ', '신화 확률 0.4% → 0.6%', 200, 'r4a', -2, -7, { gem: 4, pips: 2 });
+    N('fate', 'research', '운명 스톤', '판 중 미션(운명 스톤)이 열린다', 20, 'g2', 1, -4, { txt: '?', col: '#f2c84b' });
+    N('fC', 'research', 'C 스톤', '흡수 5번 → 다음 유닛 등급 +1', 10, 'fate', 2, -4, { txt: 'C', col: '#c8c8d0' });
+    N('fB', 'research', 'B 스톤', '2성 2명 → 다음 유닛 등급 +2', 30, 'fC', 2, -5, { txt: 'B', col: '#4aa8ff' });
+    N('fA', 'research', 'A 스톤', '3성 1명 → 다음 유닛 등급 +3', 55, 'fB', 2, -6, { txt: 'A', col: '#ffb030' }, { cond: 1 });
+    // 보급(왼쪽)
+    N('life1', 'supply', '추가 목숨 Ⅰ', '목숨 +1', 1, 'seal', -1, 0, { bm: 'heart' });
+    N('gold1', 'supply', '초기 보급', '시작 골드 +20', 2, 'life1', -2, 0, { bm: 'gold' });
+    N('shield', 'supply', '초보 방패', '1~4웨이브에서 첫 목숨 손실을 한 번 막음', 4, 'life1', -2, -1, { bm: 'shield' });
+    N('gold2', 'supply', '보급 창고', '시작 골드 +20 더', 7, 'gold1', -3, 0, { bm: 'bag' });
+    N('int', 'supply', '전술 이자', '웨이브마다 가진 골드의 10%(최대 +20)', 8, 'gold2', -4, 0, { bm: 'chart' });
+    N('life2', 'supply', '추가 목숨 Ⅱ', '목숨 +1 더', 12, 'gold1', -2, 1, { bm: 'heart', pips: 2 });
+    N('gate', 'supply', '관문 회복', '심판 · 보스 웨이브를 이기면 목숨 +1', 24, 'shield', -3, -1, { bm: 'aup' }, { cond: 0 });
+    N('win', 'supply', '승리 보너스', '웨이브를 이길 때마다 골드 +3', 22, 'int', -5, 0, { bm: 'star' }, { cond: 1 });
+    N('ess', 'supply', '비상 정수', '정수 2개를 들고 시작', 15, 'win', -5, -1, { bm: 'ess' }, { cond: 1, gate: 8 });
+    // 유닛(왼쪽 아래)
+    N('cap1', 'unit', '지휘 한도 Ⅰ', '유닛 한도 +1(6명)', 6, 'seal', -1, 1, { bm: 'unit' });
+    N('cap2', 'unit', '지휘 한도 Ⅱ', '유닛 한도 +1(7명)', 35, 'cap1', -2, 2, { bm: 'unit', pips: 2 });
+    N('cap3', 'unit', '지휘 한도 Ⅲ', '유닛 한도 +1(8명)', 90, 'cap2', -3, 3, { bm: 'unit', pips: 3 }, { cond: 1 });
+    N('awake', 'unit', '잠든 힘', '3성이 Lv30 · 60 · 100에서 각성', 12, 'cap2', -2, 3, { bm: 'swords' });
+    // 상점(아래): 다시 진열 + 아이템 12종
+    N('sreroll', 'shop', '단골 손님', '상점 첫 다시 진열이 공짜', 6, 'seal', 0, 1, { bm: 'skull' });
+    const IT = [['boots', 3, 'sreroll', 0, 2], ['flag', 4, 'boots', 0, 3], ['scope', 5, 'flag', -1, 4], ['piggy', 12, 'scope', -1, 5], ['powder', 14, 'piggy', -1, 6],
+      ['drum', 14, 'flag', 1, 4], ['venom', 25, 'drum', 1, 5], ['bell', 25, 'venom', 1, 6], ['horn', 40, 'bell', 1, 7], ['reserve', 80, 'horn', 1, 8], ['aegis', 28, 'drum', 2, 5], ['crown', 70, 'aegis', 2, 6]];
+    for (const [k, c, req, x, y] of IT) N('i_' + k, 'shop', D.ITEM[k].name, '상점에 ' + D.ITEM[k].name + '이(가) 나옴 — ' + D.ITEM[k].d, c, req === 'sreroll' ? req : 'i_' + req, x, y, { img: k }, { item: k, cond: c >= 70 ? 2 : c >= 40 ? 1 : c >= 20 ? 0 : undefined });
+    // 코어(오른쪽): 코어 12종
+    const CO = [['freshen', 4, 'seal', 1, 0], ['joker', 6, 'freshen', 2, 0], ['peekone', 6, 'joker', 3, 0], ['golden', 8, 'peekone', 4, 0], ['picky', 10, 'golden', 5, 0], ['rich', 40, 'picky', 6, 0],
+      ['refund', 10, 'joker', 3, 1], ['amp', 18, 'refund', 4, 1], ['four', 20, 'amp', 5, 1], ['feat', 22, 'four', 6, 1], ['lastfree', 30, 'feat', 7, 1], ['triple', 55, 'lastfree', 8, 1]];
+    for (const [k, c, req, x, y] of CO) N('c_' + k, 'core', D.CORE[k].name, '코어 선택지에 ' + D.CORE[k].name + '이(가) 나옴 — ' + D.CORE[k].d, c, req === 'seal' ? req : 'c_' + req, x, y, { img: 'c_' + k }, { core: k, cond: c >= 50 ? 2 : c >= 30 ? 1 : c >= 18 ? 0 : undefined });
+    // 복권(오른쪽 아래): 특수 그림
+    N('sp_peek', 'lot', '돋보기', '복권에 돋보기가 나옴', 5, 'seal', 1, 1, { bm: 'peek' });
+    N('sp_lunch', 'lot', '도시락', '복권에 도시락이 나옴', 8, 'sp_peek', 2, 2, { bm: 'lunch' });
+    N('sp_bomb', 'lot', '폭탄', '복권에 폭탄이 나옴', 12, 'sp_lunch', 3, 3, { bm: 'bomb' }, { cond: 0 });
+    N('sp_up', 'lot', '등급 별', '복권에 등급 별이 나옴', 25, 'sp_bomb', 4, 4, { bm: 'up' }, { cond: 1 });
+    // 기타(왼쪽 위 · 오른쪽 위): 도감 · 진영
+    N('codex', 'etc', '도감', '도감이 열린다', 3, 'seal', -1, -1, { bm: 'menu' });
+    N('crest', 'etc', '동맹의 문장', '진영 효과가 열린다(수호 · 돌격)', 15, 'seal', 1, -1, { flag: '#f2c84b' });
+    N('f_hunt', 'etc', '사냥 진영', '사냥 진영이 열린다(공속)', 20, 'crest', 2, -1, { flag: '#7ed06a' }, { cond: 0 });
+    N('f_blast', 'etc', '포화 진영', '포화 진영이 열린다(번지는 피해)', 35, 'f_hunt', 3, -1, { flag: '#ef9a3c' }, { cond: 1 });
+    for (const n of T) { if (n.core) D.CORE[n.core].node = n.id; if (n.item) D.ITEM[n.item].node = n.id; }
+    return T;
+  })();
+  D.FATE_NODE = ['fC', 'fB', 'fA']; D.FACTION_NODE = { guard: 'crest', charge: 'crest', hunt: 'f_hunt', blast: 'f_blast' };
+  D.ORIG_MUL = [1, 2, 3];   /* 기원석 배율: 초원 ×1 · 설원 ×2 · 화산 ×3(트리 값 합계가 1,900쯤으로 늘어 높은 스테이지를 돌 이유) */
   D.AWAKE = [
     { name: '집중 공격', d: '공격력 +15%', k: 'atk', v: 0.15 }, { name: '전투 본능', d: '공속 +12%', k: 'as', v: 0.12 },
     { name: '강철 몸', d: '생명력 +20%', k: 'hp', v: 0.2 }, { name: '먼 눈', d: '사거리 +30', k: 'rng', v: 30 }, { name: '보스 사냥', d: '보스에게 피해 +30%', k: 'boss', v: 0.3 },
