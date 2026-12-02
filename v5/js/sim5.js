@@ -299,8 +299,8 @@
         for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }
         if (tg) { const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
           if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
-          else { const k = Math.min(1, SPD * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; } }
-        else { m.x -= SPD * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
+          else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; } }
+        else { m.x -= SPD * D.MON_MOVE * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
           if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const loss = m.boss ? 99 : m.k === 'brute' ? 2 : 1; this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss }); } }
       }
       // 겹치지 않게 살짝 밀어내기(같은 편끼리)

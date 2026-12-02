@@ -75,7 +75,8 @@
         ringFx(x, y, u.star);   /* 발밑 그림자 삭제(2026-12-02: 타일이 아니라 의미 없음) */
         const hop = 0;   /* 전투 시작 때 폴짝 뛰지 않고 바로 옆모습으로 */
         if (!battle) { const sd = SIDE[art]; if (FACE_SE()) { if (DIR[art] && DIR[art].se) P.img(DIR[art].se.src); } else if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
-        SPR_SC = D.UNIT_SCALE; const h = drawUnitArt(art, x, y + hop, battle ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv }); SPR_SC = 1;
+        const sideNow = battle && (G.t >= D.UNIT_WAIT || (a.atk != null && S.t - a.atk < 0.6));   /* 전투 시작 뒤 기다리는 동안은 앞모습 → 기다린 다음 옆으로 돌고 이동(먼저 쏘게 된 유닛만 바로 돎) */
+        SPR_SC = D.UNIT_SCALE; const h = drawUnitArt(art, x, y + hop, sideNow ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv }); SPR_SC = 1;
         if (!dead) { if (battle) { P.bar(Math.round(x - 5), Math.round(y - h - 3), 10, 1, u.hp / u.mhp, '#7ed06a'); let sx = x - 5; for (const [on, col] of [[u.chillT > 0, '#7fd6f2'], [u.emberT > 0, '#ef8a2a'], [u.guardT > 0, '#f2c84b']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } } if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
           if (prep && G.pending.some(q2 => q2.uid === u.id)) P.icon('aup', x - 2.5, y - h - 5 - (Math.floor(S.t * 3) % 2), 1, true);
           P.hit(x - 11, y - h - 3, 22, h + 8, { unit: u.id }); a.h = h; }
@@ -459,7 +460,7 @@
     D.STAGES.forEach((St, i) => { const open = i <= (META.clear || 0), on = (S.stage || 0) === i, x = 15 + i * 82; P.panel(x, y + 90, 78, 28, on ? '#4a3f53' : '#3b3142', on ? C.y : open ? '#63566d' : '#463c4f'); P.text((i + 1) + '. ' + St.name, x + 39, y + 94, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) P.text(St.abil ? '×' + St.mul + ' · ' + St.abil.name : '생명력 ×' + St.mul, x + 39, y + 105, St.abil ? C.o : C.dim, { a: 'c' }); else { P.icon('lock', x + 26, y + 107, 1, true); P.text('잠김', x + 44, y + 105, '#5c5266', { a: 'c' }); } if (open) P.hit(x, y + 90, 78, 28, () => { S.stage = i; }); });
     const hr = hasRun(); if (hr) P.btn(55, y + 22, 160, 26, '이어하기', { icon: 'swords', col: 'green', fn: resumeRun }); P.btn(55, y + 22 + (hr ? 30 : 0), 160, hr ? 24 : 30, hr ? '새 게임' : '게임 시작', { icon: 'skull', col: 'red', fn: startRun }); P.btn(55, y + 58 + (hr ? 24 : 0), 79, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); P.btn(136, y + 58 + (hr ? 24 : 0), 79, 24, '도감', { icon: 'unit', col: 'gold', fn: () => { S.screen = 'codex'; S.cxSel = null; } });
     P.btn(W - 66, 4, 62, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
-    P.text('v6.1 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
+    P.text('v6.2 · 2026-12-02', W / 2, H - 12, '#5c5266', { a: 'c' });
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
   const seenKey = (fam, g, star, br) => fam + '_' + g + '_' + star + '_' + (star >= 2 ? br || 0 : 0);
