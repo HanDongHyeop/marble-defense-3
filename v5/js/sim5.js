@@ -286,7 +286,7 @@
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
-        else { const k = Math.min(1, SPD * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
+        else if (this.t >= D.UNIT_WAIT) { const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
       const al2 = this.alive();

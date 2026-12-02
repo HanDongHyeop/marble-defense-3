@@ -88,9 +88,9 @@
   const TI = new Map(); let tc2, tx3, mkT = 0, mkN = 0;
   function textImg(str, f, k, col, ol) {
     const key = f + (ol === 'full' ? 'F' : ol ? 'S' : 'N') + col + '|' + str; let e = TI.get(key);
-    if (e) return e.im.complete && e.im.naturalWidth ? e : null;
-    const now = performance.now(); if (now - mkT > 14) { mkT = now; mkN = 0; } if (mkN++ >= 5 || !str) return null;
-    if (TI.size > 900) TI.clear();
+    if (e && e.im) return e.im.complete && e.im.naturalWidth ? e : null;
+    const cnt = (e || 0) + 1; if (cnt < 90) { if (TI.size > 2500) TI.clear(); TI.set(key, cnt); return null; }   /* 90번(약 1.5초) 넘게 그린 글만 그림으로 — 금방 사라지는 숫자는 그림을 만들지 않는다(폰에서 끊김 원인) */
+    const now = performance.now(); if (now - mkT < 40 || !str) return null; mkT = now;
     const u = k * 2, OX = 3, OY = 7; let adv = 0; for (const ch of str) adv += glyph(ch).adv; const cw = Math.max(1, Math.ceil((adv + OX * 2) * u)), chh = Math.ceil(28 * u);
     if (!tc2) { tc2 = document.createElement('canvas'); tx3 = tc2.getContext('2d'); } tc2.width = cw; tc2.height = chh;
     const put = (dx, dy, grow) => { let x = 0; for (const ch of str) { const g = glyph(ch), r = g.runs; for (let i = 0; i < r.length; i += 3) tx3.fillRect((x + r[i] + OX - grow) * u + dx, (r[i + 1] + OY - grow) * u + dy, (r[i + 2] + 2 * grow) * u, (1 + 2 * grow) * u); x += g.adv; } };
@@ -126,8 +126,19 @@
   P.hit = (x, y, w, h, fn, z, label) => P.hits.push({ x, y, w, h, fn, on: true, z: z || 0, label });
   P.bar = function (x, y, w, h, r, col, bg) { P.rect(x - 1, y - 1, w + 2, h + 2, P.C.line); P.rect(x, y, w, h, bg || '#3a2030'); P.rect(x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, r)))), h, col); };
   P.stars = function (x, y, n, max, s) { s = s || 1; for (let i = 0; i < (max || 3); i++) P.icon(i < n ? 'star' : 'star0', x + i * 8 * s, y, s, true); };
-  const IM = {}; P.img = function (src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = src; } return i.complete && i.naturalWidth ? i : null; };
+  const IM = {}; P.img = function (src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = src; if (i.decode) i.decode().catch(() => { }); } return i.complete && i.naturalWidth ? i : null; };   /* decode(): 그림을 미리 풀어 둔다(처음 그릴 때 풀면 그 프레임이 끊김) */
   /* 그림을 한 색 실루엣으로(선택 테두리용 · 임시 캔버스 하나만 돌려 씀) */
-  let tc, tx2; P.silhouette = function (im, sx0, sy0, sw, sh, col) { if (!tc) { tc = document.createElement('canvas'); tc.width = 160; tc.height = 160; tx2 = tc.getContext('2d'); } tx2.globalCompositeOperation = 'source-over'; tx2.clearRect(0, 0, 160, 160); tx2.drawImage(im, sx0, sy0, sw, sh, 0, 0, sw, sh); tx2.globalCompositeOperation = 'source-in'; tx2.fillStyle = col; tx2.fillRect(0, 0, sw, sh); return tc; };
+  /* 테두리 그림: (그림 · 프레임 · 색)마다 '사방으로 한 칸 번진 한 색 실루엣'을 한 번만 만들어 그림(Image)으로 둔다. 매 프레임 임시 캔버스로 다시 만들던 것을 없앰(아이폰에서 큰 끊김 원인) */
+  const OL = new Map(); let tc, tx2, olT = 0, olLive = false;
+  P.outline = function (im, sx0, sy0, sw, sh, col) {
+    const key = im.src + '|' + sx0 + '|' + sy0 + '|' + col; let o = olLive ? null : OL.get(key); if (o) return o.complete && o.naturalWidth ? o : null;
+    const now = performance.now(); if (!olLive) { if (now - olT < 30) return null; olT = now; if (OL.size > 400) OL.clear(); }
+    if (!tc) { tc = document.createElement('canvas'); tx2 = tc.getContext('2d'); } tc.width = sw + 2; tc.height = sh + 2; tx2.globalCompositeOperation = 'source-over';
+    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) tx2.drawImage(im, sx0, sy0, sw, sh, 1 + ox, 1 + oy, sw, sh);
+    tx2.globalCompositeOperation = 'source-in'; tx2.fillStyle = col; tx2.fillRect(0, 0, sw + 2, sh + 2);
+    if (olLive) return tc;   /* 그림으로 굳힐 수 없는 환경(파일을 직접 연 PC 시험)에서는 그때그때 그린 임시 캔버스를 그대로 씀 */
+    try { o = new Image(); o.src = tc.toDataURL(); OL.set(key, o); return null; } catch (e) { olLive = true; return tc; }
+  };
+
   P.BM = BM; P.PAL = PAL; root.P5 = P;
 })(window);
