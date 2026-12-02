@@ -27,6 +27,7 @@
     unit: ['..e..', '.eee.', '..e..', '.eee.', 'e.e.e', '.e.e.'],
     skull: ['.eeeee.', 'eeeeeee', 'ekkekke', 'eeeeeee', '.eekee.', '.e.e.e.'],
     battle: ['ee...........ee', 'eee.........eee', '.eee.......eee.', '..eee.....eee..', '...eee...eee...', '....eee.eee....', '.....eeeee.....', '......eee......', '.....eeeee.....', '....eee.eee....', '.y.eee...eee.y.', '.yyee.....eeyy.', '..yy.......yy..', '.mmyy.....yymm.', 'mm...y...y...mm'],
+    bagi: ['..mmmm..', '.m....m.', 'yyyyyyyy', 'ynnnnnny', 'ynnyynny', 'ynnnnnny', 'yyyyyyyy'],
     swords: ['e.....e', '.e...e.', '..e.e..', '...e...', '..e.e..', '.m...m.', 'm.....m'],
     tree: ['...n...', '..nnn..', '.nnnnn.', 'nnnnnnn', '...m...', '...m...'],
     x: ['e...e', '.e.e.', '..e..', '.e.e.', 'e...e'],
@@ -55,10 +56,12 @@
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x + 1, y, w - 2, h, P.C.line); P.rect(x, y + 1, w, h - 2, P.C.line); P.rect(x + 1, y + 1, w - 2, h - 2, fill || P.C.lo); P.rect(x + 1, y + 1, w - 2, 1, 'rgba(0,0,0,0.35)'); P.rect(x + 2, y + h - 1, w - 4, 1, 'rgba(255,255,255,0.08)');
   };
   P.parch = function (x, y, w, h) { P.rect(x - 1, y - 1, w + 2, h + 2, P.C.line); P.rect(x, y, w, h, P.C.tan); P.rect(x, y, w, 1, P.C.tan3); P.rect(x, y + h - 1, w, 1, P.C.tan2); P.rect(x + 3, y + 3, w - 6, h - 6, P.C.line); };
+  /* 아이콘: 점마다 색을 바꿔 칠하지 않고, (이름 · 배율)마다 색별 경로를 한 번 만들어 두고 색 수만큼만 칠한다 */
+  const IC = {};
+  function iconPaths(name, s) { const key = name + '|' + s; let o = IC[key]; if (!o) { const b = BM[name], ol = new Path2D(), by = {}; for (let r = 0; r < b.length; r++) for (let c = 0; c < b[r].length; c++) { const ch = b[r][c]; if (ch === '.') continue; ol.rect(c * s - 1, r * s - 1, s + 2, s + 2); (by[ch] || (by[ch] = new Path2D())).rect(c * s, r * s, s, s); } o = IC[key] = { ol, cols: Object.keys(by).map(ch => [PAL[ch], by[ch]]) }; } return o; }
   P.icon = function (name, x, y, s, outline) {
-    const b = BM[name]; if (!b) return; s = s || 1; x = Math.round(x); y = Math.round(y);
-    if (outline) { ctx.fillStyle = PAL.k; for (let r = 0; r < b.length; r++) for (let c = 0; c < b[r].length; c++) if (b[r][c] !== '.') ctx.fillRect(x + c * s - 1, y + r * s - 1, s + 2, s + 2); }
-    for (let r = 0; r < b.length; r++) for (let c = 0; c < b[r].length; c++) { const ch = b[r][c]; if (ch === '.') continue; ctx.fillStyle = PAL[ch]; ctx.fillRect(x + c * s, y + r * s, s, s); }
+    if (!BM[name]) return; s = s || 1; x = Math.round(x); y = Math.round(y); const o = iconPaths(name, s);
+    ctx.translate(x, y); if (outline) { ctx.fillStyle = PAL.k; ctx.fill(o.ol, 'nonzero'); } for (const [col, p] of o.cols) { ctx.fillStyle = col; ctx.fill(p); } ctx.translate(-x, -y);
   };
   P.iconSize = (name, s) => { const b = BM[name]; return b ? [b[0].length * (s || 1), b.length * (s || 1)] : [0, 0]; };
   P.iconC = function (name, cx, cy, s, outline) { const [w, h] = P.iconSize(name, s); P.icon(name, Math.round(cx - w / 2), Math.round(cy - h / 2), s, outline); };
@@ -76,12 +79,31 @@
     for (let y = 0; y < CH; y++) { let st = -1; for (let x = 0; x <= CW; x++) { const o = x < CW && on(x, y); if (o && st < 0) st = x; else if (!o && st >= 0) { runs.push(st - 4, y - 5, x - st); st = -1; } } }
     return (GL[ch] = { adv, runs });
   }
-  function runText(str, x, y, k) { for (const ch of str) { const g = glyph(ch), r = g.runs; for (let i = 0; i < r.length; i += 3) ctx.fillRect(x + r[i] * k, y + r[i + 1] * k, r[i + 2] * k, k); x += g.adv * k; } }
+  /* 속도: 글자 조각을 하나씩 칠하지 않고, 문자열마다 경로(Path2D)를 한 번 만들어 두고 한 번에 칠한다(프레임당 칠하기 횟수가 수천 → 수십) */
+  const TP = new Map();
+  function tpath(str, k) { const key = k + '|' + str; let p = TP.get(key); if (!p) { if (TP.size > 4000) TP.clear(); p = new Path2D(); let x = 0; for (const ch of str) { const g = glyph(ch), r = g.runs; for (let i = 0; i < r.length; i += 3) p.rect(x + r[i] * k, r[i + 1] * k, r[i + 2] * k, k); x += g.adv * k; } TP.set(key, p); } return p; }
+  function tpathOL(str, k) { const key = 'o' + k + '|' + str; let p = TP.get(key); if (!p) { p = new Path2D(); let x = 0; for (const ch of str) { const g = glyph(ch), r = g.runs; for (let i = 0; i < r.length; i += 3) p.rect(x + r[i] * k - k, r[i + 1] * k - k, r[i + 2] * k + 2 * k, 3 * k); x += g.adv * k; } TP.set(key, p); } return p; }
+  function runText(str, x, y, k) { if (P.noPath) { for (const ch of str) { const g = glyph(ch), r = g.runs; for (let i = 0; i < r.length; i += 3) ctx.fillRect(x + r[i] * k, y + r[i + 1] * k, r[i + 2] * k, k); x += g.adv * k; } return; } ctx.translate(x, y); ctx.fill(tpath(str, k)); ctx.translate(-x, -y); }
+  /* 글 그림 캐시: (글꼴 · 테두리 · 색 · 문자열)마다 작은 그림(Image)을 한 번 만들어 두고 찍는다. 한 프레임에 몇 개씩만 만들어 끊기지 않게 한다 */
+  const TI = new Map(); let tc2, tx3, mkT = 0, mkN = 0;
+  function textImg(str, f, k, col, ol) {
+    const key = f + (ol === 'full' ? 'F' : ol ? 'S' : 'N') + col + '|' + str; let e = TI.get(key);
+    if (e) return e.im.complete && e.im.naturalWidth ? e : null;
+    const now = performance.now(); if (now - mkT > 14) { mkT = now; mkN = 0; } if (mkN++ >= 5 || !str) return null;
+    if (TI.size > 900) TI.clear();
+    const u = k * 2, OX = 3, OY = 7; let adv = 0; for (const ch of str) adv += glyph(ch).adv; const cw = Math.max(1, Math.ceil((adv + OX * 2) * u)), chh = Math.ceil(28 * u);
+    if (!tc2) { tc2 = document.createElement('canvas'); tx3 = tc2.getContext('2d'); } tc2.width = cw; tc2.height = chh;
+    const put = (dx, dy, grow) => { let x = 0; for (const ch of str) { const g = glyph(ch), r = g.runs; for (let i = 0; i < r.length; i += 3) tx3.fillRect((x + r[i] + OX - grow) * u + dx, (r[i + 1] + OY - grow) * u + dy, (r[i + 2] + 2 * grow) * u, (1 + 2 * grow) * u); x += g.adv; } };
+    if (ol === 'full') { tx3.fillStyle = P.C.line; put(0, 0, 1); } else if (ol) { tx3.fillStyle = 'rgba(10,6,14,0.85)'; put(0, u, 0); }
+    tx3.fillStyle = col; put(0, 0, 0);
+    const im = new Image(); im.src = tc2.toDataURL(); e = { im, ox: OX * k, oy: OY * k, w: cw / 2, h: chh / 2 }; TI.set(key, e); return null;
+  }
   P.tw = (str, f) => { let w = 0; for (const ch of String(str)) w += glyph(ch).adv; return Math.ceil(w * KS[f || 'n']); };
   P.text = function (str, x, y, col, o) {   /* o: {a: 'l'|'c'|'r', f: 'n'|'big', ol: true(그림자) | 'full'(테두리)} */
     o = o || {}; str = String(str); const f = o.f || 'n', k = KS[f]; x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2;
     if (o.a === 'c') x -= Math.round(P.tw(str, f)) / 2; else if (o.a === 'r') x -= P.tw(str, f);
-    if (o.ol === 'full') { ctx.fillStyle = P.C.line; for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [-k, k], [k, -k], [-k, -k]]) runText(str, x + dx, y + dy, k); }
+    if (!P.noImg) { const e = textImg(str, f, k, col || P.C.tx, o.ol); if (e) { ctx.drawImage(e.im, x - e.ox, y - e.oy, e.w, e.h); return; } }   /* 같은 글은 그림 한 장으로(가장 빠름) · 아직 준비 안 됐으면 아래 경로로 */
+    if (o.ol === 'full') { ctx.fillStyle = P.C.line; if (P.noPath) { for (const [dx, dy] of [[k, 0], [-k, 0], [0, k], [0, -k], [k, k], [-k, k], [k, -k], [-k, -k]]) runText(str, x + dx, y + dy, k); } else { ctx.translate(x, y); ctx.fill(tpathOL(str, k), 'nonzero'); ctx.translate(-x, -y); } }   /* 테두리 = 글자 조각을 사방으로 한 칸씩 키운 경로 하나 */
     else if (o.ol) { ctx.fillStyle = 'rgba(10,6,14,0.85)'; runText(str, x, y + k, k); }
     ctx.fillStyle = col || P.C.tx; runText(str, x, y, k);
   };
@@ -90,6 +112,8 @@
     for (const word of (String(str).match(/[^ ]+ ?| /g) || [])) { if (P.tw(line + word, f) > w && line) { P.text(line.trimEnd(), x, yy, col, o); yy += lh; line = word; } else line += word; }
     if (line) { P.text(line.trimEnd(), x, yy, col, o); yy += lh; } return yy - y;
   };
+  /* 은박(안 긁은 칸) 그림: 칸 크기마다 한 번만 만들어 그림으로 찍는다(매 프레임 네모 64개씩 칠하던 것) */
+  const CK = {}; P.checker = function (sz) { let im = CK[sz]; if (!im) { const c = document.createElement('canvas'); c.width = sz * 2; c.height = sz * 2; const x2 = c.getContext('2d'), n = 8, bs = sz / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; x2.fillStyle = (bx + by) % 2 ? P.C.silver : P.C.silver3; x2.fillRect(Math.round(bx * bs) * 2, Math.round(by * bs) * 2, Math.ceil(bs) * 2, Math.ceil(bs) * 2); } x2.fillStyle = P.C.silver2; x2.fillRect(0, (sz - 2) * 2, sz * 2, 4); x2.fillStyle = '#fff'; x2.fillRect(0, 0, sz * 2, 2); im = CK[sz] = new Image(); im.src = c.toDataURL(); } return im.complete && im.naturalWidth ? im : null; };
   P.hits = [];
   P.BTN = { green: ['#4f9a4a', '#8fdc7c'], red: ['#b8443a', '#f08a6a'], blue: ['#3f6aa8', '#7fb0f0'], gray: ['#51465a', '#7b6d86'], gold: ['#b98a2a', '#f2d06a'], off: ['#2e2734', '#463c4f'] };
   P.btn = function (x, y, w, h, label, o) {

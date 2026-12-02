@@ -126,10 +126,10 @@
     }
     moveUnit(id, a, l) {
       if (this.phase !== 'prep') return false; const u = this.unit(id); if (!u) return false;
-      u.pos = { a: Math.max(30, Math.min(D.PLACE_MAX, a)), l: Math.max(-1, Math.min(1, l)) }; this.unstack(u); return true;
+      u.pos = { a: Math.max(D.PLACE_MIN, Math.min(D.PLACE_MAX, a)), l: Math.max(-1, Math.min(1, l)) }; this.unstack(u); return true;
     }
-    unstack(u) {   /* 다른 유닛과 겹치지 않게 살짝 밀어냄(겹치면 누를 수 없음) */
-      for (let k = 0; k < 12; k++) { let moved = false; for (const o of this.units) { if (o === u) continue; let dx = u.pos.a - o.pos.a, dy = (u.pos.l - o.pos.l) * D.LAT, d = Math.hypot(dx, dy); if (d >= 34) continue; if (d < 0.5) { dx = 1; dy = 0.3 + k * 0.2; d = Math.hypot(dx, dy); } const p = 34 - d + 1; u.pos.a = Math.max(30, Math.min(D.PLACE_MAX, u.pos.a + dx / d * p)); u.pos.l = Math.max(-1, Math.min(1, u.pos.l + dy / d * p / D.LAT)); moved = true; } if (!moved) break; }
+    unstack(u) {   /* 겹쳐 놓을 수 있다. 다만 거의 같은 자리(6 안쪽)면 고를 수 없으니 옆으로 10만큼만 비켜 놓는다 */
+      for (let k = 0; k < 8; k++) { let moved = false; for (const o of this.units) { if (o === u) continue; let dx = u.pos.a - o.pos.a, dy = (u.pos.l - o.pos.l) * D.LAT, d = Math.hypot(dx, dy); if (d >= 6) continue; if (d < 0.5) { dx = 1; dy = 0.4 + k * 0.3; d = Math.hypot(dx, dy); } const p = 10 - d; u.pos.a = Math.max(D.PLACE_MIN, Math.min(D.PLACE_MAX, u.pos.a + dx / d * p)); u.pos.l = Math.max(-1, Math.min(1, u.pos.l + dy / d * p / D.LAT)); moved = true; } if (!moved) break; }
     }
     removeUnit(id) { this.units = this.units.filter(u => u.id !== id); this.pending = this.pending.filter(p => p.uid !== id); }
     stats(u) {
