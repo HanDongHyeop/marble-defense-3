@@ -118,7 +118,7 @@
     ess:   { name: '정수', d: '정수 +1', w: 3, node: 'shop' },
   };
   // 코어: 긁은 횟수 5 · 15 · 30 · 50번째 뒤 3장 중 1장(최대 4개). 복권 규칙을 바꿈
-  D.CORE_AT = [5, 15, 30, 50];
+  D.CORE_AT = [5, 15, 30, 50, 90, 140];   /* 다섯째 · 여섯째는 보통 · 어려움(코어 한도 4 + 난이도) */
   D.CORE = {
     big:    { name: '네 번째 손', d: '한 판에서 4번 고름' },
     noblank:{ name: '꽝 없는 복권', d: '꽝이 금화 5로 바뀜' },
@@ -155,10 +155,10 @@
   };
   // 판 밖 트리(기원석). req = 먼저 열어야 하는 것
   // 등급 확률(%) = [열기, 연구 Ⅰ, 연구 Ⅱ] — 2026-12-02 오너 지시: 판 안의 '희귀도 올리기'를 없애고 판 밖 트리의 연구로(슬롯바운드처럼 · 오래 모으는 성장)
-  D.G_RES = [null, [9, 12, 15], [3, 4.5, 6], [0.9, 1.3, 1.8], [0.25, 0.4, 0.6]];
+  D.G_RES = [null, [9, 12, 15, 18], [3, 4.5, 6, 7.5], [0.9, 1.3, 1.8, 2.4], [0.25, 0.4, 0.6, 0.9]];   /* 넷째 값 = 연구 Ⅲ(v6.11 · 보통/어려움 클리어 조건) */
   // ── 2026-12-02 다시 설계(오너: 슬롯바운드처럼 뉴런 모양 성장 트리 · 스텝/개수/조건 모방). 슬롯바운드 원본 = 113칸 · 7구역(연구 25 · 보급 15 · 유닛 13 · 상점 17 · 코어 28 · 블라스트 8 · 기타 7) · 뿌리 '봉인 해제'(값 1) · 칸마다 부모 1개 · 한 번만 삼 · 스테이지 클리어 조건 · '구역 N칸 이상' 조건.
   //    우리 = 63칸 · 7구역. 칸은 이미 있는 시스템만 건드린다(새 규칙 대량 추가는 유니티 이전 뒤 — 03_유니티_이전후_작업목록.md).
-  //    칸: id · sec(구역) · name · d(효과) · c(기원석) · req(부모) · x,y(뿌리 0,0 기준 격자) · ic(심볼) · cond(그 번호 스테이지를 깨야 열림) · gate(같은 구역을 n칸 열어야 열림) · core/item(그 코어 · 아이템이 나오게 함)
+  //    칸: id · sec(구역) · name · d(효과) · c(기원석) · req(부모) · x,y(뿌리 0,0 기준 격자) · ic(심볼) · cond(스테이지 × 3 + 난이도 번호를 깨야 열림 · 0 = 초원 쉬움 · 1 = 초원 보통 · 3 = 설원 쉬움 …) · gate(같은 구역을 n칸 열어야 열림) · core/item(그 코어 · 아이템이 나오게 함)
   D.TREE_SEC = {
     etc:    { name: '기타', col: '#b8c0c8' }, research: { name: '연구', col: '#b070ff' }, supply: { name: '보급', col: '#e2574f' }, unit: { name: '유닛', col: '#62b0f0' },
     shop:   { name: '상점', col: '#d0b0ff' }, core: { name: '코어', col: '#f2c84b' }, lot: { name: '복권', col: '#7ed06a' },
@@ -173,16 +173,16 @@
     N('g2', 'research', '영웅 등급', '영웅 유닛이 나옴(3%)', 35, 'g1', 0, -3, { gem: 2 }, { cond: 0 });
     N('r2a', 'research', '영웅 연구 Ⅰ', '영웅 확률 3% → 4.5%', 30, 'g2', -1, -3, { gem: 2, pips: 1 });
     N('r2b', 'research', '영웅 연구 Ⅱ', '영웅 확률 4.5% → 6%', 55, 'r2a', -2, -3, { gem: 2, pips: 2 });
-    N('g3', 'research', '전설 등급', '전설 유닛이 나옴(0.9%)', 60, 'g2', 0, -5, { gem: 3 }, { cond: 1 });
+    N('g3', 'research', '전설 등급', '전설 유닛이 나옴(0.9%)', 60, 'g2', 0, -5, { gem: 3 }, { cond: 3 });
     N('r3a', 'research', '전설 연구 Ⅰ', '전설 확률 0.9% → 1.3%', 60, 'g3', -1, -5, { gem: 3, pips: 1 });
     N('r3b', 'research', '전설 연구 Ⅱ', '전설 확률 1.3% → 1.8%', 100, 'r3a', -2, -5, { gem: 3, pips: 2 });
-    N('g4', 'research', '신화 등급', '신화 유닛이 나옴(0.25%)', 100, 'g3', 0, -7, { gem: 4 }, { cond: 2 });
+    N('g4', 'research', '신화 등급', '신화 유닛이 나옴(0.25%)', 100, 'g3', 0, -7, { gem: 4 }, { cond: 6 });
     N('r4a', 'research', '신화 연구 Ⅰ', '신화 확률 0.25% → 0.4%', 120, 'g4', -1, -7, { gem: 4, pips: 1 });
     N('r4b', 'research', '신화 연구 Ⅱ', '신화 확률 0.4% → 0.6%', 200, 'r4a', -2, -7, { gem: 4, pips: 2 });
     N('fate', 'research', '운명 스톤', '판 중 미션(운명 스톤)이 열린다', 20, 'g2', 1, -4, { txt: '?', col: '#f2c84b' });
     N('fC', 'research', 'C 스톤', '흡수 5번 → 다음 유닛 등급 +1', 10, 'fate', 2, -4, { txt: 'C', col: '#c8c8d0' });
     N('fB', 'research', 'B 스톤', '2성 2명 → 다음 유닛 등급 +2', 30, 'fC', 2, -5, { txt: 'B', col: '#4aa8ff' });
-    N('fA', 'research', 'A 스톤', '3성 1명 → 다음 유닛 등급 +3', 55, 'fB', 2, -6, { txt: 'A', col: '#ffb030' }, { cond: 1 });
+    N('fA', 'research', 'A 스톤', '3성 1명 → 다음 유닛 등급 +3', 55, 'fB', 2, -6, { txt: 'A', col: '#ffb030' }, { cond: 3 });
     // 보급(왼쪽)
     N('life1', 'supply', '추가 목숨 Ⅰ', '목숨 +1', 1, 'seal', -1, 0, { bm: 'heart' });
     N('gold1', 'supply', '초기 보급', '시작 골드 +20', 2, 'life1', -2, 0, { bm: 'gold' });
@@ -191,37 +191,59 @@
     N('int', 'supply', '전술 이자', '웨이브마다 가진 골드의 10%(최대 +20)', 8, 'gold2', -4, 0, { bm: 'chart' });
     N('life2', 'supply', '추가 목숨 Ⅱ', '목숨 +1 더', 12, 'gold1', -2, 1, { bm: 'heart', pips: 2 });
     N('gate', 'supply', '관문 회복', '심판 · 보스 웨이브를 이기면 목숨 +1', 24, 'shield', -3, -1, { bm: 'aup' }, { cond: 0 });
-    N('win', 'supply', '승리 보너스', '웨이브를 이길 때마다 골드 +3', 22, 'int', -5, 0, { bm: 'star' }, { cond: 1 });
-    N('ess', 'supply', '비상 정수', '정수 2개를 들고 시작', 15, 'win', -5, -1, { bm: 'ess' }, { cond: 1, gate: 8 });
+    N('win', 'supply', '승리 보너스', '웨이브를 이길 때마다 골드 +3', 22, 'int', -5, 0, { bm: 'star' }, { cond: 3 });
+    N('ess', 'supply', '비상 정수', '정수 2개를 들고 시작', 15, 'win', -5, -1, { bm: 'ess' }, { cond: 3, gate: 8 });
     // 유닛(왼쪽 아래)
     N('cap1', 'unit', '지휘 한도 Ⅰ', '유닛 한도 +1(6명)', 6, 'seal', -1, 1, { bm: 'unit' });
     N('cap2', 'unit', '지휘 한도 Ⅱ', '유닛 한도 +1(7명)', 35, 'cap1', -2, 2, { bm: 'unit', pips: 2 });
-    N('cap3', 'unit', '지휘 한도 Ⅲ', '유닛 한도 +1(8명)', 90, 'cap2', -3, 3, { bm: 'unit', pips: 3 }, { cond: 1 });
+    N('cap3', 'unit', '지휘 한도 Ⅲ', '유닛 한도 +1(8명)', 90, 'cap2', -3, 3, { bm: 'unit', pips: 3 }, { cond: 3 });
     N('awake', 'unit', '잠든 힘', '3성이 Lv30 · 60 · 100에서 각성', 12, 'cap2', -2, 3, { bm: 'swords' });
     // 상점(아래): 다시 진열 + 아이템 12종
     N('sreroll', 'shop', '단골 손님', '상점 첫 다시 진열이 공짜', 6, 'seal', 0, 1, { bm: 'skull' });
     const IT = [['boots', 3, 'sreroll', 0, 2], ['flag', 4, 'boots', 0, 3], ['scope', 5, 'flag', -1, 4], ['piggy', 12, 'scope', -1, 5], ['powder', 14, 'piggy', -1, 6],
       ['drum', 14, 'flag', 1, 4], ['venom', 25, 'drum', 1, 5], ['bell', 25, 'venom', 1, 6], ['horn', 40, 'bell', 1, 7], ['reserve', 80, 'horn', 1, 8], ['aegis', 28, 'drum', 2, 5], ['crown', 70, 'aegis', 2, 6]];
-    for (const [k, c, req, x, y] of IT) N('i_' + k, 'shop', D.ITEM[k].name, '상점에 ' + D.ITEM[k].name + '이(가) 나옴 — ' + D.ITEM[k].d, c, req === 'sreroll' ? req : 'i_' + req, x, y, { img: k }, { item: k, cond: c >= 70 ? 2 : c >= 40 ? 1 : c >= 20 ? 0 : undefined });
+    for (const [k, c, req, x, y] of IT) N('i_' + k, 'shop', D.ITEM[k].name, '상점에 ' + D.ITEM[k].name + '이(가) 나옴 — ' + D.ITEM[k].d, c, req === 'sreroll' ? req : 'i_' + req, x, y, { img: k }, { item: k, cond: c >= 70 ? 6 : c >= 40 ? 3 : c >= 20 ? 0 : undefined });
     // 코어(오른쪽): 코어 12종
     const CO = [['freshen', 4, 'seal', 1, 0], ['joker', 6, 'freshen', 2, 0], ['peekone', 6, 'joker', 3, 0], ['golden', 8, 'peekone', 4, 0], ['picky', 10, 'golden', 5, 0], ['rich', 40, 'picky', 6, 0],
       ['refund', 10, 'joker', 3, 1], ['amp', 18, 'refund', 4, 1], ['four', 20, 'amp', 5, 1], ['feat', 22, 'four', 6, 1], ['lastfree', 30, 'feat', 7, 1], ['triple', 55, 'lastfree', 8, 1]];
-    for (const [k, c, req, x, y] of CO) N('c_' + k, 'core', D.CORE[k].name, '코어 선택지에 ' + D.CORE[k].name + '이(가) 나옴 — ' + D.CORE[k].d, c, req === 'seal' ? req : 'c_' + req, x, y, { img: 'c_' + k }, { core: k, cond: c >= 50 ? 2 : c >= 30 ? 1 : c >= 18 ? 0 : undefined });
+    for (const [k, c, req, x, y] of CO) N('c_' + k, 'core', D.CORE[k].name, '코어 선택지에 ' + D.CORE[k].name + '이(가) 나옴 — ' + D.CORE[k].d, c, req === 'seal' ? req : 'c_' + req, x, y, { img: 'c_' + k }, { core: k, cond: c >= 50 ? 6 : c >= 30 ? 3 : c >= 18 ? 0 : undefined });
     // 복권(오른쪽 아래): 특수 그림
     N('sp_peek', 'lot', '돋보기', '복권에 돋보기가 나옴', 5, 'seal', 1, 1, { bm: 'peek' });
     N('sp_lunch', 'lot', '도시락', '복권에 도시락이 나옴', 8, 'sp_peek', 2, 2, { bm: 'lunch' });
     N('sp_bomb', 'lot', '폭탄', '복권에 폭탄이 나옴', 12, 'sp_lunch', 3, 3, { bm: 'bomb' }, { cond: 0 });
-    N('sp_up', 'lot', '등급 별', '복권에 등급 별이 나옴', 25, 'sp_bomb', 4, 4, { bm: 'up' }, { cond: 1 });
+    N('sp_up', 'lot', '등급 별', '복권에 등급 별이 나옴', 25, 'sp_bomb', 4, 4, { bm: 'up' }, { cond: 3 });
     // 기타(왼쪽 위 · 오른쪽 위): 도감 · 진영
     N('codex', 'etc', '도감', '도감이 열린다', 3, 'seal', -1, -1, { bm: 'menu' });
     N('crest', 'etc', '동맹의 문장', '진영 효과가 열린다(수호 · 돌격)', 15, 'seal', 1, -1, { flag: '#f2c84b' });
     N('f_hunt', 'etc', '사냥 진영', '사냥 진영이 열린다(공속)', 20, 'crest', 2, -1, { flag: '#7ed06a' }, { cond: 0 });
-    N('f_blast', 'etc', '포화 진영', '포화 진영이 열린다(번지는 피해)', 35, 'f_hunt', 3, -1, { flag: '#ef9a3c' }, { cond: 1 });
+    N('f_blast', 'etc', '포화 진영', '포화 진영이 열린다(번지는 피해)', 35, 'f_hunt', 3, -1, { flag: '#ef9a3c' }, { cond: 3 });
+    // ── v6.11(2026-12-03): 난이도(보통 · 어려움)를 깨야 열리는 칸 — 기원석을 쓸 곳. 이미 있는 규칙의 숫자만 건드린다
+    N('r1c', 'research', '희귀 연구 Ⅲ', '희귀 확률 15% → 18%', 80, 'r1b', 3, -2, { gem: 1, pips: 3 }, { cond: 1 });
+    N('r2c', 'research', '영웅 연구 Ⅲ', '영웅 확률 6% → 7.5%', 140, 'r2b', -3, -3, { gem: 2, pips: 3 }, { cond: 4 });
+    N('r3c', 'research', '전설 연구 Ⅲ', '전설 확률 1.8% → 2.4%', 240, 'r3b', -3, -5, { gem: 3, pips: 3 }, { cond: 7 });
+    N('r4c', 'research', '신화 연구 Ⅲ', '신화 확률 0.6% → 0.9%', 400, 'r4b', -3, -7, { gem: 4, pips: 3 }, { cond: 8 });
+    N('stand', 'research', '스톤 가판대', '판 안에서 기원석으로 운명 스톤을 바로 산다', 60, 'fA', 2, -7, { txt: '$', col: '#7fd6f2' }, { cond: 4 });
+    N('life3', 'supply', '추가 목숨 Ⅲ', '목숨 +1 더', 60, 'life2', -3, 1, { bm: 'heart', pips: 3 }, { cond: 1 });
+    N('gold3', 'supply', '군자금', '시작 골드 +30 더', 45, 'gold2', -4, -1, { bm: 'bag', pips: 2 }, { cond: 1 });
+    N('int2', 'supply', '복리', '전술 이자 한도 +10(최대 +30)', 70, 'int', -4, 1, { bm: 'chart', pips: 2 }, { cond: 4 });
+    N('win2', 'supply', '승전 포상', '웨이브를 이길 때마다 골드 +3 더', 90, 'win', -6, 0, { bm: 'star', pips: 2 }, { cond: 4 });
+    N('ess2', 'supply', '정수 비축', '정수 2개를 더 들고 시작', 110, 'ess', -6, -1, { bm: 'ess', pips: 2 }, { cond: 7 });
+    N('mast', 'unit', '계열 숙련', '계열 숙련이 열린다(계열마다 생명력 · 공격력을 조금씩 올림)', 30, 'cap1', -1, 2, { bm: 'swords', pips: 1 }, { cond: 0 });
     for (const n of T) { if (n.core) D.CORE[n.core].node = n.id; if (n.item) D.ITEM[n.item].node = n.id; }
     return T;
   })();
   D.FATE_NODE = ['fC', 'fB', 'fA']; D.FACTION_NODE = { guard: 'crest', charge: 'crest', hunt: 'f_hunt', blast: 'f_blast' };
-  D.ORIG_MUL = [1, 2, 3];   /* 기원석 배율: 초원 ×1 · 설원 ×2 · 화산 ×3(트리 값 합계가 1,900쯤으로 늘어 높은 스테이지를 돌 이유) */
+  D.ORIG_MUL = [1, 2, 3];
+  // ── v6.11 난이도(슬롯바운드처럼): 스테이지마다 쉬움 10 · 보통 20 · 어려움 30웨이브. 몬스터 능력치는 같고 웨이브 수 · 마릿수 · 기원석 배수만 다르다. 앞 난이도를 깨야 다음 난이도, 보통을 깨야 다음 스테이지
+  D.DIFF = [{ id: 'easy', name: '쉬움', waves: 10, orig: 1, cnt: 1 }, { id: 'normal', name: '보통', waves: 20, orig: 2, cnt: 1.1 }, { id: 'hard', name: '어려움', waves: 30, orig: 3, cnt: 1.2 }];
+  D.FIRST_ORIG = (stage, diff) => 30 * (D.ORIG_MUL[stage] || 1) * D.DIFF[diff].orig;   /* 그 스테이지 · 난이도를 처음 깼을 때 한 번 더 주는 기원석 */
+  D.condOf = c => ({ s: Math.floor(c / 3), d: c % 3 });
+  D.condName = c => { const o = D.condOf(c); return D.STAGES[o.s].name + ' ' + D.DIFF[o.d].name; };
+  // 계열 숙련(기원석을 되풀이해 쓰는 곳): 계열마다 Lv10까지, Lv당 그 계열 생명력 · 공격력 +2%. 한도 = 1 + 깬 스테이지 · 난이도 수(9개를 다 깨면 10)
+  D.MAST = { max: 10, v: 0.02, cost: [20, 30, 45, 65, 90, 120, 160, 210, 270, 340] };
+  D.mastCap = clears => Math.min(D.MAST.max, 1 + clears);
+  // 스톤 가판대 값(기원석): C · B · A × 난이도 배수
+  D.STAND = [10, 20, 40];   /* 기원석 배율: 초원 ×1 · 설원 ×2 · 화산 ×3(트리 값 합계가 1,900쯤으로 늘어 높은 스테이지를 돌 이유) */
   D.AWAKE = [
     { name: '집중 공격', d: '공격력 +15%', k: 'atk', v: 0.15 }, { name: '전투 본능', d: '공속 +12%', k: 'as', v: 0.12 },
     { name: '강철 몸', d: '생명력 +20%', k: 'hp', v: 0.2 }, { name: '먼 눈', d: '사거리 +30', k: 'rng', v: 30 }, { name: '보스 사냥', d: '보스에게 피해 +30%', k: 'boss', v: 0.3 },
@@ -236,15 +258,29 @@
     shoot: { name: '도토리 투석꾼', hp: 26, atk: 6, as: 20, rng: 110, spd: 50, art: 'meadow_fast_3' },
     shield:{ name: '방패돌', hp: 80, atk: 6, as: 20, rng: 45, spd: 45, art: 'meadow_giant_2', arm: 0.3 },
     boss:  { name: '초원의 왕', hp: 2000, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true },
+    // v6.11: 20웨이브 · 30웨이브 보스. sk = 보스 기술(summon: 8초마다 졸개 2마리 · slam: 7초마다 주변 아군 모두에게 공격력 60% + 생명력이 절반 아래면 공속 +40%)
+    boss2: { name: '둘째 보스', hp: 2600, atk: 28, as: 18, rng: 75, spd: 24, art: 'meadow_boss2', boss: true, sk: 'summon' },
+    boss3: { name: '마지막 보스', hp: 3400, atk: 32, as: 18, rng: 80, spd: 24, art: 'meadow_boss3', boss: true, sk: 'slam' },
   };
-  // 웨이브(쉬움 10): [종류, 수]… hp = 웨이브 배율. 5 = 심판(빠른 물량) · 10 = 보스
-  D.WAVES = [
-    null,
-    { m: [['grunt', 3]] }, { m: [['grunt', 4], ['fast', 1]] }, { m: [['grunt', 4], ['shoot', 2]] }, { m: [['brute', 1], ['grunt', 4], ['fast', 2]] },
-    { m: [['fast', 12], ['grunt', 3]], judge: true }, { m: [['shield', 2], ['grunt', 5], ['shoot', 2]] }, { m: [['brute', 2], ['fast', 5], ['shoot', 3]] },
-    { m: [['shield', 3], ['brute', 2], ['grunt', 5]] }, { m: [['brute', 3], ['shoot', 4], ['fast', 6]] }, { m: [['boss', 1], ['grunt', 4]], boss: true },
-  ];
-  D.waveMul = w => 1 + (w - 1) * 0.4 + Math.max(0, w - 5) * 0.2;
+  // 웨이브 구성(v6.11): 웨이브마다 2가지 중 하나가 무작위로 나온다. [종류, 수]… 5 · 15 · 25 = 심판(빠른 물량) · 10 · 20 · 30 = 보스. 마릿수는 난이도 배수(D.DIFF.cnt)를 곱한다(보스 제외)
+  { const g = 'grunt', f = 'fast', b = 'brute', s = 'shoot', h = 'shield';
+    D.WAVE_SETS = [null,
+      [[[g, 3]], [[g, 2], [f, 2]]], [[[g, 4], [f, 1]], [[g, 3], [s, 1]]], [[[g, 4], [s, 2]], [[g, 3], [f, 3]]], [[[b, 1], [g, 4], [f, 2]], [[h, 1], [g, 4], [s, 1]]],
+      [[[f, 12], [g, 3]], [[f, 9], [g, 6]]], [[[h, 2], [g, 5], [s, 2]], [[b, 1], [h, 1], [g, 4], [f, 2]]], [[[b, 2], [f, 5], [s, 3]], [[h, 2], [f, 6], [s, 2]]],
+      [[[h, 3], [b, 2], [g, 5]], [[b, 3], [g, 6], [s, 2]]], [[[b, 3], [s, 4], [f, 6]], [[h, 3], [b, 2], [f, 6], [s, 2]]], [[['boss', 1], [g, 4]]],
+      [[[g, 8], [f, 4], [s, 3]], [[h, 3], [g, 7], [s, 3]]], [[[b, 3], [g, 6], [f, 5]], [[h, 4], [f, 8]]], [[[h, 3], [b, 3], [s, 4]], [[g, 10], [s, 5]]], [[[b, 4], [f, 8], [s, 3]], [[h, 4], [b, 2], [g, 6]]],
+      [[[f, 18], [g, 6]], [[f, 14], [s, 6], [g, 4]]], [[[h, 4], [b, 3], [g, 6], [s, 3]], [[b, 5], [f, 8]]], [[[b, 4], [h, 3], [f, 8], [s, 4]], [[g, 12], [s, 6], [b, 2]]],
+      [[[h, 5], [b, 4], [g, 6]], [[b, 5], [s, 6], [f, 6]]], [[[b, 5], [h, 4], [s, 5], [f, 6]], [[h, 6], [b, 3], [f, 8], [s, 3]]], [[['boss2', 1], [h, 2], [g, 4]]],
+      [[[g, 12], [f, 6], [s, 5]], [[h, 5], [g, 10], [s, 4]]], [[[b, 5], [g, 8], [f, 8]], [[h, 6], [f, 12]]], [[[h, 5], [b, 5], [s, 6]], [[g, 14], [s, 8]]], [[[b, 6], [f, 12], [s, 5]], [[h, 6], [b, 4], [g, 8]]],
+      [[[f, 24], [g, 8]], [[f, 18], [s, 8], [g, 6]]], [[[h, 6], [b, 5], [g, 8], [s, 5]], [[b, 8], [f, 10]]], [[[b, 6], [h, 5], [f, 10], [s, 6]], [[g, 16], [s, 8], [b, 3]]],
+      [[[h, 8], [b, 6], [g, 8]], [[b, 8], [s, 8], [f, 8]]], [[[b, 8], [h, 6], [s, 6], [f, 8]], [[h, 8], [b, 5], [f, 12], [s, 4]]], [[['boss3', 1], [b, 2], [h, 2]]],
+    ]; }
+  D.waveKind = w => ({ judge: w % 10 === 5, boss: w % 10 === 0 });
+  D.WAVES = D.WAVE_SETS.map((v, w) => v && Object.assign({ m: v[0] }, D.waveKind(w)));   /* 옛 코드 · 도구용(첫째 구성) */
+  // 웨이브 배율: 10웨이브까지는 예전 그대로, 그 뒤는 구간마다 기울기(D.WM)
+  D.WM = [1.0, 1.7];   /* 봇으로 맞춤(2026-12-03): 11~20웨이브 +1.0씩 · 21~30웨이브 +1.7씩 */
+  D.waveMul = w => { const a = Math.min(w, 10), m = 1 + (a - 1) * 0.4 + Math.max(0, a - 5) * 0.2; return m + Math.max(0, Math.min(w, 20) - 10) * D.WM[0] + Math.max(0, w - 20) * D.WM[1]; };
+  D.waveAtk = w => 1 + (Math.min(w, 10) - 1) * 0.1 + Math.max(0, w - 10) * 0.06;
   D.WAVE_GOLD = w => 70 + w * 12;
   D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 3; D.NEW_TICKET = 20; D.PICKS = 3;   /* 한 판에서 고르는 횟수 */
   D.FEAT_K = [[3, 0.35], [4, 0.35], [5, 0.22], [6, 0.08]];   /* 한 판에 주인공 계열이 몇 칸 깔리는지 [칸 수, 확률] */
@@ -291,11 +327,16 @@
     { tier: 'B', name: '2성 유닛 2명', re: '새로 2성 2명', key: 'star2', need: 2, up: 2, d: '다음 유닛 등급 +2 · 긁기 공짜' },
     { tier: 'A', name: '3성 유닛 1명', re: '새로 3성 1명', key: 'star3', need: 1, up: 3, d: '다음 유닛 등급 +3 · 긁기 공짜' },
   ];
-  // 스테이지: 같은 길 · 다른 배경과 몬스터 그림. mul = 몬스터 생명력 배율, atk = 공격력 배율. 앞 스테이지를 깨면 열림
-  D.STAGES = [
-    { id: 'meadow', name: '열린 초원', bg: 'img/bg/meadow.png', mul: 1, atk: 1, mons: { grunt: 'meadow_normal_1', fast: 'meadow_fast_1', brute: 'meadow_giant_1', shoot: 'meadow_fast_3', shield: 'meadow_giant_2', boss: 'meadow_boss' } },
-    { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, mons: { grunt: 'snow_normal_1', fast: 'snow_fast_1', brute: 'snow_giant_1', shoot: 'snow_fast_3', shield: 'snow_giant_2', boss: 'snow_boss' } },
-    { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 2.6, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, mons: { grunt: 'volcano_normal_1', fast: 'volcano_fast_1', brute: 'volcano_giant_1', shoot: 'volcano_fast_3', shield: 'volcano_giant_2', boss: 'volcano_boss' } },
-  ];
+  // 스테이지: 같은 길 · 다른 배경과 몬스터 그림. mul = 몬스터 생명력 배율, atk = 공격력 배율. 앞 스테이지의 '보통'을 깨면 열림
+  // art = 종류마다 그림(배열이면 1~10 · 11~20 · 21~30웨이브 순서 = 기본 → 금 간 → 결정). names = 보스 이름(10 · 20 · 30웨이브)
+  { const S3 = (st, sh, hd, bn) => ({ grunt: [1, 2, 3].map(i => st + '_normal_' + i), fast: [1, 2, 3].map(i => st + '_fast_' + i), brute: [1, 2, 3].map(i => st + '_giant_' + i), shoot: 'new_' + st + '_' + sh, shield: 'new_' + st + '_' + hd, boss: st + '_boss', boss2: st + '_boss2', boss3: st + '_boss3' });
+    D.STAGES = [
+      { id: 'meadow', name: '열린 초원', bg: 'img/bg/meadow.png', mul: 1, atk: 1, art: S3('meadow', 'acorn', 'shield'), names: ['돌뱀 석판', '고목 거인', '붉은 왕관 석상왕'], mn: { shoot: '도토리 투석꾼', shield: '이끼 방패석' } },
+      { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, art: S3('snow', 'snowball', 'mirror'), names: ['얼음뱀 석판', '서리 매머드', '보라 수정 여왕'], mn: { shoot: '눈덩이', shield: '얼음 거울' } },
+      { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 2.6, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['용암뱀 석판', '용암 거북', '흑요석 결정 거인'], mn: { shoot: '용암 풍선', shield: '숯 화로' } },
+    ]; }
+  D.monArt = (stage, k, wave) => { const a = D.STAGES[stage].art[k]; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
+  D.bgOf = (stage, diff) => D.STAGES[stage].bg.replace('.png', ['', '_n', '_h'][diff || 0] + '.png');   /* 난이도마다 시간대: 낮 · 노을 · 달밤 */
+  D.bossName = (stage, wave) => D.STAGES[stage].names[Math.min(2, Math.floor((wave - 1) / 10))];
   root.D5 = D;
 })(typeof window !== 'undefined' ? window : globalThis);
