@@ -169,13 +169,15 @@
     }
     resolve(choice) {   // 맨 앞 대기 카드 처리
       const p = this.pending[0]; if (!p) return; const u = p.uid && this.unit(p.uid);
-      if (p.type === 'promo' && u) { const x = D.LINE[u.fam][u.g].br; if (p.to === 2) { u.star = 2; u.br = choice ? 1 : 0; u.traits.push(x[u.br].t2); } else { u.star = 3; u.traits.push(x[u.br].t3); } this.emit({ t: 'promo', id: u.id }); }
+      if (p.type === 'promo' && u) { const x = D.LINE[u.fam][u.g].br; if (p.to === 2) { u.star = 2; u.br = choice ? 1 : 0; u.traits.push(x[u.br].t2); this.stat.star2 = (this.stat.star2 || 0) + 1; } else { u.star = 3; u.traits.push(x[u.br].t3); this.stat.star3 = (this.stat.star3 || 0) + 1; } this.emit({ t: 'promo', id: u.id }); }
       if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; this.cores.push(k); if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } this.emit({ t: 'core', k }); }
       if (p.type === 'awake' && u) u.awake.push(p.opts[choice] == null ? p.opts[0] : p.opts[choice]);
       this.pending.shift(); if (u) this.checkPromo(u);
     }
     fateOn(i) { return this.has('fate') && this.has(D.FATE_NODE[i]); }   /* 트리에서 연 운명 스톤만 */
-    fateProg(i) { if (!this.fateOn(i)) return 0; const F = D.FATE[i], f = this.fate[i]; const v = F.key === 'absorb' ? this.stat.absorb - f.base : F.key === 'star2' ? this.units.filter(u => u.star >= 2).length : this.units.filter(u => u.star >= 3).length; return Math.min(F.need, v); }
+    fateProg(i) { if (!this.fateOn(i)) return 0; const F = D.FATE[i], f = this.fate[i]; /* 심판 뒤 새로 받은 카드(f.re)는 그 뒤에 새로 2성 · 3성이 된 것만 센다. 첫 카드 · 옛 저장은 지금 데리고 있는 수 */
+      const v = F.key === 'absorb' ? this.stat.absorb - f.base : f.re ? (this.stat[F.key] || 0) - (f.sb || 0) : F.key === 'star2' ? this.units.filter(u => u.star >= 2).length : this.units.filter(u => u.star >= 3).length; return Math.max(0, Math.min(F.need, v)); }
+    fateName(i) { const F = D.FATE[i]; return this.fate[i] && this.fate[i].re && F.re ? F.re : F.name; }
     claimFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || !this.fateOn(i) || this.fateProg(i) < F.need) return false; f.done = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }
     // ───── 상점
     rollShop() { const pool = Object.keys(D.ITEM).filter(k => !D.ITEM[k].node || this.has(D.ITEM[k].node)), a = [];   /* 트리에서 연 아이템만 */ while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: this.has('sreroll') ? 0 : 1 }; }
@@ -320,7 +322,7 @@
       this.wave++; this.scrWave = 0; this.mons = [];
       if (this.wave >= D.WAVES.length) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();
-      if (D.WAVES[w].judge) this.fate = D.FATE.map(() => ({ base: this.stat.absorb, done: false }));
+      if (D.WAVES[w].judge) this.fate = D.FATE.map(F => ({ base: this.stat.absorb, sb: this.stat[F.key] || 0, re: true, done: false }));
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig }; this.emit({ t: 'end', win }); }
