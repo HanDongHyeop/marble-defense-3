@@ -280,6 +280,8 @@
   // 웨이브 배율: 10웨이브까지는 예전 그대로, 그 뒤는 구간마다 기울기(D.WM)
   D.WM = [1.0, 1.7];   /* 봇으로 맞춤(2026-12-03): 11~20웨이브 +1.0씩 · 21~30웨이브 +1.7씩 */
   D.waveMul = w => { const a = Math.min(w, 10), m = 1 + (a - 1) * 0.4 + Math.max(0, a - 5) * 0.2; return m + Math.max(0, Math.min(w, 20) - 10) * D.WM[0] + Math.max(0, w - 20) * D.WM[1]; };
+  D.SPD_STEP = 0.04; D.SPD_MAX = 2.2;   /* v6.12 이동 속도(유닛 · 몬스터 모두): 웨이브마다 +4%, 최대 2.2배(30웨이브) — 뒤로 갈수록 전투가 빨리 붙는다(공속은 그대로) */
+  D.speedMul = w => Math.min(D.SPD_MAX, 1 + (w - 1) * D.SPD_STEP);
   D.waveAtk = w => 1 + (Math.min(w, 10) - 1) * 0.1 + Math.max(0, w - 10) * 0.06;
   D.WAVE_GOLD = w => 70 + w * 12;
   D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 3; D.NEW_TICKET = 20; D.PICKS = 3;   /* 한 판에서 고르는 횟수 */

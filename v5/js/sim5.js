@@ -274,7 +274,7 @@
       }
     }
     tick() {
-      if (this.phase !== 'battle') return; const dt = DT, SPD = D.MOVE; this.t += dt; this.stopT -= dt;
+      if (this.phase !== 'battle') return; const dt = DT, SM = D.speedMul(this.wave), SPD = D.MOVE * SM; this.t += dt; this.stopT -= dt;
       while (this.queue.length && this.queue[0].at <= this.t) { const q = this.queue.shift(), M = D.MON[q.k];
         const m = { id: this.mid++, k: q.k, art: D.monArt(this.stage, q.k, this.wave), hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, y: q.y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5 };
         if (this.trapN > 0) { this.trapN--; m.stun = 2; } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
@@ -292,7 +292,7 @@
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
-        else if (this.t >= D.UNIT_WAIT) { const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
+        else if (this.t >= D.UNIT_WAIT / SM) { const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
       const al2 = this.alive();

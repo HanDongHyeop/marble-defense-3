@@ -36,6 +36,7 @@
     s_as: ['c..c...', '.c..c..', '..c..c.', '.c..c..', 'c..c...'],
     s_rng: ['.rrr.', 'r...r', 'r.r.r', 'r...r', '.rrr.'],
     ban: ['.ddd.', 'd..dd', 'd.d.d', 'dd..d', '.ddd.'],
+    check: ['......w', '.....ww', 'w...ww.', 'ww.ww..', '.www...', '..w....'],
     feed: ['..nnn..', '.n...n.', 'n..n..n', 'n.nnn.n', 'n..n..n', '.n...n.', '..nnn..'],
     bag: ['..mm..', '.m..m.', '.mmmm.', 'mmyymm', 'mmyymm', '.mmmm.'],
     chart: ['....b', '..n.b', '..n.b', 'r.n.b', 'r.n.b'],

@@ -95,7 +95,7 @@
         ringFx(x, y, u.star);   /* 발밑 그림자 삭제(2026-12-02: 타일이 아니라 의미 없음) */
         const hop = 0;   /* 전투 시작 때 폴짝 뛰지 않고 바로 옆모습으로 */
         if (!battle) { const sd = SIDE[art]; if (FACE_SE()) { if (DIR[art] && DIR[art].se) P.img(DIR[art].se.src); } else if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
-        const sideNow = battle && (G.t >= D.UNIT_WAIT || (a.atk != null && S.t - a.atk < 0.6));   /* 전투 시작 뒤 기다리는 동안은 앞모습 → 기다린 다음 옆으로 돌고 이동(먼저 쏘게 된 유닛만 바로 돎) */
+        const sideNow = battle && (G.t >= D.UNIT_WAIT / D.speedMul(G.wave) || (a.atk != null && S.t - a.atk < 0.6));   /* 전투 시작 뒤 기다리는 동안은 앞모습 → 기다린 다음 옆으로 돌고 이동(먼저 쏘게 된 유닛만 바로 돎) */
         SPR_SC = D.UNIT_SCALE; const h = drawUnitArt(art, x, y + hop, sideNow ? 'side' : 'front', { t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv }); SPR_SC = 1;
         if (!dead) { if (battle) { P.bar(Math.round(x - 5), Math.round(y - h - 3), 10, 1, u.hp / u.mhp, '#7ed06a'); let sx = x - 5; for (const [on, col] of [[u.chillT > 0, '#7fd6f2'], [u.emberT > 0, '#ef8a2a'], [u.guardT > 0, '#f2c84b']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } } if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
           if (prep && G.pending.some(q2 => q2.uid === u.id)) P.icon('aup', x - 2.5, y - h - 5 - (Math.floor(S.t * 3) % 2), 1, true);
@@ -191,10 +191,10 @@
   // ───── 말풍선(유닛을 누르면 1초 뒤 흐려지며 사라짐 · 누르고 있거나 들고 있으면 계속)
   const TIP_HOLD = 1, TIP_FADE = 0.35;
   function drawTip() {
-    const T = S.tip; if (!T || !G) return; const u = G.unit(T.id), hold = S.drag && S.drag.id === T.id, age = S.t - T.t0, TA = hold || age <= TIP_HOLD ? 1 : 1 - (age - TIP_HOLD) / TIP_FADE; if (!u || TA <= 0) { S.tip = null; return; }
+    const T = S.tip; if (!T || !G) return; if (S.ab) return;   /* 흡수 판이 떠 있는 동안은 능력치 창을 숨김(판이 같은 내용을 보여 줌) */ const u = G.unit(T.id), hold = S.drag && S.drag.id === T.id, age = S.t - T.t0, TA = hold || age <= TIP_HOLD ? 1 : 1 - (age - TIP_HOLD) / TIP_FADE; if (!u || TA <= 0) { S.tip = null; return; }
     const s = G.phase === 'battle' && u.mhp ? { hp: Math.max(0, Math.round(u.hp)), atk: u.atk, as: Math.round(G.uAs(u)), rng: u.rng } : G.stats(u), name = D.unitName(u.fam, u.g, u.star, u.br);
     const p = hold && S.drag.moved ? { x: S.drag.x, y: S.drag.y + 6 } : uPos(u), w = Math.max(46, P.tw(name) + 18), h = 62; let x = Math.round(p.x + 10), y = Math.round(p.y - h - 6); if (x + w > W - 4) x = Math.round(p.x - w - 10); x = Math.max(4, x); y = Math.max(FY + 2, Math.min(y, H - h - 4));
-    P.ctx.globalAlpha = 0.9 * TA; P.rect(x, y, w, h, '#17131c'); P.ctx.globalAlpha = TA; P.frame(x, y, w, h, D.GCOL[u.g]); P.frame(x - 1, y - 1, w + 2, h + 2, C.line);
+    { const pk = hold && S.drag.moved ? 1 : easeB(age / 0.12); if (pk !== 1) y += Math.round((1 - pk) * 6); }   /* 톡 튀어나옴 */ P.ctx.globalAlpha = 0.9 * TA; P.rect(x, y, w, h, '#17131c'); P.ctx.globalAlpha = TA; P.frame(x, y, w, h, D.GCOL[u.g]); P.frame(x - 1, y - 1, w + 2, h + 2, C.line);
     P.icon(D.FAM[u.fam].sym, x + 3, y + 3, 0.5); P.text(name, x + 10, y + 2, '#fff'); P.rect(x + 3, y + 12, w - 6, 1, '#4a3f53');
     const rows = [['s_hp', s.hp, '#8fe07c'], ['s_atk', s.atk, '#f3ead6'], ['s_as', s.as, '#8fe07c'], ['s_rng', s.rng, '#f3ead6']];
     rows.forEach((r, i) => { P.iconC(r[0], x + 8, y + 19 + i * 9, 1, false); P.text(String(r[1]), x + 15, y + 15 + i * 9, r[2]); });
@@ -387,6 +387,10 @@
   const statIcon = ['s_hp', 's_atk', 's_as', 's_rng'], statName = ['생명력', '공격력', '공속', '사거리'], ROM = 'ⅠⅡⅢⅣⅤ';
   const TF = {}; for (const f of D.FAMS) for (const l of D.LINE[f]) TF[l.tr] = f;
   function drawDetail() {
+    if (S.selRef !== S.sel) { S.selRef = S.sel; S.selT = S.t; } const dk = easeO((S.t - S.selT) / 0.18), ctxd = P.ctx; ctxd.save(); if (dk < 1) ctxd.translate(0, Math.round((1 - dk) * 40));   /* 아래에서 올라옴 */
+    try { return drawDetailIn(); } finally { ctxd.restore(); }
+  }
+  function drawDetailIn() {
     const u = S.sel && G.unit(S.sel); if (!u) { S.sel = null; return false; } const y0 = BOT, w = W - 2, gc = D.GCOL[u.g], s = G.stats(u), prep = G.phase === 'prep';
     P.panel(1, y0, w, H - y0 - 1, '#3b3142', gc);
     P.inset(4, y0 + 4, W - 8, 15, '#241d2b'); P.icon(D.FAM[u.fam].sym, 8, y0 + 7, 1, true); P.text(D.unitName(u.fam, u.g, u.star, u.br), 21, y0 + 7, '#fff'); P.btn(W - 22, y0 + 5, 17, 13, '', { icon: 'x', col: 'red', fn: () => { S.sel = null; }, z: 3 });
@@ -430,6 +434,11 @@
   }
   function bigTitle(s, y, col, k) { const ctx = P.ctx, t = Math.min(1, k * 4), sc = 1 + (1 - t) * 0.6, w = P.tw(s, 'big'); ctx.save(); ctx.translate(W / 2, y); ctx.scale(sc * 1.5, sc * 1.5); P.rect(-w / 2 - 10, 1, w + 20, 16, 'rgba(15,11,19,0.85)'); P.rect(-w / 2 - 14, 4, 4, 10, col); P.rect(w / 2 + 10, 4, 4, 10, col); P.rect(-w / 2 - 10, 0, w + 20, 1, col); P.rect(-w / 2 - 10, 17, w + 20, 1, col); P.text(s, 0, 1, col, { a: 'c', f: 'big', ol: 'full' }); ctx.restore(); }
   function drawModal() {
+    const M0 = S.modal; if (!M0) { S.modalRef = null; return; } if (S.modalRef !== M0) { S.modalRef = M0; S.modalT = S.t; }
+    const mk = M0.type === 'absorb' ? 1 : easeB((S.t - S.modalT) / 0.16), ctx0 = P.ctx; ctx0.save(); if (mk !== 1) { const sc = 0.9 + 0.1 * mk; ctx0.translate(W / 2, H * 0.45); ctx0.scale(sc, sc); ctx0.translate(-W / 2, -H * 0.45); }   /* 창이 열릴 때 0.16초 동안 살짝 커지며 자리 잡음 */
+    try { drawModalIn(); } finally { ctx0.restore(); }
+  }
+  function drawModalIn() {
     const M = S.modal; if (!M) return; const p0 = G && G.pending[0];
     if (M.type === 'promo') { overlay(); const p = p0, u = p && G.unit(p.uid); if (!p || !u) { S.modal = null; return; }
       P.text(p.to === 2 ? '전직 · 갈래를 고르세요' : '3성 전직', W / 2, 30, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text(D.unitName(u.fam, u.g, u.star, u.br) + ' Lv' + u.lv + ' · ' + D.GRADES[u.g], W / 2, 50, C.tx, { a: 'c' });
@@ -439,23 +448,7 @@
     } else if (M.type === 'core' || M.type === 'awake') { overlay(); const p = p0; if (!p) { S.modal = null; return; } const isC = p.type === 'core';
       P.text(isC ? '코어' : '각성', W / 2, 60, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); P.text(isC ? '복권 규칙을 하나 고르세요' : '하나를 고르세요', W / 2, 80, C.tx, { a: 'c' });
       p.opts.forEach((k, i) => { const o = isC ? D.CORE[k] : D.AWAKE[k], y = 96 + i * 48; P.panel(15, y, 240, 44, '#3b3142', '#b98af0'); P.inset(19, y + 4, 36, 36, '#1a1520'); if (isC) pic('c_' + k, 37, y + 22, 32); else P.iconC('star', 37, y + 22, 3, true); P.inset(58, y + 4, 193, 14, '#241d2b'); P.text(o.name, 63, y + 7, C.y); P.wrap(o.d, 62, y + 21, 186, C.tx); P.hit(15, y, 240, 44, () => { G.resolve(i); S.modal = null; }, 5); });
-    } else if (M.type === 'absorb') { overlay(0.6); const s = G.unit(M.src), d = G.unit(M.dst); if (!s || !d) { S.modal = null; return; } const I = G.absorbInfo(s, d), T = D.TRACE[I.k], x = 25, y = BOT + 6, w = 220;
-      P.panel(x, y, w, 150, '#3b3142', '#7ed06a'); P.text('흡수', x + w / 2, y + 5, C.g, { a: 'c', f: 'big', ol: 'full' });
-      P.inset(x + 6, y + 26, 60, 44, '#1a1520'); drawUnitArt(artOf(s), x + 36, y + 66, 'front', { t: S.t, big: true }); P.text('→', x + w / 2, y + 42, '#fff', { a: 'c', f: 'big' }); P.inset(x + w - 66, y + 26, 60, 44, '#1a1520'); drawUnitArt(artOf(d), x + w - 36, y + 66, 'front', { t: S.t, big: true });
-      P.text('사라짐', x + 36, y + 72, C.r, { a: 'c' }); P.text('Lv' + d.lv + ' → ' + (d.lv + 1), x + w - 36, y + 72, C.g, { a: 'c' });
-      P.inset(x + 6, y + 84, w - 12, 26, '#241d2b'); P.text('흔적', x + 10, y + 87, C.o); P.text(I.k + ' Ⅰ', x + 32, y + 87, D.FAM[s.fam].col); P.wrap(T.d.replace('{v}', T.v[0]), x + 10, y + 98, w - 20, C.tx);
-      const by = y + 116, close = () => { S.modal = null; };
-      if (I.kind === 'empty') { P.btn(x + 6, by, 102, 22, '받기', { col: 'green', fn: () => { G.absorb(s.id, d.id, 'take'); close(); }, z: 5 }); P.btn(x + 112, by, 102, 22, '취소', { col: 'gray', fn: close, z: 5 }); }
-      else if (I.kind === 'max') { P.btn(x + 6, by, 102, 22, '레벨로 +' + I.conv, { col: 'blue', fn: () => { G.absorb(s.id, d.id, 'conv'); close(); }, z: 5 }); P.btn(x + 112, by, 102, 22, '취소', { col: 'gray', fn: close, z: 5 }); }
-      else { d.traces.forEach((t, i) => { P.btn(x + 6 + i * 42, by - 1, 40, 12, t.k.slice(0, 3) + ROM[t.lv - 1], { col: 'gold', fn: () => { G.absorb(s.id, d.id, 'swap', i); close(); }, z: 5 }); }); P.text('↑ 바꿀 흔적', x + w - 8, by + 1, C.dim, { a: 'r' });
-        P.btn(x + 6, by + 13, 102, 18, '레벨로 +' + I.conv, { col: 'blue', fn: () => { G.absorb(s.id, d.id, 'conv'); close(); }, z: 5 }); P.btn(x + 112, by + 13, 102, 18, '취소', { col: 'gray', fn: close, z: 5 }); }
-    } else if (M.type === 'shop') { const Sh = G.shop; P.rect(0, 0, W, H, '#17131c'); P.hits.length = 0; P.hit(0, 0, W, H, () => { });
-      P.rect(0, 0, W, 54, '#3b3142'); P.rect(0, 54, W, 2, C.line); for (let i = 0; i < 9; i++) P.rect(i * 30, 44, 30, 10, i % 2 ? '#b8443a' : '#f3ead6'); P.rect(0, 43, W, 1, C.line);
-      P.text('상점', W / 2, 10, C.y, { a: 'c', f: 'big', ol: 'full' }); P.inset(W / 2 - 24, 28, 48, 13, '#241d2b'); P.icon('ess', W / 2 - 19, 31, 1, true); P.text(String(G.ess), W / 2 - 8, 30, '#d0b0ff');
-      Sh.items.forEach((k, i) => { const o = D.ITEM[k], y = 66 + i * 70, sold = Sh.sold[i]; P.panel(10, y, 250, 62, sold ? '#2e2734' : '#3b3142', sold ? '#463c4f' : C.tan); P.inset(15, y + 6, 50, 50, '#1a1520'); P.rect(16, y + 7, 48, 2, C.tan2); P.ctx.globalAlpha = sold ? 0.35 : 1; pic(k, 40, y + 32, 32); P.ctx.globalAlpha = 1;
-        P.text(o.name, 71, y + 7, sold ? C.dim : C.y); P.wrap(o.d, 71, y + 20, 120, sold ? C.dim : C.tx); if (sold) P.text('샀음', 226, y + 26, C.dim, { a: 'c' }); else P.btn(198, y + 18, 56, 26, String(o.p), { icon: 'ess', col: G.ess >= o.p ? 'green' : 'off', on: G.ess >= o.p, fn: () => { if (!G.buy(i)) toast('정수가 모자라요'); else snd('coin'); }, z: 5 }); });
-      P.btn(10, 280, 122, 24, '다시 진열 ' + Sh.reroll, { icon: 'ess', col: 'blue', on: G.ess >= Sh.reroll, fn: () => { G.rerollShop(); }, z: 5 }); P.btn(138, 280, 122, 24, '나가기', { col: 'red', fn: () => { S.modal = null; }, z: 5 });
-      P.text('아이템은 전투에서 알아서 작동합니다 · 지금 ' + G.items.length + '개', W / 2, 312, C.dim, { a: 'c' });
+    } else if (M.type === 'absorb') { P.hits.length = 0; P.hit(0, 0, W, H, () => { }); P.rect(0, 0, W, BOT, 'rgba(10,6,14,0.45)'); if (!S.ab || S.ab.phase !== 'pick') { S.modal = null; return; } drawAbPanel();
     } else if (M.type === 'reward') { overlay(0.55); const R = G.reward, k = S.t - M.t0; bigTitle('VICTORY', 70, C.y, k); P.text('웨이브 ' + R.wave + ' / ' + G.waves + ' 승리', W / 2, 108, C.tx, { a: 'c' });
       const x = 55, y = 124, w = 160; P.panel(x, y, w, 92, '#3b3142', C.y); if (R.top && R.top.length) { P.panel(x, y + 128, w, 46, '#3b3142'); P.text('이번 전투 피해', x + w / 2, y + 131, C.dim, { a: 'c' }); R.top.forEach((t, i) => { const u = G.unit(t.id); if (!u) return; const cx = x + 28 + i * 52; P.inset(cx - 22, y + 141, 48, 30, '#241d2b'); drawUnitArt(artOf(u), cx - 10, y + 168, 'front', { t: S.t }); P.text(String(t.v), cx + 2, y + 152, i ? C.tx : C.y); }); } let yy = y + 6; const row = (ic, s, col) => { P.inset(x + 6, yy, w - 12, 14, '#241d2b'); P.iconC(ic, x + 15, yy + 7, 1, true); P.text(s, x + 26, yy + 3, col || C.tx); yy += 16; };
       row('gold', '골드 +' + R.gold + (R.int ? '  이자 +' + R.int : ''), C.y); if (R.ess) row('ess', '정수 +' + R.ess, '#d0b0ff'); row('orig', '기원석 +' + R.orig, C.c); P.text('쓰러진 아군 ' + R.deaths + ' · 놓친 적 ' + R.escaped, x + w / 2, yy + 2, C.dim, { a: 'c' });
@@ -532,7 +525,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.11 · 2026-12-03', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.12 · 2026-12-03', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
@@ -665,9 +658,10 @@
     if (window.SND5) SND5.bgm(S.screen === 'lobby' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mast' || !G ? 'bgm_lobby' : G.phase === 'battle' && D.waveKind(G.wave).boss ? 'bgm_boss' : ['bgm_battle', 'bgm_battle_ch2', 'bgm_battle_ch3'][G.stage] || 'bgm_battle');   /* 배경음: 로비 · 스테이지별 · 보스 */
     if (S.screen === 'lobby') drawLobby(); else if (S.screen === 'mast') drawMast(); else if (S.screen === 'tree') drawTree(); else if (S.screen === 'codex') drawCodex();
     else if (G) {
-      drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); drawField();
+      drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawField();
       { const sk = G.phase === 'prep' ? shopK() : 0; if (sk > 0.001) drawShopTab(sk); }   /* 상점 판은 전장 위로 올라온다 */
       if (S.drag && S.drag.moved) { const u = G.unit(S.drag.id); if (u) { const v = unpos(S.drag.x, S.drag.y + 6), ok = S.absorb ? false : placeOk(S.drag.x, S.drag.y + 6); SPR_SC = D.UNIT_SCALE; drawUnitArt(artOf(u), S.drag.x, S.drag.y + 6, 'front', { t: S.t, alpha: 0.9, sil: S.absorb ? (S.drag.over ? '#ffffff' : '#e2574f') : ok ? '#ffffff' : '#e2574f' }); SPR_SC = 1; } }
+      if (S.ab && S.ab.phase !== 'pick') drawAbPanel();
       drawMiniTips(); drawTip(); drawOver();
       if (!S.modal && G.phase === 'prep' && G.pending.length) { S.modal = { type: G.pending[0].type }; S.sel = null; }
       drawModal();
@@ -677,18 +671,76 @@
   function at(x, y) { let best = null; for (const h of P.hits) if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h && (!best || h.z >= best.z)) best = h; return best; }
   function unitAt(x, y, not) { let best = null, bd = 1e9; for (const h of P.hits) { if (!h.fn || !h.fn.unit || h.fn.unit === not) continue; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { const d = Math.abs(x - (h.x + h.w / 2)) + Math.abs(y - (h.y + h.h / 2)); if (d < bd) { bd = d; best = h.fn.unit; } } } return best; }
   function ptr(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  // ───── 흡수 판(v6.12): 끌어서 받을 유닛과 겹치는 순간 아래에서 올라와 '어느 칸에 무엇이 들어가는지'를 미리 보여 준다(peek). 손을 떼면 고르기(pick), 확인하면 칸이 채워지는 움직임(done) 뒤 내려간다
+  const easeO = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3), easeB = k => { k = Math.max(0, Math.min(1, k)); const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
+  function abSnap(s, d) { const I = G.absorbInfo(s, d); return { src: s.id, dst: d.id, sArt: artOf(s), sName: D.unitName(s.fam, s.g, s.star, s.br), sFam: s.fam, k: I.k, kind: I.kind, conv: I.conv, lv0: d.lv, tr0: d.traces.map(t => ({ k: t.k, lv: t.lv })), row: I.kind === 'same' ? d.traces.findIndex(t => t.k === I.k) : I.kind === 'empty' ? d.traces.length : -1 }; }
+  function abDo(choice, idx) {   /* 확인: 규칙 적용 → 결과 움직임 */
+    const A = S.ab; if (!A) return; const s = G.unit(A.src), d = G.unit(A.dst); if (!s || !d) { S.ab = null; S.modal = null; return; }
+    const r = G.absorb(s.id, d.id, choice, idx); S.modal = null; if (!r.ok) { S.ab = null; return; }
+    A.phase = 'done'; A.t0 = S.t; A.choice = r.choice; A.row = r.choice === 'conv' ? -1 : r.choice === 'swap' ? (idx || 0) : A.row; A.lv1 = d.lv; S.dirty = true;
+  }
+  function drawAbPanel() {
+    const A = S.ab; if (!A || !G) return; const d = G.unit(A.dst); if (!d || G.phase !== 'prep') { S.ab = null; return; }
+    const peekOn = A.phase === 'peek' && S.drag && S.drag.moved && S.drag.over === A.dst, age = S.t - A.t0;
+    if (A.phase === 'peek') { if (peekOn) A.open = Math.min(1, (A.open || 0) + 0.12); else { A.open = (A.open || 0) - 0.16; if (A.open <= 0) { S.ab = null; return; } } }
+    else if (A.phase === 'pick') A.open = Math.min(1, (A.open || 0) + 0.12);
+    else { if (age > 1.05) { A.open -= 0.14; if (A.open <= 0) { S.ab = null; return; } } else A.open = Math.min(1, (A.open || 0) + 0.12); }
+    const ctx = P.ctx, y0 = BOT, w = W - 2, h = H - y0 - 1, off = Math.round((1 - easeO(A.open)) * (h + 4)), pick = A.phase === 'pick', done = A.phase === 'done', T = D.TRACE[A.k], fc = D.FAM[A.sFam], gc = D.GCOL[d.g];
+    ctx.save(); ctx.translate(0, off); if (pick || done) { /* 고르는 동안은 아래 단추들을 가린다 */ }
+    P.panel(1, y0, w, h, '#2f2738', '#7ed06a'); P.rect(2, y0 + 1, w - 2, 15, '#24402c'); P.icon('feed', 6, y0 + 4, 1, true); P.text(done ? '흡수 완료' : pick ? '흡수 — 어디에 넣을지 고르세요' : '흡수 미리보기 — 손을 떼면 고릅니다', 19, y0 + 4, '#b8f0a8');
+    // 먹히는 쪽 → 받는 쪽
+    let y = y0 + 20; P.inset(4, y, 40, 40, '#1a1520'); if (!done) { drawUnitArt(A.sArt, 24, y + 37, 'front', { t: S.t }); } else { const k = Math.min(1, age / 0.25); if (k < 1) drawUnitArt(A.sArt, 24 + k * 40, y + 37, 'front', { t: S.t, alpha: 1 - k }); else P.text('—', 24, y + 15, '#5c5266', { a: 'c' }); }
+    P.text(done ? '' : '사라짐', 24, y + 42, C.r, { a: 'c' });
+    for (let i = 0; i < 3; i++) { const ph = (S.t * 3 + i * 0.33) % 1, ax = 50 + i * 7; ctx.globalAlpha = done ? 0.2 : 0.3 + 0.7 * (1 - ph); P.text('›', ax, y + 13, '#7ed06a', { f: 'big' }); } ctx.globalAlpha = 1;
+    P.inset(74, y, 40, 40, '#1a1520'); P.frame(74, y, 40, 40, gc); { const pop = done && age < 0.3 ? -Math.sin(age / 0.3 * Math.PI) * 3 : 0; drawUnitArt(artOf(d), 94, y + 37 + pop, 'front', { t: S.t }); }
+    P.text(D.unitName(d.fam, d.g, d.star, d.br), 120, y + 1, '#fff'); P.stars(120, y + 12, d.star, 3, 1);
+    { const add = A.kind === 'max' || A.choice === 'conv' ? A.conv : 1, shown = done ? Math.min(A.lv1, A.lv0 + Math.ceil((A.lv1 - A.lv0) * Math.min(1, age / 0.3))) : A.lv0, pop = done && age < 0.35 ? Math.round(-Math.sin(age / 0.35 * Math.PI) * 4) : 0;
+      P.text('LV', 120, y + 26, C.dim); P.text(String(shown), 134, y + 22 + pop, done ? '#b8f0a8' : '#fff', { f: 'big', ol: 'full' });
+      if (!done) { const bob = Math.floor(S.t * 3) % 2; P.text('+' + (pick && A.kind === 'full' ? '1 또는 ' + A.conv : add), 136 + P.tw(String(shown), 'big') + 4, y + 26 - bob, '#7ed06a'); }
+      else if (age < 0.9) { ctx.globalAlpha = Math.max(0, 1 - age / 0.9); P.text('+' + (A.lv1 - A.lv0), 136 + P.tw(String(shown), 'big') + 4, y + 26 - Math.round(age * 10), '#7ed06a'); ctx.globalAlpha = 1; } }
+    // 넘어가는 흔적
+    y += 52; P.inset(4, y, w - 6, 28, '#241d2b'); P.rect(5, y + 1, 3, 26, fc.col); P.icon(fc.sym, 11, y + 3, 1, true); P.text('넘어가는 흔적', 24, y + 3, C.o); P.text(A.k + ' Ⅰ', 24 + P.tw('넘어가는 흔적') + 6, y + 3, C.y); if (T) P.wrap(T.d.replace('{v}', T.v[0]), 11, y + 15, w - 20, C.tx);
+    // 받는 쪽 흔적 칸 5개
+    y += 32; const tr = done ? d.traces : A.tr0, slots = D.TRACE_SLOTS[d.g], rh = Math.max(13, Math.min(17, Math.floor((H - y - 34) / 5) - 1));
+    for (let i = 0; i < 5; i++) { const t = tr[i], open = i < slots, yy = y + i * (rh + 1), tgt = i === A.row, ty = yy + ((rh - 8) >> 1) - 1;
+      P.inset(4, yy, w - 6, rh, open ? '#241d2b' : '#1b1620');
+      if (t) { const Tt = D.TRACE[t.k], f2 = D.FAM[TF[t.k]]; let k2 = 1; if (done && tgt && A.choice !== 'conv') k2 = easeO(age / 0.22);   /* 새로 들어온 칸: 왼쪽에서 채워짐 */
+        ctx.save(); ctx.beginPath(); ctx.rect(4, yy, (w - 6) * k2, rh); ctx.clip(); if (done && tgt) P.rect(5, yy + 1, w - 8, rh - 2, '#2d4a3a'); P.rect(5, yy + 1, 3, rh - 2, f2.col); P.icon(f2.sym, 11, yy + ((rh - 10) >> 1), 1, true);
+        const nm = t.k + ' ' + ROM[t.lv - 1]; P.text(nm, 24, ty, C.y); P.text(Tt.d.replace('{v}', Tt.v[t.lv - 1]).slice(0, 22), 24 + P.tw(nm) + 5, ty, C.tx); ctx.restore();
+        if (!done && tgt && A.kind === 'same') { const a2 = 0.5 + 0.5 * Math.sin(S.t * 8); ctx.globalAlpha = 0.35 + 0.65 * a2; P.frame(4, yy, w - 6, rh, '#7ed06a'); ctx.globalAlpha = 1; P.rect(w - 44, yy + 1, 40, rh - 2, '#2d4a3a'); P.text(ROM[t.lv - 1] + ' → ' + ROM[Math.min(4, t.lv)], w - 24, ty, '#b8f0a8', { a: 'c' }); }
+        if (pick && A.kind === 'full') P.btn(w - 48, yy + 1, 44, rh - 2, '바꾸기', { col: 'gold', fn: () => abDo('swap', i), z: 6 }); }
+      else if (open) { if (!done && tgt) { const a2 = 0.5 + 0.5 * Math.sin(S.t * 8); ctx.globalAlpha = 0.3 + 0.5 * a2; P.rect(5, yy + 1, 3, rh - 2, fc.col); P.icon(fc.sym, 11, yy + ((rh - 10) >> 1), 1, true); P.text('+ ' + A.k + ' Ⅰ', 24, ty, C.y); ctx.globalAlpha = 0.4 + 0.6 * a2; P.frame(4, yy, w - 6, rh, '#7ed06a'); ctx.globalAlpha = 1;
+          if (pick) P.btn(w - 30, yy + 1, 26, rh - 2, '', { icon: 'check', col: 'green', fn: () => abDo('take'), z: 6 }); } else P.text('빈 칸', 12, ty, '#6a5f76'); }
+      else { P.icon('lock', 10, yy + ((rh - 5) >> 1), 1, true); P.text('잠김', 20, ty, '#5c5266'); }
+      if (done && tgt && A.choice !== 'conv') {   /* 강조: 흰 번쩍 → 테두리가 퍼지며 사라짐 → 반짝이 */
+        if (age < 0.4) { ctx.globalAlpha = Math.max(0, 0.75 * (1 - age / 0.4)); P.rect(4, yy, w - 6, rh, '#ffffff'); ctx.globalAlpha = 1; }
+        if (age < 0.6) { const e = Math.round(easeO(age / 0.6) * 5); ctx.globalAlpha = Math.max(0, 1 - age / 0.6); P.frame(4 - e, yy - e, w - 6 + e * 2, rh + e * 2, '#ffffff'); P.frame(3 - e, yy - 1 - e, w - 4 + e * 2, rh + 2 + e * 2, '#7ed06a'); ctx.globalAlpha = 1; }
+        else { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(S.t * 6); P.frame(4, yy, w - 6, rh, '#7ed06a'); ctx.globalAlpha = 1; }
+        for (let q = 0; q < 6; q++) { const pk = age / 0.7 - q * 0.05; if (pk <= 0 || pk >= 1) continue; const px = 20 + q * (w - 40) / 5, py = yy + rh / 2 - easeO(pk) * (8 + (q % 3) * 4); ctx.globalAlpha = 1 - pk; P.rect(px, py, 2, 2, q % 2 ? '#ffffff' : '#f2c84b'); ctx.globalAlpha = 1; } } }
+    // 아래 줄: 안내 · 단추
+    const by = y + 5 * (rh + 1) + 3;
+    if (pick) { if (A.kind === 'empty') { P.btn(4, by, 128, 22, '받기', { icon: 'check', col: 'green', fn: () => abDo('take'), z: 6 }); P.btn(136, by, 130, 22, '흡수 취소', { col: 'red', fn: () => { S.modal = null; S.ab = null; }, z: 6 }); }
+      else if (A.kind === 'max') { P.btn(4, by, 128, 22, '레벨로 +' + A.conv, { col: 'blue', fn: () => abDo('conv'), z: 6 }); P.btn(136, by, 130, 22, '흡수 취소', { col: 'red', fn: () => { S.modal = null; S.ab = null; }, z: 6 }); }
+      else { P.btn(4, by, 128, 22, '레벨로 +' + A.conv, { col: 'blue', fn: () => abDo('conv'), z: 6 }); P.btn(136, by, 130, 22, '흡수 취소', { col: 'red', fn: () => { S.modal = null; S.ab = null; }, z: 6 }); } }
+    else if (done) { if (A.choice === 'conv') { const k = Math.min(1, age / 0.3); ctx.globalAlpha = k; P.text('흔적 대신 레벨 +' + (A.lv1 - A.lv0), w / 2, by + 6, '#8fd0ff', { a: 'c' }); ctx.globalAlpha = 1; } else P.text(A.k + (A.kind === 'same' ? ' 단계가 올랐습니다' : ' 흔적을 받았습니다'), w / 2, by + 6, '#b8f0a8', { a: 'c' }); }
+    else P.text(A.kind === 'same' ? '같은 흔적 → 단계가 오릅니다(손을 떼면 바로)' : A.kind === 'empty' ? '빈 칸에 들어갑니다' : A.kind === 'full' ? '칸이 가득 → 바꿀 칸을 고르거나 레벨로' : '이미 최고 단계 → 레벨로 +' + A.conv, w / 2, by + 6, C.dim, { a: 'c' });
+    ctx.restore();
+  }
   function placeOk(x, y) { const v = unpos(x, y); return x >= OX + PT[0][0] - 6 && v.a <= D.PLACE_MAX + 15 && Math.abs(v.l) <= 1.2 && y < FY + FH; }
   function tryAbsorb(srcId, dstId) {
     const s = G.unit(srcId), d = G.unit(dstId); if (!s || !d || s === d) return; if (s.lock) { toast('잠긴 유닛은 먹일 수 없어요'); return; }
-    S.tip = null; S.sel = null; const I = G.absorbInfo(s, d); if (I.kind === 'same') G.absorb(s.id, d.id, 'take'); else S.modal = { type: 'absorb', src: s.id, dst: d.id };
+    S.tip = null; S.sel = null; const op = S.ab && S.ab.dst === d.id ? S.ab.open : 0; S.ab = Object.assign(abSnap(s, d), { phase: 'pick', t0: S.t, open: op });
+    if (S.ab.kind === 'same') abDo('take'); else S.modal = { type: 'absorb', src: s.id, dst: d.id };   /* 같은 흔적은 고를 것이 없으니 바로 · 나머지는 고르기 */
   }
   function down(e) { e.preventDefault(); if (window.SND5) SND5.init(); const p = ptr(e), h = at(p.x, p.y); S.pressed = h; S.down = true;
     if (S.screen === 'tree') { const c = S.tcam || (S.tcam = { x: 0, y: 0 }); S.tdrag = { sx: p.x, sy: p.y, cx: c.x, cy: c.y, moved: false }; return; }   /* 트리 화면: 끌어서 둘러보기 */
     if (S.tip && G && (S.modal || (S.tip.id !== (h && h.fn && h.fn.unit) && p.y >= FY && p.y < FY + FH && !(h && h.fn && (h.fn.unit || h.fn.field))))) S.tip = null;   /* 전장 위 단추를 눌러도 정보 창은 바로 꺼짐 */
     if (S.modal || !G) return;
+    if (S.ab && S.ab.phase === 'done' && S.t - S.ab.t0 > 0.25) S.ab = null;   /* 결과를 보는 중에 다른 곳을 누르면 바로 닫힘 */
     const uid = h && h.fn && (h.fn.unit && h.z >= 1 ? h.fn.unit : (h.fn.unit || h.fn.field) ? unitAt(p.x, p.y) : null);   /* 겹쳐 있으면 누른 곳에 가장 가까운 유닛 */ if (S.tip && S.tip.id !== uid && p.y >= FY && p.y < FY + FH) S.tip = null; if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
   function move(e) { if (S.screen === 'tree' && S.tdrag) { const p = ptr(e), d = S.tdrag; if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > 5) d.moved = true; if (d.moved) { S.tcam.x = d.cx - (p.x - d.sx) / TREE_U; S.tcam.y = d.cy - (p.y - d.sy) / TREE_U; } return; }
-    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) S.drag.moved = true; if (S.drag.moved) S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; }
+    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) S.drag.moved = true; if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
+      if (s0 && d0 && !s0.lock && (!S.ab || S.ab.phase !== 'peek' || S.ab.dst !== ov || S.ab.src !== s0.id)) { const op = S.ab && S.ab.phase === 'peek' ? S.ab.open : 0; S.ab = Object.assign(abSnap(s0, d0), { phase: 'peek', t0: S.t, open: op }); snd('card'); } } }
   function up(e) {
     const p = ptr(e), h = at(p.x, p.y), d = S.drag; S.drag = null; S.down = false;
     if (S.tdrag) { const td = S.tdrag; S.tdrag = null; if (td.moved) return; }   /* 트리를 끌던 손을 떼면 누르기로 치지 않음 */
