@@ -190,7 +190,7 @@
     buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 2; this.emit({ t: 'item', k }); return true; }
     rerollShop() { const S = this.shop; if (!S || this.ess < S.reroll) return false; this.ess -= S.reroll; const r = S.reroll + 1; this.rollShop(); this.shop.reroll = r; return true; }
     // ───── 전투
-    canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.units.length) return 'none'; if (this.units.length > this.cap) return 'cap'; return ''; }
+    canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
       this.phase = 'battle'; this.t = 0; this.engaged = false; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;

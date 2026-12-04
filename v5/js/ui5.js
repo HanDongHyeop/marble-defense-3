@@ -360,7 +360,10 @@
     const ry = by + ih + 3; { const us = G.units.slice().sort((a, b) => b.g - a.g || b.star - a.star || b.lv - a.lv), hh = H - ry - 3, big = false, cw = Math.min(32, Math.floor((W - 8) / Math.max(8, us.length)));   /* 부대 칸: 높이 40(작은 화면 36) · 캐릭터는 전장과 같은 크기 · 화면 맨 아래에 딱 맞음 */
       us.forEach((u, i) => { const cx = 4 + i * cw; if (cx + cw > W - 3) return; P.inset(cx, ry, cw - 1, hh, S.sel === u.id ? '#4a3f53' : '#241d2b'); P.rect(cx + 1, ry + 1, cw - 3, 2, D.GCOL[u.g]); drawUnitArt(artOf(u), cx + cw / 2 - 0.5, ry + hh - 8, 'front', { t: S.t + u.id, big }); for (let k = 0; k < u.star; k++) P.rect(cx + 3 + k * 4, ry + hh - 6, 3, 3, C.y); P.tiny(String(u.lv), cx + cw - 3 - P.tinyW(String(u.lv)), ry + hh - 7, '#fff'); if (prep) P.hit(cx, ry, cw - 1, hh, { unit: u.id }, 1); }); }
     if (!prep) P.rect(4, y0 + 19, tw, th, 'rgba(15,11,19,0.55)');
-    if (prep && G.units.length > G.cap) { P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); P.text('한도 초과 · 흡수로 줄이기', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); }
+    { const overCap = prep && G.units.length > G.cap;   /* 한도를 넘는 순간 흡수 단추가 저절로 켜진다(한 번만 · 꺼도 다시 켜지지 않음). 넘은 채로 전투를 시작할 수는 있다 */
+      if (overCap && !S.capWas && !S.absorb && !S.modal && !G.pending.length) { S.absorb = { src: null }; S.absT = S.t; S.sel = null; toast('한도를 넘었어요 · 흡수가 켜졌습니다'); }
+      if (!G.pending.length && !S.modal) S.capWas = overCap;
+      if (overCap) { P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); P.text('한도 초과 · 긁기 멈춤(흡수하거나 전투)', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); } }
   }
   // 코어 · 아이템 설명(누른 그림 위에 뜨는 반투명 창 · 1.4초 뒤 흐려지며 사라짐 · 코어와 아이템은 따로 뜸)
   const MT_HOLD = 1.4, MT_FADE = 0.4;
@@ -545,7 +548,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.17 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.18 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
