@@ -229,34 +229,10 @@
     N('win2', 'supply', '승전 포상', '웨이브를 이길 때마다 골드 +3 더', 90, 'win', -6, 0, { bm: 'star', pips: 2 }, { cond: 4 });
     N('ess2', 'supply', '정수 비축', '정수 2개를 더 들고 시작', 110, 'ess', -6, -1, { bm: 'ess', pips: 2 }, { cond: 7 });
     N('mast', 'unit', '계열 숙련', '계열 숙련이 열린다(계열마다 생명력 · 공격력을 조금씩 올림)', 30, 'cap1', -1, 2, { bm: 'swords', pips: 1 }, { cond: 0 });
-    /* v6.14(2026-12-04) 자리 다시 잡기: 격자(지하철 노선도처럼 보임)를 버리고, 뿌리에서 7갈래가 휘어 뻗는 가지 모양으로 계산한다.
-       뿌리의 첫 가닥 = 연구 · 문장(도감) · 코어 · 복권 · 상점 · 유닛 · 보급(슬롯바운드: 가운데 문장 하나 → 첫 고리 6갈래). 동맹의 문장은 도감 뒤로 옮김.
-       묶음 조건(슬롯바운드의 '그 구역 n칸'): 스톤 가판대 = 연구 12칸 · 세 줄 당첨 코어 = 코어 9칸 · 예비대 = 상점 9칸 */
-    (() => {
-      const by = {}, kids = {}; for (const n of T) { by[n.id] = n; kids[n.id] = []; }
-      by.crest.req = 'codex'; by.stand.gate = 12; if (by.c_triple) by.c_triple.gate = 9; if (by.i_reserve) by.i_reserve.gate = 9;
-      for (const n of T) if (n.req) kids[n.req].push(n);
-      const leaves = n => kids[n.id].length ? kids[n.id].reduce((q, c) => q + leaves(c), 0) : 1;
-      const hash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };
-      const ORDER = ['research', 'etc', 'core', 'lot', 'shop', 'unit', 'supply'], STEP = 1.75;
-      const place = (n, a0, a1, d, tw) => {
-        const mid = (a0 + a1) / 2, ang = mid + tw * 0.07 * (d - 1) + (d > 1 ? (hash(n.id) - 0.5) * 0.16 : 0), r = STEP * Math.pow(d, 0.94);
-        n.x = r * Math.cos(ang); n.y = r * Math.sin(ang); n.dp = d;
-        const ch = kids[n.id]; if (!ch.length) return; const w = ch.map(leaves), tot = w.reduce((q, v) => q + v, 0), need = 1.2 / (STEP * Math.pow(d + 1, 0.94)), span = Math.max(a1 - a0, need * tot);
-        let a = mid - span / 2; ch.forEach((c, i) => { const sp = span * w[i] / tot; place(c, a, a + sp, d + 1, tw); a += sp; });
-      };
-      const root = by.seal; root.x = 0; root.y = 0; root.dp = 0;
-      const rc = kids.seal.slice().sort((p1, p2) => ORDER.indexOf(p1.sec) - ORDER.indexOf(p2.sec)), w = rc.map(c => Math.max(2.2, leaves(c))), tot = w.reduce((q, v) => q + v, 0);
-      let a = -Math.PI / 2 - Math.PI * w[0] / tot; rc.forEach((c, i) => { const sp = 2 * Math.PI * w[i] / tot; place(c, a, a + sp, 1, i % 2 ? 1 : -1); a += sp; });
-      // 겹침 풀기: 가까운 마디는 서로 밀고, 가지는 너무 길어지거나 짧아지지 않게 당긴다(뿌리는 고정)
-      for (let it = 0; it < 400; it++) {
-        for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const p1 = T[i], p2 = T[j]; let dx = p2.x - p1.x, dy = p2.y - p1.y, dd = Math.hypot(dx, dy) || 0.01; const lim = (p1.req === p2.id || p2.req === p1.id) ? 1.25 : p1 === root || p2 === root ? 1.5 : p1.sec !== p2.sec ? 2.3 : 1.7;   /* 다른 구역끼리는 더 멀리 → 갈래 사이에 틈이 생긴다 */
-          if (dd < lim) { const k = (lim - dd) / dd * 0.5; if (p1 !== root) { p1.x -= dx * k; p1.y -= dy * k; } if (p2 !== root) { p2.x += dx * k; p2.y += dy * k; } } }
-        for (const n of T) { if (!n.req) continue; const q = by[n.req]; const dx = n.x - q.x, dy = n.y - q.y, dd = Math.hypot(dx, dy) || 0.01; if (dd > 1.75) { const k = (dd - 1.75) / dd * 0.5; n.x -= dx * k; n.y -= dy * k; if (q !== root) { q.x += dx * k * 0.3; q.y += dy * k * 0.3; } } }
-      }
-      for (let it = 0; it < 200; it++) for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const p1 = T[i], p2 = T[j], dx = p2.x - p1.x, dy = p2.y - p1.y, dd = Math.hypot(dx, dy) || 0.01; if (dd < 1.2) { const k = (1.2 - dd) / dd * 0.5; if (p1 !== root) { p1.x -= dx * k; p1.y -= dy * k; } if (p2 !== root) { p2.x += dx * k; p2.y += dy * k; } } }   /* 마무리: 어떤 둘도 1.2 안으로 붙지 않게 */
-      for (const n of T) { n.x = Math.round(n.x * 100) / 100; n.y = Math.round(n.y * 100) / 100; }
-    })();
+    /* v6.15(2026-12-04): 자리 = 위 N(...) 의 격자 좌표 그대로(슬롯바운드처럼 가로 · 세로 · 대각선으로 뻗는 가는 직선). v6.14 의 휘는 가지 계산은 뺐다(오너: 영상 그대로).
+       묶음 조건(슬롯바운드의 '그 구역 n칸'): 스톤 가판대 = 연구 12칸 · 세 줄 당첨 코어 = 코어 9칸 · 예비대 = 상점 9칸. dp = 뿌리에서 몇 칸째(나타나는 순서) */
+    (() => { const by = {}; for (const n of T) by[n.id] = n; by.stand.gate = 12; if (by.c_triple) by.c_triple.gate = 9; if (by.i_reserve) by.i_reserve.gate = 9;
+      const dp = n => n.dp != null ? n.dp : (n.dp = n.req ? dp(by[n.req]) + 1 : 0); T.forEach(dp); })();
     for (const n of T) { if (n.core) D.CORE[n.core].node = n.id; if (n.item) D.ITEM[n.item].node = n.id; }
     return T;
   })();
@@ -316,7 +292,7 @@
   D.FEAT_K = [[3, 0.35], [4, 0.35], [5, 0.22], [6, 0.08]];   /* 한 판에 주인공 계열이 몇 칸 깔리는지 [칸 수, 확률] */
   D.CAP0 = 5; D.LIVES0 = 10; D.GOLD0 = 110;
   // 자리: 3줄 × 4칸. x = 기지에서 거리(0 = 성문, 1000 = 몬스터 나오는 곳). col 3이 맨 앞
-  D.FIELD = 700; D.PLACE_MAX = 400; D.PLACE_MIN = 6;   /* 성문 바로 앞(6)부터 가운데를 조금 넘은 곳(400)까지 */ D.LAT = 70; D.MOVE = 62; D.UNIT_SCALE = 1.25; D.MON_MOVE = 1.4; D.UNIT_MOVE = 1.8;   /* 몬스터 이동 속도 ×1.3(2026-12-02 · 공속은 그대로) */ D.UNIT_WAIT = 0.4;   /* 유닛은 몬스터의 70% 속도 · 전투 시작 1.2초 동안은 제자리(몬스터가 먼저 다가옴) */ D.ADV_MAX = 500;
+  D.FIELD = 700; D.PLACE_MAX = 400; D.PLACE_MIN = 6;   /* 성문 바로 앞(6)부터 가운데를 조금 넘은 곳(400)까지 */ D.LAT = 70; D.MOVE = 62; D.UNIT_SCALE = 1.25; D.MON_MOVE = 1.4; D.UNIT_MOVE = 1.8;   /* 몬스터 이동 속도 ×1.3(2026-12-02 · 공속은 그대로) */ D.UNIT_WAIT = 1.2;   /* 유닛은 몬스터의 70% 속도 · 전투 시작 1.2초 동안은 제자리(몬스터가 먼저 다가옴) */ D.ADV_MAX = 390;   /* v6.15: 유닛은 가운데(350)를 조금 넘은 곳까지만 나간다 → 싸움이 가운데 ~ 가운데에서 적 쪽으로 조금 간 곳에서 붙는다(동굴 앞까지 달려가지 않음) */
   // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
   D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[49, 122], [91, 118], [152, 105], [202, 91], [252, 72]], half: 28 };   /* v6.0: 길을 아래쪽으로 30% 더 넓힘(위 21.7 · 아래 34.7 → 중심선을 아래로 6.5 · 반폭 28). tools/widen_road5.py 1.4 2.24 */
   // 유닛 스킬(2성부터 · 쿨타임마다 알아서 씀 · 3성은 1.5배). 계열마다 하나
