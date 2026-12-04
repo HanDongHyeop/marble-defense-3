@@ -525,7 +525,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.13 · 2026-12-03', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.14 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
@@ -573,61 +573,144 @@
     y = y0 + 62; P.text('특성', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const t = star === 2 ? B.t2 : B.t3; P.text(t, 34, y + 2, C.g); P.text((D.TRAIT[t] || '').slice(0, 26), 36 + P.tw(t), y + 2, C.dim); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
     y += 16; P.text('스킬', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const K = D.skillOf(fam, g, br); P.text(K.name, 34, y + 2, C.c); P.text(K.d.slice(0, 24), 36 + P.tw(K.name), y + 2, C.dim); y += 14; P.text('+ ' + K.r, 34, y + 2, '#8f869a'); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
   }
-  /* 성장 트리(2026-12-02 다시 디자인): 뿌리 '봉인 해제'에서 7구역으로 뻗는 마디 그물. 끌어서 둘러보고, 마디를 누르면 아래에 설명 · 값 · 조건 · [열기]. 칸 정의는 data5.js D.TREE */
-  const TREE_U = 34, TREE_R = 12;
-  function treeIcon(n, x, y, lit) {   /* 마디 심볼: bm = 작은 비트맵 · img = 코어/아이템 그림 · gem = 등급 보석(+연구 단계 점) · txt = 글자(운명 스톤) · flag = 진영 깃발 */
-    const ic = n.ic || {}, ctx = P.ctx; ctx.globalAlpha = lit ? 1 : 0.6;
-    if (ic.img) pic(ic.img, x, y, 16);
-    else if (ic.gem != null) { const c = D.GCOL[ic.gem]; for (let r = 0; r < 5; r++) { const w2 = 1 + r * 2; P.rect(x - r - 0.5 - 0, y - 5 + r, w2, 1, c); P.rect(x - r - 0.5, y + 5 - r, w2, 1, c); } P.rect(x - 5.5, y, 11, 1, c); P.rect(x - 1.5, y - 3, 2, 2, '#ffffff'); }
-    else if (ic.txt) { P.text(ic.txt, x, y - 6, ic.col, { a: 'c', f: 'big', ol: 'full' }); }
-    else if (ic.flag) { P.rect(x - 5, y - 6, 2, 13, '#d8d0c0'); P.rect(x - 3, y - 6, 9, 6, ic.flag); P.rect(x - 3, y, 5, 1, ic.flag); }
-    else if (ic.bm) { const sz = P.iconSize ? P.iconSize(ic.bm) : null; P.icon(ic.bm, Math.round(x - (sz ? sz[0] : 7) / 2), Math.round(y - (sz ? sz[1] : 7) / 2), 1, true); }
-    if (ic.pips) for (let q = 0; q < ic.pips; q++) P.rect(x - ic.pips * 2 + q * 4 + 0.5, y + 7, 3, 2, '#ffffff');
-    ctx.globalAlpha = 1;
+  /* 성장 트리(v6.14 · 2026-12-04 다시 만듦 — 슬롯바운드 트리 다시 분석):
+     · 공개: 연 마디 + 그 다음 마디(살 수 있는 앞줄)만 보인다. 그 뒤는 희미한 싹으로만. 마디를 열면 가지가 자라 나오며 다음 마디가 나타난다.
+     · 보기: 끌어서 옮기기 · 두 손가락/휠/단추로 확대 · 축소 · [전체](보이는 마디가 다 들어오게).
+     · 그림: 뿌리에서 휘어 뻗는 가지(자리 = data5.js 계산) · 구역 색 성운 · 별 · 판 모양 마디 + 심볼 그림(img/i/t_*.png — GPT 모델 gpt-image-2 로 제작, tools/bake_treeicons5.py).
+     · 움직임: 들어올 때 뿌리부터 자람 · 살 수 있는 마디 맥박 · 연 가지에 빛 알갱이 · 열 때 번쩍 + 고리 + 불티 + 기원석 숫자 줄어듦 · 설명 판 올라옴. */
+  const TREE_U = 30, TZ0 = 0.3, TZ1 = 1.6, TREE_VT = 32, TREE_PH = 100;
+  const TREE_HUB = { seal: 1, g1: 1, g2: 1, g3: 1, g4: 1, fate: 1, crest: 1, mast: 1 };
+  const TREE_IC = { lock: 't_seal', heart: 't_heart', gold: 't_gold', shield: 't_shield', bag: 't_bag', chart: 't_chart', aup: 't_gate', star: 't_trophy', ess: 't_ess', unit: 't_banner', skull: 't_tag', peek: 't_peek', lunch: 't_lunch', bomb: 't_bomb', up: 't_up', menu: 't_book' };
+  const treeArt = n => { const ic = n.ic || {}; if (ic.img) return ic.img; if (n.id === 'awake') return 't_awake'; if (n.id === 'mast') return 't_swords'; if (ic.gem != null) return 't_gem' + ic.gem; if (ic.txt) return ic.txt === '?' ? 't_fate' : ic.txt === '$' ? 't_stand' : 't_st' + ic.txt; if (ic.flag) return ic.flag === '#f2c84b' ? 't_crest' : ic.flag === '#7ed06a' ? 't_fhunt' : 't_fblast'; return TREE_IC[ic.bm] || null; };
+  const tHash = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return ((h >>> 0) % 1000) / 1000; };
+  const treeById = (() => { let m = null; return () => { if (!m) { m = {}; for (const n of D.TREE) m[n.id] = n; } return m; }; })();
+  const treeVis = n => treeOwn(n.id) || !n.req || treeOwn(n.req);                     /* 보이는 마디: 연 것 + 바로 다음 것 */
+  const treeBud = n => !treeVis(n) && treeVis(treeById()[n.req]);                      /* 싹: 그 다음다음(희미한 점) */
+  const treeGateN = n => D.TREE.filter(t => t.sec === n.sec && t.id !== n.id && treeOwn(t.id)).length;
+  function treeIcon(n, x, y, lit, sz) {
+    const ctx = P.ctx, k = treeArt(n), ic = n.ic || {}, a0 = ctx.globalAlpha; sz = sz || 16; ctx.globalAlpha = a0 * (lit ? 1 : 0.4);
+    if (!(k && pic(k, x, y, sz))) { ctx.fillStyle = '#d8c890'; ctx.beginPath(); ctx.arc(x, y, sz * 0.22, 0, 6.3); ctx.fill(); }
+    if (sz >= 13) { if (ic.txt && 'CBA'.indexOf(ic.txt) >= 0) P.text(ic.txt, Math.round(x), Math.round(y - 4), '#ffffff', { a: 'c', ol: 'full' });
+      if (ic.pips) for (let q2 = 0; q2 < ic.pips; q2++) { P.rect(Math.round(x - ic.pips * 2.5 + q2 * 5), Math.round(y + sz / 2 - 1), 4, 3, '#1b1621'); P.rect(Math.round(x - ic.pips * 2.5 + q2 * 5) + 1, Math.round(y + sz / 2), 2, 1, '#ffe9a0'); } }
+    ctx.globalAlpha = a0;
+  }
+  function treeFit() {   /* 보이는 마디가 다 들어오는 자리 · 배율 */
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const n of D.TREE) if (treeVis(n) || treeBud(n)) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    const vh = H - TREE_PH - TREE_VT, z = Math.max(TZ0, Math.min(1.15, Math.min((W - 30) / ((x1 - x0 + 1.4) * TREE_U), (vh - 30) / ((y1 - y0 + 1.4) * TREE_U))));
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z };
+  }
+  function treeZoom(f, px, py) {   /* (px, py) 화면 점을 붙잡고 배율 바꾸기 */
+    const c = S.tcam; if (!c) return; const vh = H - TREE_PH - TREE_VT, cx = W / 2, cy = TREE_VT + vh / 2, z1 = Math.max(TZ0, Math.min(TZ1, c.tz * f)); if (px == null) { px = cx; py = cy; }
+    const wx = c.tx + (px - cx) / (TREE_U * c.tz), wy = c.ty + (py - cy) / (TREE_U * c.tz); c.tz = z1; c.tx = wx - (px - cx) / (TREE_U * z1); c.ty = wy - (py - cy) / (TREE_U * z1);
+  }
+  function treeSelect(id) { if (S.treeSel !== id) { S.treeSel = id; S.tselT = S.t; } }
+  function treeBuy(n) {
+    if (META.orig < n.c) { toast('기원석이 모자라요'); S.tshake = S.t; return; }
+    const before = D.TREE.filter(t => treeVis(t) || treeBud(t)).map(t => t.id);
+    META.orig -= n.c; META.nodes[n.id] = 1; save(); snd('tierup'); S.treeFx = { id: n.id, t0: S.t, sec: n.sec };
+    // 새로 보이게 된 마디: 가지가 자라 나오는 시각을 하나씩 늦춰 잡는다 → 화면이 그쪽을 살짝 따라간다
+    let i = 0, sx = n.x, sy = n.y, cnt = 1; for (const t of D.TREE) { if (t.req === n.id) { S.trev[t.id] = S.t + 0.3 + i * 0.12; i++; sx += t.x; sy += t.y; cnt++; } }
+    for (const t of D.TREE) if ((treeVis(t) || treeBud(t)) && before.indexOf(t.id) < 0 && S.trev[t.id] == null) S.trev[t.id] = S.t + 0.55 + i * 0.05;
+    for (const t of D.TREE) if (treeBud(t) && S.trev[t.id] == null) S.trev[t.id] = S.t + 0.6;
+    if (S.tcam) { S.tcam.tx += (sx / cnt - S.tcam.tx) * 0.6; S.tcam.ty += (sy / cnt - S.tcam.ty) * 0.6; }
   }
   function drawTree() {
-    const cam = S.tcam || (S.tcam = { x: 0, y: 0 }), VT = 32, VB = H - 92, cx = W / 2, cy = VT + (VB - VT) / 2, ctx = P.ctx;
-    cam.x = Math.max(-5.5, Math.min(8.5, cam.x)); cam.y = Math.max(-7.5, Math.min(8.5, cam.y));
-    P.rect(0, 0, W, H, '#120e17');
-    const X = n => Math.round(cx + (n.x - cam.x) * TREE_U), Y = n => Math.round(cy + (n.y - cam.y) * TREE_U), byId = {}; for (const n of D.TREE) byId[n.id] = n;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, VT, W, VB - VT); ctx.clip();
-    for (let gx = -8; gx <= 11; gx++) for (let gy = -10; gy <= 11; gy++) { const px = Math.round(cx + (gx + 0.5 - cam.x) * TREE_U), py = Math.round(cy + (gy + 0.5 - cam.y) * TREE_U); if (px > -4 && px < W + 4 && py > VT - 4 && py < VB + 4) P.rect(px, py, 1, 1, '#2a2233'); }   /* 바탕 점 격자 */
-    // 가지: 부모 → 자식. 열린 가지는 구역 색, 지금 열 수 있는 가지는 흰 점선이 흐름
-    for (const n of D.TREE) { if (!n.req) continue; const q = byId[n.req], own = treeOwn(n.id), can = treeCan(n), col = own ? D.TREE_SEC[n.sec].col : treeOwn(n.req) ? '#6a5f76' : '#332a3c';
-      ctx.strokeStyle = col; ctx.lineWidth = own ? 3 : 2; ctx.beginPath(); ctx.moveTo(X(q), Y(q)); ctx.lineTo(X(n), Y(n)); ctx.stroke();
-      if (can) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.setLineDash([3, 5]); ctx.lineDashOffset = -S.t * 14; ctx.beginPath(); ctx.moveTo(X(q), Y(q)); ctx.lineTo(X(n), Y(n)); ctx.stroke(); ctx.setLineDash([]); } }
-    // 구역 이름
-    const LAB = { research: [0, -8.1], supply: [-5, 0.9], unit: [-3, 3.9], shop: [0, 8.9], core: [7, -0.8], lot: [4.6, 4.7], etc: [2.6, -1.7] };
-    for (const k in LAB) { const lx = Math.round(cx + (LAB[k][0] - cam.x) * TREE_U), ly = Math.round(cy + (LAB[k][1] - cam.y) * TREE_U); P.text(D.TREE_SEC[k].name, lx, ly, D.TREE_SEC[k].col, { a: 'c', ol: 'full' }); }
-    // 마디
-    for (const n of D.TREE) { const x = X(n), y = Y(n); if (x < -20 || x > W + 20 || y < VT - 20 || y > VB + 20) continue;
-      const own = treeOwn(n.id), can = treeCan(n), sel = S.treeSel === n.id, sc = D.TREE_SEC[n.sec].col, R = n.id === 'seal' ? TREE_R + 3 : TREE_R;
-      ctx.fillStyle = sel ? '#ffffff' : own ? sc : can ? (Math.floor(S.t * 2.5) % 2 ? '#ffffff' : '#b8aec2') : '#3a3044'; ctx.beginPath(); ctx.arc(x, y, R + 2, 0, 6.3); ctx.fill();
-      ctx.fillStyle = own ? '#2b2433' : can ? '#3b3142' : '#1b1621'; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.fill();
-      if (own) { ctx.globalAlpha = 0.28; ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(x, y, R, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
-      treeIcon(n, x, y, own || can);
-      if (!own && !can) { P.rect(x + 5, y + 5, 9, 8, '#120e17'); P.icon('lock', x + 7, y + 7, 1, false); }
-      P.hits.push({ x: x - R - 3, y: Math.max(VT, y - R - 3), w: R * 2 + 6, h: R * 2 + 6, fn: () => { S.treeSel = n.id; snd('card'); }, on: true, z: 1, label: 'node:' + n.id }); }
+    const ctx = P.ctx, byId = treeById(), VT = TREE_VT, VB = H - TREE_PH, cx = W / 2, cy = VT + (VB - VT) / 2, dt = Math.min(0.05, Math.max(0, S.t - (S.tLast || 0)));
+    if (!S.tcam || S.tLast == null || S.t - S.tLast > 0.4) {   /* 들어온 순간: 보이는 만큼만 화면에 맞추고, 뿌리부터 차례로 자란다 */
+      for (const n of D.TREE) { const k = treeArt(n); if (k) P.img('img/i/' + k + '.png'); }   /* 심볼 그림 미리 불러 두기 */
+      const f = treeFit(); S.tcam = { x: f.x, y: f.y, z: f.z * 0.72, tx: f.x, ty: f.y, tz: f.z }; S.trev = {}; S.tp = {}; S.tpin = null; S.tdrag = null; S.tOrig = META.orig;
+      for (const n of D.TREE) if (treeVis(n) || treeBud(n)) S.trev[n.id] = S.t + 0.05 + (n.dp || 0) * 0.07 + (treeBud(n) ? 0.1 : 0);
+      if (!S.treeSel || !byId[S.treeSel] || !treeVis(byId[S.treeSel])) { const c = D.TREE.filter(n => treeCan(n)).sort((a, b) => a.c - b.c)[0]; S.treeSel = c ? c.id : 'seal'; S.tselT = S.t; }
+    }
+    S.tLast = S.t; const cam = S.tcam;
+    { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const n of D.TREE) if (treeVis(n)) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+      cam.tx = Math.max(x0 - 1.5, Math.min(x1 + 1.5, cam.tx)); cam.ty = Math.max(y0 - 1.5, Math.min(y1 + 1.5, cam.ty)); cam.tz = Math.max(TZ0, Math.min(TZ1, cam.tz)); }
+    const ek = S.tdrag || S.tpin ? 1 : Math.min(1, dt * 11); cam.x += (cam.tx - cam.x) * ek; cam.y += (cam.ty - cam.y) * ek; cam.z += (cam.tz - cam.z) * ek;
+    const z = cam.z, U = TREE_U * z, X = n => cx + (n.x - cam.x) * U, Y = n => cy + (n.y - cam.y) * U;
+    const ap = n => { const t0 = S.trev[n.id]; return t0 == null ? 1 : Math.max(0, Math.min(1, (S.t - t0) / 0.45)); };   /* 0 → 1: 가지가 자라고(앞 60%) 마디가 튀어나온다(뒤 50%) */
+    const nodeR = n => (TREE_HUB[n.id] ? 13 : 10.5) * Math.pow(z, 0.85);
+    // ── 바탕: 깊은 보라 + 구역 색 성운 + 별
+    P.rect(0, 0, W, H, '#0e0a15'); ctx.save(); ctx.beginPath(); ctx.rect(0, VT, W, VB - VT); ctx.clip();
+    const cen = {}; for (const n of D.TREE) if (treeVis(n)) { const c = cen[n.sec] || (cen[n.sec] = { x: 0, y: 0, n: 0, own: 0 }); c.x += n.x; c.y += n.y; c.n++; if (treeOwn(n.id)) c.own++; }
+    const neb = (wx, wy, rad, col, a) => { const px = cx + (wx - cam.x) * U, py = cy + (wy - cam.y) * U, r = rad * U; if (px < -r || px > W + r || py < VT - r || py > VB + r) return; const g = ctx.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(px - r, py - r, r * 2, r * 2); ctx.globalAlpha = 1; };
+    neb(0, 0, 5.5, '#5a4a8a', 0.5);
+    for (const k in cen) { const c = cen[k]; if (k === 'etc' && c.n < 2) continue; neb(c.x / c.n, c.y / c.n, 3.2 + Math.sqrt(c.n) * 0.9, D.TREE_SEC[k].col, 0.07 + Math.min(0.13, c.own * 0.02) + 0.02 * Math.sin(S.t * 0.7 + tHash(k) * 6)); }
+    for (let i = 0; i < 80; i++) { const h1 = tHash('s' + i), h2 = tHash('t' + i * 7), par = 0.35 + h1 * 0.4, px = cx + ((h1 * 2 - 1) * 16 - cam.x * par) * U * 0.8, py = cy + ((h2 * 2 - 1) * 16 - cam.y * par) * U * 0.8; if (px < 0 || px > W || py < VT || py > VB) continue;
+      const tw = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(S.t * (0.8 + h2 * 1.6) + h1 * 20)); ctx.globalAlpha = tw; P.rect(Math.round(px), Math.round(py), i % 9 === 0 ? 2 : 1, i % 9 === 0 ? 2 : 1, i % 4 === 0 ? '#ffe9b8' : '#b9b0e0'); } ctx.globalAlpha = 1;
+    // ── 가지: 부모 → 자식을 살짝 휜 선으로. 자라는 중이면 그만큼만 그린다
+    const curve = (q, n) => { const x0 = X(q), y0 = Y(q), x1 = X(n), y1 = Y(n), dx = x1 - x0, dy = y1 - y0, sg = tHash(n.id + 'c') > 0.5 ? 1 : -1, b = 0.13 + tHash(n.id + 'b') * 0.1; return { x0, y0, x1, y1, mx: (x0 + x1) / 2 - dy * b * sg, my: (y0 + y1) / 2 + dx * b * sg }; };
+    const cpt = (c, t) => { const u = 1 - t; return [u * u * c.x0 + 2 * u * t * c.mx + t * t * c.x1, u * u * c.y0 + 2 * u * t * c.my + t * t * c.y1]; };
+    const stroke = (c, t1, col, lw, a, dash) => { ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; if (dash) { ctx.setLineDash(dash); ctx.lineDashOffset = -S.t * 12; } ctx.beginPath(); ctx.moveTo(c.x0, c.y0); for (let i = 1; i <= 10; i++) { const p = cpt(c, t1 * i / 10); ctx.lineTo(p[0], p[1]); } ctx.stroke(); if (dash) ctx.setLineDash([]); ctx.globalAlpha = 1; };
+    for (const n of D.TREE) { if (!n.req) continue; const vis = treeVis(n), bud = !vis && treeBud(n); if (!vis && !bud) continue; const q = byId[n.req], c = curve(q, n), g = easeO(ap(n) / 0.6), sc = D.TREE_SEC[n.sec].col, own = treeOwn(n.id);
+      if ((c.x0 < -30 && c.x1 < -30) || (c.x0 > W + 30 && c.x1 > W + 30) || (c.y0 < VT - 30 && c.y1 < VT - 30) || (c.y0 > VB + 30 && c.y1 > VB + 30) || g <= 0) continue;
+      if (bud) { stroke(c, g * 0.55, '#4a3f5c', Math.max(1, 1.5 * z), 0.55, [1, 4]); continue; }
+      if (own) { stroke(c, g, sc, Math.max(3, 6 * z), 0.2); stroke(c, g, sc, Math.max(1.5, 2.6 * z), 0.95); stroke(c, g, '#ffffff', Math.max(0.6, 0.9 * z), 0.55);
+        const ph = (S.t * 0.42 + tHash(n.id)) % 1, p = cpt(c, ph); if (g >= 1 && z > 0.45) { ctx.globalAlpha = Math.sin(ph * Math.PI); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1, 1.6 * z), 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; } }
+      else if (treeCan(n)) { stroke(c, g, sc, Math.max(1.2, 2 * z), 0.45); stroke(c, g, '#ffffff', Math.max(0.8, 1.1 * z), 0.8, [2, 5]); }
+      else stroke(c, g, treeCond(n) && treeGate(n) ? '#6a5f76' : '#7a4a52', Math.max(1, 1.6 * z), 0.7, [3, 4]);
+    }
+    // ── 구역 이름: 그 구역을 하나라도 열었을 때만, 가장 바깥 마디 너머에
+    if (z > 0.4) for (const k in cen) { const c = cen[k]; if (!c.own || k === 'etc') continue; let far = null, fd = -1; for (const n of D.TREE) if (n.sec === k && treeVis(n)) { const d = Math.hypot(n.x, n.y); if (d > fd) { fd = d; far = n; } }
+      const a = Math.atan2(far.y, far.x), lx = cx + (far.x + Math.cos(a) * 1.15 - cam.x) * U, ly = cy + (far.y + Math.sin(a) * 1.15 - cam.y) * U; ctx.globalAlpha = 0.9; P.text(D.TREE_SEC[k].name, Math.round(lx), Math.round(ly - 4), D.TREE_SEC[k].col, { a: 'c', ol: 'full' }); ctx.globalAlpha = 1; }
+    // ── 마디
+    const plate = (x, y, r, rad) => { ctx.beginPath(); ctx.moveTo(x - r + rad, y - r); ctx.lineTo(x + r - rad, y - r); ctx.lineTo(x + r, y - r + rad); ctx.lineTo(x + r, y + r - rad); ctx.lineTo(x + r - rad, y + r); ctx.lineTo(x - r + rad, y + r); ctx.lineTo(x - r, y + r - rad); ctx.lineTo(x - r, y - r + rad); ctx.closePath(); };
+    const fx = S.treeFx && S.t - S.treeFx.t0 < 0.9 ? S.treeFx : null;
+    for (const n of D.TREE) { const vis = treeVis(n), bud = !vis && treeBud(n); if (!vis && !bud) continue; const x = X(n), y = Y(n); if (x < -24 || x > W + 24 || y < VT - 24 || y > VB + 24) continue;
+      const a1 = ap(n), pop = easeB((a1 - 0.5) / 0.5); if (a1 <= 0.5) continue; const sc = D.TREE_SEC[n.sec].col;
+      if (bud) { const r = Math.max(1.5, 3 * z) * pop; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(S.t * 2 + tHash(n.id) * 6); ctx.fillStyle = '#5a4d6e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; continue; }
+      const own = treeOwn(n.id), can = treeCan(n), pay = can && META.orig >= n.c, sel = S.treeSel === n.id, hub = !!TREE_HUB[n.id]; let r = nodeR(n) * pop;
+      if (fx && fx.id === n.id) { const u = (S.t - fx.t0) / 0.9; r *= 1 + 0.35 * Math.sin(Math.min(1, u * 2.2) * Math.PI) * (1 - u); }
+      const rad = hub ? r * 0.55 : r * 0.3;
+      if (own) { ctx.globalAlpha = 0.16 + 0.05 * Math.sin(S.t * 1.6 + tHash(n.id) * 6); ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, 6.3); ctx.fill(); ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(x, y, r * 1.45, 0, 6.3); ctx.fill(); ctx.globalAlpha = 1; }
+      if (pay) { const u = (S.t * 0.8 + tHash(n.id)) % 1; ctx.globalAlpha = (1 - u) * 0.8; ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = Math.max(1, 1.5 * z); plate(x, y, r + 2 + u * 7 * z, rad + u * 3); ctx.stroke(); ctx.globalAlpha = 1; }
+      plate(x, y, r + Math.max(1, 1.6 * z), rad + 1); ctx.fillStyle = sel ? '#ffffff' : own ? '#f0c860' : pay ? (0.5 + 0.5 * Math.sin(S.t * 5) > 0.5 ? '#fff3c4' : '#d8c080') : can ? '#a89cc0' : '#4a3f58'; ctx.fill();
+      plate(x, y, r, rad); ctx.fillStyle = own ? '#2c2238' : can ? '#3a2f48' : '#18131f'; ctx.fill();
+      if (own) { ctx.globalAlpha = 0.34; plate(x, y, r, rad); ctx.fillStyle = sc; ctx.fill(); ctx.globalAlpha = 0.16; plate(x, y - r * 0.45, r * 0.55, rad * 0.5); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.globalAlpha = 1; }
+      treeIcon(n, x, y, own || can, Math.max(5, r * 1.5));
+      if (!own && !can && z > 0.55) { const bx = Math.round(x + r - 4), by2 = Math.round(y + r - 4); P.rect(bx - 1, by2 - 1, 9, 9, '#0e0a15'); P.icon('lock', bx + 1, by2 + 1, 1, false); }
+      if (sel) { const b = r + 4 + Math.sin(S.t * 4) * 1.2, L = Math.max(3, r * 0.5); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; for (const [sx2, sy2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.beginPath(); ctx.moveTo(x + sx2 * b, y + sy2 * (b - L)); ctx.lineTo(x + sx2 * b, y + sy2 * b); ctx.lineTo(x + sx2 * (b - L), y + sy2 * b); ctx.stroke(); } }
+      const hr = Math.max(r + 4, 12); if (!(x > W - 86 && y > VB - 30)) P.hits.push({ x: x - hr, y: Math.max(VT, y - hr), w: hr * 2, h: Math.max(0, Math.min(VB, y + hr) - Math.max(VT, y - hr)), fn: () => { treeSelect(n.id); snd('card'); }, on: true, z: 1, label: 'node:' + n.id }); }
+    // ── 방금 연 마디: 번쩍 → 고리 둘 → 불티
+    if (fx && byId[fx.id]) { const f = byId[fx.id], u = (S.t - fx.t0) / 0.9, x = X(f), y = Y(f), r = nodeR(f), col = D.TREE_SEC[fx.sec].col;
+      if (u < 0.35) { ctx.globalAlpha = 1 - u / 0.35; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r * (1.2 + u * 3), 0, 6.3); ctx.fill(); }
+      for (const [d, c2] of [[0, '#ffffff'], [0.14, col]]) { const v = (u - d) / 0.7; if (v > 0 && v < 1) { ctx.globalAlpha = 1 - v; ctx.strokeStyle = c2; ctx.lineWidth = 2.5 * (1 - v) + 0.5; ctx.beginPath(); ctx.arc(x, y, r + easeO(v) * 30 * Math.max(0.6, z), 0, 6.3); ctx.stroke(); } }
+      for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283 + tHash(fx.id + i) * 0.5, sp = (18 + tHash('p' + i) * 26) * Math.max(0.6, z), e = easeO(u), px = x + Math.cos(a) * sp * e, py = y + Math.sin(a) * sp * e + u * u * 8; ctx.globalAlpha = Math.max(0, 1 - u * 1.1); P.rect(Math.round(px), Math.round(py), i % 3 ? 2 : 3, i % 3 ? 2 : 3, i % 2 ? '#ffe9a0' : col); }
+      ctx.globalAlpha = 1; }
     ctx.restore();
-    // 머리
-    P.panel(1, 1, W - 2, 30, '#3b3142'); P.text('성장 트리', 8, 6, C.y, { f: 'big', ol: 'full' }); P.inset(150, 8, 62, 14, '#241d2b'); P.icon('orig', 155, 11, 1, true); P.text(String(META.orig), 166, 11, C.c);
+    // ── 머리: 이름 · 기원석(쓸 때 숫자가 줄어드는 것이 보임) · 뒤로
+    S.tOrig = S.tOrig == null ? META.orig : Math.abs(S.tOrig - META.orig) < 0.6 ? META.orig : S.tOrig + (META.orig - S.tOrig) * Math.min(1, dt * 9);
+    P.panel(1, 1, W - 2, 30, '#3b3142'); P.text('성장 트리', 8, 6, C.y, { f: 'big', ol: 'full' }); const spend = S.treeFx && S.t - S.treeFx.t0 < 0.5; P.inset(150, 8, 62, 14, spend ? '#4a3a24' : '#241d2b'); P.icon('orig', 155, 11, 1, true); P.text(String(Math.round(S.tOrig)), 166, 11, spend ? '#fff3c4' : C.c);
     P.btn(W - 50, 6, 44, 18, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } });
     const ownN = D.TREE.filter(t => treeOwn(t.id)).length; P.text(ownN + '/' + D.TREE.length, 122, 11, C.dim, { a: 'r' });
-    // 아래 설명 판
+    // ── 확대 · 축소 · 전체
+    P.ctx.globalAlpha = 0.75; P.rect(W - 82, VB - 26, 82, 26, '#0e0a15'); P.ctx.globalAlpha = 1;
+    P.btn(W - 78, VB - 22, 22, 18, '-', { col: 'gray', on: true, fn: () => treeZoom(1 / 1.35) }); P.btn(W - 54, VB - 22, 22, 18, '+', { col: 'gray', on: true, fn: () => treeZoom(1.35) }); P.btn(W - 30, VB - 22, 28, 18, '전체', { col: 'gray', on: true, fn: () => { const f = treeFit(); cam.tx = f.x; cam.ty = f.y; cam.tz = f.z; } });
+    // ── 아래 설명 판: 고른 마디가 바뀌면 아래에서 올라온다
     const n = byId[S.treeSel], y0 = VB; P.panel(1, y0, W - 2, H - y0 - 1, '#2a2132', '#63566d');
-    if (n) { const own = treeOwn(n.id), can = treeCan(n), sc = D.TREE_SEC[n.sec];
-      P.inset(8, y0 + 7, 30, 30, '#1b1621'); treeIcon(n, 23, y0 + 22, true);
-      P.text(n.name, 44, y0 + 6, C.y, { f: 'big', ol: 'full' }); P.text(sc.name, W - 10, y0 + 9, sc.col, { a: 'r' });
-      P.wrap(n.d, 44, y0 + 23, W - 54, C.tx);
-      const by = H - 30; let msg = null;
-      if (own) msg = ['열었습니다', C.g]; else if (n.req && !treeOwn(n.req)) msg = ['먼저: ' + byId[n.req].name, C.dim]; else if (!treeCond(n)) msg = ['조건: ' + D.condName(n.cond) + ' 클리어', '#ef9a3c']; else if (!treeGate(n)) msg = ['조건: ' + sc.name + ' 구역 ' + n.gate + '칸 열기', '#ef9a3c'];
-      if (msg) { P.text(msg[0], 10, by + 6, msg[1]); if (!own) { P.icon('orig', W - 44, by + 6, 1, true); P.text(String(n.c), W - 32, by + 6, C.dim); } }
-      else P.btn(8, by, 150, 24, '열기  ' + n.c, { icon: 'orig', col: META.orig >= n.c ? 'green' : 'off', on: true, fn: () => { if (META.orig < n.c) { toast('기원석이 모자라요'); return; } META.orig -= n.c; META.nodes[n.id] = 1; save(); snd('tierup'); S.treeFx = { id: n.id, t0: S.t }; } });
-    } else { P.text('마디를 누르면 설명이 나옵니다', 10, y0 + 10, C.dim); P.text('화면을 끌어서 둘러보세요', 10, y0 + 24, C.dim); P.text('기원석: 웨이브 +1 · 심판 +3 · 보스 +6', 10, y0 + 40, '#8f869a'); P.text('× 스테이지(1 · 2 · 3) × 난이도(1 · 2 · 3) + 첫 클리어 보너스', 10, y0 + 51, '#8f869a'); }
-    if (q.get('dev')) { P.btn(W - 106, H - 30, 48, 24, '전부', { col: 'gray', fn: () => { for (const t of D.TREE) META.nodes[t.id] = 1; for (const St of D.STAGES) META.prog[St.id] = 3; save(); } }); P.btn(W - 56, H - 30, 24, 24, '+50', { col: 'gray', fn: () => { META.orig += 50; save(); } }); P.btn(W - 30, H - 30, 26, 24, '0', { col: 'gray', fn: () => { META.nodes = {}; META.orig = 0; META.won = {}; META.prog = {}; META.legacy = 0; save(); } }); }   /* 시험용 단추는 주소 뒤 ?dev=1 일 때만 */
-    // 방금 연 마디: 고리 한 번
-    if (S.treeFx && S.t - S.treeFx.t0 < 0.5 && byId[S.treeFx.id]) { const f = byId[S.treeFx.id], u = (S.t - S.treeFx.t0) / 0.5; ctx.save(); ctx.beginPath(); ctx.rect(0, VT, W, VB - VT); ctx.clip(); ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(f), Y(f), TREE_R + 3 + u * 16, 0, 6.3); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1; }
+    if (n && treeVis(n)) { const own = treeOwn(n.id), can = treeCan(n), sc = D.TREE_SEC[n.sec], k = easeO((S.t - (S.tselT || 0)) / 0.2), oy = Math.round((1 - k) * 10);
+      ctx.save(); ctx.beginPath(); ctx.rect(2, y0 + 2, W - 4, H - y0 - 4); ctx.clip(); ctx.globalAlpha = k;
+      P.inset(8, y0 + 7 + oy, 30, 30, '#1b1621'); ctx.globalAlpha = 0.3 * k; P.rect(9, y0 + 8 + oy, 28, 28, sc.col); ctx.globalAlpha = k; treeIcon(n, 23, y0 + 22 + oy, true, 24);
+      P.text(n.name, 44, y0 + 6 + oy, C.y, { f: 'big', ol: 'full' }); P.text(sc.name, W - 10, y0 + 9 + oy, sc.col, { a: 'r' });
+      P.wrap(n.d, 44, y0 + 23 + oy, W - 54, C.tx);
+      // 조건 줄(슬롯바운드처럼 네모 칸: 채워지면 됨)
+      const cond = []; if (n.req && !treeOwn(n.req)) cond.push([false, '먼저: ' + byId[n.req].name]); if (n.cond != null) cond.push([treeCond(n), D.condName(n.cond) + ' 클리어']); if (n.gate) cond.push([treeGate(n), sc.name + ' 구역 ' + n.gate + '칸 열기 (' + Math.min(n.gate, treeGateN(n)) + '/' + n.gate + ')']);
+      if (!own) cond.forEach((c, i) => { const yy = y0 + 46 + i * 11 + oy; P.rect(10, yy, 8, 8, c[0] ? '#7ed06a' : '#ef9a3c'); P.rect(11, yy + 1, 6, 6, '#1b1621'); if (c[0]) P.rect(12, yy + 2, 4, 4, '#7ed06a'); P.text(c[1], 22, yy, c[0] ? '#9adf88' : '#ef9a3c'); });
+      const by = H - 30 + oy, sh = S.tshake && S.t - S.tshake < 0.3 ? Math.round(Math.sin((S.t - S.tshake) * 60) * 3) : 0;
+      if (own) { P.icon('check', 10, by + 7, 1, true); P.text('열었습니다', 22, by + 6, C.g); }
+      else if (can) P.btn(8 + sh, by, 150, 24, '열기  ' + n.c, { icon: 'orig', col: META.orig >= n.c ? 'green' : 'off', on: true, fn: () => treeBuy(n) });
+      else { P.text('조건을 채우면 열 수 있습니다', 10, by + 6, C.dim); P.icon('orig', W - 44, by + 6, 1, true); P.text(String(n.c), W - 32, by + 6, C.dim); }
+      ctx.restore(); ctx.globalAlpha = 1;
+    } else { P.text('마디를 누르면 설명이 나옵니다', 10, y0 + 10, C.dim); P.text('끌어서 둘러보고, 두 손가락으로 확대 · 축소', 10, y0 + 24, C.dim); P.text('기원석: 웨이브 +1 · 심판 +3 · 보스 +6', 10, y0 + 40, '#8f869a'); P.text('× 스테이지(1 · 2 · 3) × 난이도(1 · 2 · 3) + 첫 클리어 보너스', 10, y0 + 51, '#8f869a'); }
+    if (q.get('dev')) { P.btn(W - 106, H - 30, 48, 24, '전부', { col: 'gray', fn: () => { for (const t of D.TREE) META.nodes[t.id] = 1; for (const St of D.STAGES) META.prog[St.id] = 3; save(); S.tLast = null; } }); P.btn(W - 56, H - 30, 24, 24, '+50', { col: 'gray', fn: () => { META.orig += 50; save(); } }); P.btn(W - 30, H - 30, 26, 24, '0', { col: 'gray', fn: () => { META.nodes = {}; META.orig = 0; META.won = {}; META.prog = {}; META.legacy = 0; save(); S.tLast = null; S.treeSel = null; } }); }   /* 시험용 단추는 주소 뒤 ?dev=1 일 때만 */
   }
+  /* 트리 입력: 한 손가락 = 옮기기 · 두 손가락 = 확대/축소 · 휠 = 확대/축소 */
+  function treeDown(e, p) { const c = S.tcam; if (!c) return; S.tp = S.tp || {}; S.tp[e.pointerId] = { x: p.x, y: p.y }; const ids = Object.keys(S.tp);
+    if (ids.length >= 2) { const a = S.tp[ids[0]], b = S.tp[ids[1]]; S.tpin = { d0: Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), z0: c.tz }; if (S.tdrag) S.tdrag.moved = true; else S.tdrag = { sx: p.x, sy: p.y, cx: c.tx, cy: c.ty, moved: true }; }
+    else S.tdrag = { sx: p.x, sy: p.y, cx: c.tx, cy: c.ty, moved: false }; }
+  function treeMove(e, p) { const c = S.tcam, d = S.tdrag; if (!c || !d) return; if (S.tp && S.tp[e.pointerId]) S.tp[e.pointerId] = { x: p.x, y: p.y };
+    if (S.tpin) { const ids = Object.keys(S.tp); if (ids.length >= 2) { const a = S.tp[ids[0]], b = S.tp[ids[1]], dd = Math.max(8, Math.hypot(a.x - b.x, a.y - b.y)), f = S.tpin.z0 * dd / S.tpin.d0 / c.tz; treeZoom(f, (a.x + b.x) / 2, (a.y + b.y) / 2); c.x = c.tx; c.y = c.ty; c.z = c.tz; } return; }
+    if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > 5) d.moved = true; if (d.moved) { c.tx = c.x = d.cx - (p.x - d.sx) / (TREE_U * c.z); c.ty = c.y = d.cy - (p.y - d.sy) / (TREE_U * c.z); } }
+  function treeUp(e) { if (S.tp) delete S.tp[e.pointerId]; if (S.tpin) { S.tpin = null; if (S.tdrag && S.tcam) { const ids = Object.keys(S.tp || {}); if (ids.length) { const a = S.tp[ids[0]]; S.tdrag = { sx: a.x, sy: a.y, cx: S.tcam.tx, cy: S.tcam.ty, moved: true }; return true; } } } return false; }
   // ───── 화면 위 연출(빛 덩어리 · 색종이 · 가운데 알림)
   // 소환 빛꼬리: 복권 칸에서 태어날 자리까지 휘어 날아가는 빛줄기(부드러운 선 · 뒤로 갈수록 가늘고 옅게) + 도착 순간 빛살
   function cometFx(c, k) {
@@ -733,17 +816,17 @@
     if (S.ab.kind === 'same') abDo('take'); else S.modal = { type: 'absorb', src: s.id, dst: d.id };   /* 같은 흔적은 고를 것이 없으니 바로 · 나머지는 고르기 */
   }
   function down(e) { e.preventDefault(); if (window.SND5) SND5.init(); const p = ptr(e), h = at(p.x, p.y); S.pressed = h; S.down = true;
-    if (S.screen === 'tree') { const c = S.tcam || (S.tcam = { x: 0, y: 0 }); S.tdrag = { sx: p.x, sy: p.y, cx: c.x, cy: c.y, moved: false }; return; }   /* 트리 화면: 끌어서 둘러보기 */
+    if (S.screen === 'tree') { treeDown(e, p); return; }   /* 트리 화면: 끌어서 둘러보기 */
     if (S.tip && G && (S.modal || (S.tip.id !== (h && h.fn && h.fn.unit) && p.y >= FY && p.y < FY + FH && !(h && h.fn && (h.fn.unit || h.fn.field))))) S.tip = null;   /* 전장 위 단추를 눌러도 정보 창은 바로 꺼짐 */
     if (S.modal || !G) return;
     if (S.ab && S.ab.phase === 'done' && S.t - S.ab.t0 > 0.25) S.ab = null;   /* 결과를 보는 중에 다른 곳을 누르면 바로 닫힘 */
     const uid = h && h.fn && (h.fn.unit && h.z >= 1 ? h.fn.unit : (h.fn.unit || h.fn.field) ? unitAt(p.x, p.y) : null);   /* 겹쳐 있으면 누른 곳에 가장 가까운 유닛 */ if (S.tip && S.tip.id !== uid && p.y >= FY && p.y < FY + FH) S.tip = null; if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
-  function move(e) { if (S.screen === 'tree' && S.tdrag) { const p = ptr(e), d = S.tdrag; if (Math.abs(p.x - d.sx) + Math.abs(p.y - d.sy) > 5) d.moved = true; if (d.moved) { S.tcam.x = d.cx - (p.x - d.sx) / TREE_U; S.tcam.y = d.cy - (p.y - d.sy) / TREE_U; } return; }
+  function move(e) { if (S.screen === 'tree' && S.tdrag) { treeMove(e, ptr(e)); return; }
     if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) S.drag.moved = true; if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
       if (s0 && d0 && !s0.lock && (!S.ab || S.ab.phase !== 'peek' || S.ab.dst !== ov || S.ab.src !== s0.id)) { const op = S.ab && S.ab.phase === 'peek' ? S.ab.open : 0; S.ab = Object.assign(abSnap(s0, d0), { phase: 'peek', t0: S.t, open: op }); snd('card'); } } }
   function up(e) {
     const p = ptr(e), h = at(p.x, p.y), d = S.drag; S.drag = null; S.down = false;
-    if (S.tdrag) { const td = S.tdrag; S.tdrag = null; if (td.moved) return; }   /* 트리를 끌던 손을 떼면 누르기로 치지 않음 */
+    if (S.tdrag) { if (treeUp(e)) return; const td = S.tdrag; S.tdrag = null; if (td.moved) return; }   /* 트리를 끌던 손을 떼면 누르기로 치지 않음 */
     if (d && G) {
       if (d.moved) { S.tip = null; if (S.absorb) { const tgt = unitAt(p.x, p.y + 2, d.id); if (tgt) { tryAbsorb(d.id, tgt); S.dirty = true; } }   /* 흡수 단추가 켜져 있을 때만 먹임 · 먹인 뒤에도 단추는 켜진 채(다시 눌러야 꺼짐) */
         else if (placeOk(p.x, p.y + 6)) { const v = unpos(p.x, p.y + 6); G.moveUnit(d.id, v.a, v.l); S.dirty = true; } }   /* 평소에는 겹쳐도 그 자리에 놓음 */
@@ -779,7 +862,8 @@
   }
   window.addEventListener('load', async () => {
     cv = document.getElementById('cv'); P.init(cv); resize(); window.addEventListener('resize', resize);
-    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; });
+    setTimeout(() => { for (const n of D.TREE) { const k = treeArt(n); if (k) P.img('img/i/' + k + '.png'); } }, 400);   /* 성장 트리 심볼 미리 불러 두기(들어갔을 때 빈 칸으로 보이지 않게) */
+    cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; S.tdrag = null; S.tpin = null; S.tp = {}; }); cv.addEventListener('wheel', e => { if (S.screen === 'tree' && S.tcam) { e.preventDefault(); const p = ptr(e); treeZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, p.x, p.y); } }, { passive: false });
     try { await Promise.all([document.fonts.load('16px NeoDGM', '가Aa1'), document.fonts.load('12px Galmuri11', '가')]); } catch (e) { }
     P.img(BG.src); for (const St of D.STAGES) P.img(St.bg); for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
     if (window.SND5) SND5.set(!META.mute); if (q.get('start')) startRun();
