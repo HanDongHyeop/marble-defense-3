@@ -108,7 +108,7 @@
   // 복권 그림(유닛 5계열 말고)
   D.SPECIAL = {
     blank: { name: '꽝', d: '아무 일도 없음', w: 20, open: true },
-    gold:  { name: '금화', d: '골드 +25', w: 5, open: true },
+    gold:  { name: '금화', d: '골드 +10', w: 5, open: true },
     free:  { name: '한 번 더', d: '다음 긁기 공짜', w: 4, open: true },
     joker: { name: '조커', d: '이 복권에서 가장 많이 나온 유닛 그림으로 침', w: 3, open: true },
     peek:  { name: '돋보기', d: '안 긁은 칸 2개를 미리 보여 줌', w: 3, node: 'sp_peek' },
@@ -145,7 +145,7 @@
     whet:  { name: '숫돌', d: '모든 아군 공격력 +10%', p: 4 }, armor: { name: '가죽 갑옷', d: '모든 아군 생명력 +15%', p: 4 },
     metro: { name: '메트로놈', d: '모든 아군 공속 +8%', p: 4 }, scope: { name: '망원경', d: '원거리 아군 사거리 +30', p: 3 },
     medkit:{ name: '구급상자', d: '전투 중 1초마다 생명력 1% 회복', p: 4 }, flag: { name: '깃발', d: '맨 앞 칸 아군이 받는 피해 −15%', p: 3 },
-    trap:  { name: '덫', d: '전투 시작 때 앞선 적 3마리 2초 기절', p: 3 }, piggy: { name: '저금통', d: '웨이브 보상 골드 +20', p: 3 },
+    trap:  { name: '덫', d: '전투 시작 때 앞선 적 3마리 2초 기절', p: 3 }, piggy: { name: '저금통', d: '웨이브 보상 골드 +5', p: 3 },
     horn:  { name: '확성기', d: '흔적 효과 +20%', p: 5 }, reserve: { name: '예비 병력', d: '유닛 한도 +1', p: 6 },
     charm: { name: '부적', d: '목숨 +2', p: 3 }, powder: { name: '화약', d: '번지는 피해 +30%', p: 4 },
     // v5.5: 아이템 6종
@@ -185,13 +185,13 @@
     N('fA', 'research', 'A 스톤', '3성 1명 → 다음 유닛 등급 +3', 55, 'fB', 2, -6, { txt: 'A', col: '#ffb030' }, { cond: 3 });
     // 보급(왼쪽)
     N('life1', 'supply', '추가 목숨 Ⅰ', '목숨 +1', 1, 'seal', -1, 0, { bm: 'heart' });
-    N('gold1', 'supply', '초기 보급', '시작 골드 +20', 2, 'life1', -2, 0, { bm: 'gold' });
+    N('gold1', 'supply', '초기 보급', '시작 골드 +5', 2, 'life1', -2, 0, { bm: 'gold' });
     N('shield', 'supply', '초보 방패', '1~4웨이브에서 첫 목숨 손실을 한 번 막음', 4, 'life1', -2, -1, { bm: 'shield' });
-    N('gold2', 'supply', '보급 창고', '시작 골드 +20 더', 7, 'gold1', -3, 0, { bm: 'bag' });
-    N('int', 'supply', '전술 이자', '웨이브마다 가진 골드의 10%(최대 +20)', 8, 'gold2', -4, 0, { bm: 'chart' });
+    N('gold2', 'supply', '보급 창고', '시작 골드 +5 더', 7, 'gold1', -3, 0, { bm: 'bag' });
+    N('int', 'supply', '전술 이자', '웨이브마다 가진 골드의 10%(최대 +5)', 8, 'gold2', -4, 0, { bm: 'chart' });
     N('life2', 'supply', '추가 목숨 Ⅱ', '목숨 +1 더', 12, 'gold1', -2, 1, { bm: 'heart', pips: 2 });
     N('gate', 'supply', '관문 회복', '심판 · 보스 웨이브를 이기면 목숨 +1', 24, 'shield', -3, -1, { bm: 'aup' }, { cond: 0 });
-    N('win', 'supply', '승리 보너스', '웨이브를 이길 때마다 골드 +3', 22, 'int', -5, 0, { bm: 'star' }, { cond: 3 });
+    N('win', 'supply', '승리 보너스', '웨이브를 이길 때마다 골드 +1', 22, 'int', -5, 0, { bm: 'star' }, { cond: 3 });
     N('ess', 'supply', '비상 정수', '정수 2개를 들고 시작', 15, 'win', -5, -1, { bm: 'ess' }, { cond: 3, gate: 8 });
     // 유닛(왼쪽 아래)
     N('cap1', 'unit', '지휘 한도 Ⅰ', '유닛 한도 +1(6명)', 6, 'seal', -1, 1, { bm: 'unit' });
@@ -224,9 +224,9 @@
     N('r4c', 'research', '신화 연구 Ⅲ', '신화 확률 0.6% → 0.9%', 400, 'r4b', -3, -7, { gem: 4, pips: 3 }, { cond: 8 });
     N('stand', 'research', '스톤 가판대', '판 안에서 기원석으로 운명 스톤을 바로 산다', 60, 'fA', 2, -7, { txt: '$', col: '#7fd6f2' }, { cond: 4 });
     N('life3', 'supply', '추가 목숨 Ⅲ', '목숨 +1 더', 60, 'life2', -3, 1, { bm: 'heart', pips: 3 }, { cond: 1 });
-    N('gold3', 'supply', '군자금', '시작 골드 +30 더', 45, 'gold2', -4, -1, { bm: 'bag', pips: 2 }, { cond: 1 });
-    N('int2', 'supply', '복리', '전술 이자 한도 +10(최대 +30)', 70, 'int', -4, 1, { bm: 'chart', pips: 2 }, { cond: 4 });
-    N('win2', 'supply', '승전 포상', '웨이브를 이길 때마다 골드 +3 더', 90, 'win', -6, 0, { bm: 'star', pips: 2 }, { cond: 4 });
+    N('gold3', 'supply', '군자금', '시작 골드 +10 더', 45, 'gold2', -4, -1, { bm: 'bag', pips: 2 }, { cond: 1 });
+    N('int2', 'supply', '복리', '전술 이자 한도 +3(최대 +8)', 70, 'int', -4, 1, { bm: 'chart', pips: 2 }, { cond: 4 });
+    N('win2', 'supply', '승전 포상', '웨이브를 이길 때마다 골드 +1 더', 90, 'win', -6, 0, { bm: 'star', pips: 2 }, { cond: 4 });
     N('ess2', 'supply', '정수 비축', '정수 2개를 더 들고 시작', 110, 'ess', -6, -1, { bm: 'ess', pips: 2 }, { cond: 7 });
     N('mast', 'unit', '계열 숙련', '계열 숙련이 열린다(계열마다 생명력 · 공격력을 조금씩 올림)', 30, 'cap1', -1, 2, { bm: 'swords', pips: 1 }, { cond: 0 });
     /* v6.15(2026-12-04): 자리 = 위 N(...) 의 격자 좌표 그대로(슬롯바운드처럼 가로 · 세로 · 대각선으로 뻗는 가는 직선). v6.14 의 휘는 가지 계산은 뺐다(오너: 영상 그대로).
@@ -283,14 +283,14 @@
   D.WAVES = D.WAVE_SETS.map((v, w) => v && Object.assign({ m: v[0] }, D.waveKind(w)));   /* 옛 코드 · 도구용(첫째 구성) */
   // 웨이브 배율: 10웨이브까지는 예전 그대로, 그 뒤는 구간마다 기울기(D.WM)
   D.WM = [1.0, 1.7];   /* 봇으로 맞춤(2026-12-03): 11~20웨이브 +1.0씩 · 21~30웨이브 +1.7씩 */
-  D.waveMul = w => { const a = Math.min(w, 10), m = 1 + (a - 1) * 0.4 + Math.max(0, a - 5) * 0.2; return m + Math.max(0, Math.min(w, 20) - 10) * D.WM[0] + Math.max(0, w - 20) * D.WM[1]; };
+  D.waveMul = w => { const a = Math.min(w, 10), m = 1 + (a - 1) * 0.4 + Math.max(0, a - 5) * 0.2; return (m + Math.max(0, Math.min(w, 20) - 10) * D.WM[0] + Math.max(0, w - 20) * D.WM[1]) * D.ECO_K; };
   D.SPD_STEP = 0; D.SPD_MAX = 1;   /* v6.13 웨이브별 가속 없앰(슬롯바운드 실측: 1웨이브와 27웨이브 이동 속도가 같음) — 아래 MON_MOVE · UNIT_MOVE 를 처음부터 빠르게 */ //   /* v6.12 이동 속도(유닛 · 몬스터 모두): 웨이브마다 +4%, 최대 2.2배(30웨이브) — 뒤로 갈수록 전투가 빨리 붙는다(공속은 그대로) */
   D.speedMul = w => Math.min(D.SPD_MAX, 1 + (w - 1) * D.SPD_STEP);
-  D.waveAtk = w => 1 + (Math.min(w, 10) - 1) * 0.1 + Math.max(0, w - 10) * 0.06;
-  D.WAVE_GOLD = w => 70 + w * 12;
-  D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 3; D.NEW_TICKET = 20; D.PICKS = 3;   /* 한 판에서 고르는 횟수 */
+  D.ECO_A = 0.8; D.ECO_B = 0.45; D.ECO_BA = 0.65;   /* v6.16 몬스터 공격력 · 보스 생명력 · 보스 공격력 곱(봇으로 맞춤) */ D.waveAtk = w => (1 + (Math.min(w, 10) - 1) * 0.1 + Math.max(0, w - 10) * 0.06) * D.ECO_A;
+  D.WAVE_GOLD = w => 50 + w * 2;   /* v6.16: 웨이브마다 3~5번 긁을 만큼(예전 70 + 12w 는 뒤로 갈수록 9번 넘게 긁혔다) */ D.ECO_K = 0.45;   /* 몬스터 생명력 전체 곱(유닛이 덜 나오게 바꾼 만큼 봇으로 다시 맞춘 값) */
+  D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 5; D.SCRATCH_MAX = 6; D.NEW_TICKET = 10; D.FAIL_GOLD = 0.5;   /* v6.16 슬롯바운드 스핀(100 · +50씩 · 웨이브마다 6번 · 웨이브가 끝나면 처음 값으로)을 10분의 1로 옮김: 10 · 15 · 20 · 25 · 30 · 35(여섯 번 다 = 135). 웨이브에서 몬스터를 놓치면(실패) 보상 골드 절반 */ D.PICKS = 3;   /* 한 판에서 고르는 횟수 */
   D.FEAT_K = [[3, 0.35], [4, 0.35], [5, 0.22], [6, 0.08]];   /* 한 판에 주인공 계열이 몇 칸 깔리는지 [칸 수, 확률] */
-  D.CAP0 = 5; D.LIVES0 = 10; D.GOLD0 = 110;
+  D.CAP0 = 5; D.LIVES0 = 10; D.GOLD0 = 45;   /* 슬롯바운드 450 → 첫 웨이브에 세 번(10 + 15 + 20) */
   // 자리: 3줄 × 4칸. x = 기지에서 거리(0 = 성문, 1000 = 몬스터 나오는 곳). col 3이 맨 앞
   D.FIELD = 700; D.PLACE_MAX = 400; D.PLACE_MIN = 6;   /* 성문 바로 앞(6)부터 가운데를 조금 넘은 곳(400)까지 */ D.LAT = 70; D.MOVE = 62; D.UNIT_SCALE = 1.25; D.MON_MOVE = 1.4; D.UNIT_MOVE = 1.8;   /* 몬스터 이동 속도 ×1.3(2026-12-02 · 공속은 그대로) */ D.UNIT_WAIT = 1.2;   /* 유닛은 몬스터의 70% 속도 · 전투 시작 1.2초 동안은 제자리(몬스터가 먼저 다가옴) */ D.ADV_MAX = 390;   /* v6.15: 유닛은 가운데(350)를 조금 넘은 곳까지만 나간다 → 싸움이 가운데 ~ 가운데에서 적 쪽으로 조금 간 곳에서 붙는다(동굴 앞까지 달려가지 않음) */
   // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
@@ -338,8 +338,8 @@
   { const S3 = (st, sh, hd, bn) => ({ grunt: [1, 2, 3].map(i => st + '_normal_' + i), fast: [1, 2, 3].map(i => st + '_fast_' + i), brute: [1, 2, 3].map(i => st + '_giant_' + i), shoot: 'new_' + st + '_' + sh, shield: 'new_' + st + '_' + hd, boss: st + '_boss', boss2: st + '_boss2', boss3: st + '_boss3' });
     D.STAGES = [
       { id: 'meadow', name: '열린 초원', bg: 'img/bg/meadow.png', mul: 1, atk: 1, art: S3('meadow', 'acorn', 'shield'), names: ['돌뱀 석판', '고목 거인', '붉은 왕관 석상왕'], mn: { shoot: '도토리 투석꾼', shield: '이끼 방패석' } },
-      { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.8, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, art: S3('snow', 'snowball', 'mirror'), names: ['얼음뱀 석판', '서리 매머드', '보라 수정 여왕'], mn: { shoot: '눈덩이', shield: '얼음 거울' } },
-      { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 2.6, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['용암뱀 석판', '용암 거북', '흑요석 결정 거인'], mn: { shoot: '용암 풍선', shield: '숯 화로' } },
+      { id: 'snow', name: '얼어붙은 설원', bg: 'img/bg/snow.png', mul: 1.35, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, art: S3('snow', 'snowball', 'mirror'), names: ['얼음뱀 석판', '서리 매머드', '보라 수정 여왕'], mn: { shoot: '눈덩이', shield: '얼음 거울' } },
+      { id: 'volcano', name: '불타는 화산', bg: 'img/bg/volcano.png', mul: 1.7, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['용암뱀 석판', '용암 거북', '흑요석 결정 거인'], mn: { shoot: '용암 풍선', shield: '숯 화로' } },
     ]; }
   D.monArt = (stage, k, wave) => { const a = D.STAGES[stage].art[k]; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
   D.bgOf = (stage, diff) => D.STAGES[stage].bg.replace('.png', ['', '_n', '_h'][diff || 0] + '.png');   /* 난이도마다 시간대: 낮 · 노을 · 달밤 */

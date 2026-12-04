@@ -246,6 +246,7 @@
       else if (e.t === 'unit') { const u = G.unit(e.id); if (u) summonFx(u, e.cell); }
       else if (e.t === 'fuse') { snd('tierup'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.5, col: '#f2c84b', r: 16 }); sfx('crit', p.x, p.y - 8, { sc: 1.4 }); S.banner = { s: '같은 그림 3개! 전직', t0: S.t, col: '#f2c84b' }; } }
       else if (e.t === 'line') { snd('jackpot'); S.banner = { s: e.up ? '한 줄 당첨! 등급 +1' : '한 줄 당첨! 정수 +2', t0: S.t, col: '#f2c84b' }; S.glow = { col: '#f2c84b', t0: S.t, d: 1.2 }; }
+      else if (e.t === 'luck') { S.luckFx = { i: e.i, hit: e.hit, t0: S.t }; snd(e.hit ? 'tierup' : 'thud'); }
       else if (e.t === 'gain') { const c = cellRect(e.i); flo('+' + e.v, c.x + c.s / 2, c.y + 4, e.k === 'gold' ? '#f2c84b' : '#b98af0'); }
       else if (e.t === 'lvup') { const u = G.unit(e.id); if (u) { const p = uPos(u); flo('Lv +' + e.v, p.x, p.y - 26, '#7ed06a'); } }
       else if (e.t === 'absorb') { snd('merge'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: '#7ed06a', r: 12 }); flo(e.choice === 'conv' ? '레벨로!' : e.k, p.x, p.y - 26, '#7ed06a'); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
@@ -294,7 +295,7 @@
     P.btn(W - 32, 3, 28, 14, '나가기', { col: 'gray', fn: () => { S.modal = { type: 'quit' }; } });
   }
   // ───── 아래: 복권 기계
-  const WHY = { gold: '골드가 모자라요', cap: '유닛이 한도를 넘었어요 · 흡수로 줄이기', pending: '카드를 먼저 고르세요', none: '유닛이 없어요' };
+  const WHY = { max: '이번 웨이브는 다 긁었어요(6번)', gold: '골드가 모자라요', cap: '유닛이 한도를 넘었어요 · 흡수로 줄이기', pending: '카드를 먼저 고르세요', none: '유닛이 없어요' };
   const toast = s => { S.banner = { s, t0: S.t, col: '#e2574f' }; };
   function drawMachine() {
     if (G.phase !== 'prep' && S.tab) setTab(null);
@@ -331,7 +332,19 @@
     const cnt = {}; for (const c of G.ticket.cells) if (!c.open) cnt[c.sym] = (cnt[c.sym] || 0) + 1; let ix = rx + 4; const keys = Object.keys(cnt).sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); if (dealing) keys.length = 0; if (!keys.length && !dealing) P.text('다 긁었어요', rx + 4, y + 13, C.tx);
     for (const k of keys) { if (ix + 17 > rx + rw) break; P.icon(D.FAM[k] ? D.FAM[k].sym : k, ix, y + 13, 1, true); P.tiny(String(cnt[k]), ix + 11, y + 17, '#fff'); ix += 18; } y += 28;
     const bw = (rw - 2) >> 1, ntc = G.ticket.done || G.core('freshen') ? 0 : D.NEW_TICKET, pend = G.pending.length;
-    P.btn(rx, y, rw, 18, '새 판 ' + (ntc || ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend) { const r = G.newTicket(); if (!r.ok) toast(WHY.gold); } } }); y += 21;   /* 희귀도 올리기는 판 밖 트리의 연구로 옮김(2026-12-02) */
+    P.btn(rx, y, bw, 18, '새 판' + (ntc ? ' ' + ntc : ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend) { const r = G.newTicket(); if (!r.ok) toast(WHY.gold); } } });
+    { /* 행운: 그림 하나를 찍어 두고, 다음에 긁은 칸이 그 그림이면 2배(웨이브에 한 번). 찍어 두면 단추가 은은히 빛난다 */
+      const lx = rx + bw + 2, lw = rw - bw - 2, lon = prep && !pend && !dealing && !G.luckUsed && !G.ticket.done, armed = !!G.luck;
+      P.btn(lx, y, lw, 18, armed ? '' : '행운', { col: G.luckUsed ? 'off' : 'green', on: lon, fn: () => { if (lon) { S.modal = { type: 'luck' }; snd('card'); } else if (G.luckUsed) toast('행운은 웨이브에 한 번'); } });
+      if (armed) { const k = G.luck, gl = 0.55 + 0.45 * Math.sin(S.t * 4); P.icon(D.FAM[k] ? D.FAM[k].sym : k, lx + 5, y + 4, 1, true); P.text('x2', lx + lw - 4, y + 5, '#fff3c4', { a: 'r', ol: 'full' }); P.ctx.globalAlpha = gl; P.frame(lx - 1, y - 1, lw + 2, 20, '#fff3c4'); P.ctx.globalAlpha = gl * 0.5; P.frame(lx - 2, y - 2, lw + 4, 22, '#f2c84b'); P.ctx.globalAlpha = 1; }
+      if (G.luckUsed) P.tiny('사용함', lx + 4, y + 7, '#8f869a'); }
+    y += 21;
+    if (S.luckFx && S.t - S.luckFx.t0 < 1) { const f = S.luckFx, u = S.t - f.t0, c = cellRect(f.i), mx = c.x + c.s / 2, my = c.y + c.s / 2, ctx = P.ctx;   /* 행운 결과: 적중 = 금빛 번쩍 + 테 퍼짐 + 불티 + 'x2' 가 튀어 오름 · 빗나감 = 회색 테가 한 번 움츠러들고 '빗나감' 이 떨어짐 */
+      if (f.hit) { if (u < 0.25) { ctx.globalAlpha = 1 - u / 0.25; P.rect(c.x, c.y, c.s, c.s, '#fff3c4'); } const v = Math.min(1, u / 0.6); ctx.globalAlpha = 1 - v; ctx.strokeStyle = '#f2c84b'; ctx.lineWidth = 2; const g2 = c.s / 2 + easeO(v) * 14; ctx.strokeRect(mx - g2, my - g2, g2 * 2, g2 * 2);
+        for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.3, e = easeO(Math.min(1, u / 0.7)), d = (10 + (i % 4) * 6) * e + c.s / 3; ctx.globalAlpha = Math.max(0, 1 - u * 1.3); P.rect(Math.round(mx + Math.cos(a) * d), Math.round(my + Math.sin(a) * d + u * u * 10), 2, 2, i % 2 ? '#fff3c4' : '#f2c84b'); }
+        const pk = easeB(Math.min(1, u / 0.3)); ctx.globalAlpha = Math.max(0, Math.min(1, (1 - u) * 3)); P.text('x2', Math.round(mx), Math.round(c.y + 8 - pk * 6), '#fff3c4', { a: 'c', f: 'big', ol: 'full' }); P.text('행운 적중', Math.round(mx), Math.round(c.y + c.s - 13), '#f2c84b', { a: 'c', ol: 'full' }); }
+      else { const v = Math.min(1, u / 0.35), g2 = c.s / 2 + 4 - easeO(v) * 5; ctx.globalAlpha = Math.max(0, 1 - u * 1.6); ctx.strokeStyle = '#8f869a'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - g2, my - g2, g2 * 2, g2 * 2); ctx.globalAlpha = Math.max(0, 1 - u * 1.4); P.text('빗나감', Math.round(mx + Math.sin(u * 40) * (1 - v) * 2), Math.round(c.y + c.s - 16 + u * 6), '#b8b0c8', { a: 'c', ol: 'full' }); }
+      ctx.globalAlpha = 1; }   /* 희귀도 올리기는 판 밖 트리의 연구로 옮김(2026-12-02) */
     // 코어 4칸(오른쪽 칸에 자리가 있으면 여기, 없으면 아이템 줄 앞에)
     const coreSlot = (x, yy, sz, i) => { const k = G.cores[i]; P.inset(x, yy, sz, sz, k ? '#3f2d5a' : '#1b1620'); if (k) { pic('c_' + k, x + sz / 2, yy + sz / 2, sz >= 24 ? 22 : 16); if (S.ctip && S.ctip.k === k) P.frame(x, yy, sz, sz, C.p); P.hit(x, yy, sz, sz, () => { S.ctip = { k, x: x + sz / 2, y: yy, t0: S.t }; }, 1); } };
     const csz = Math.min(26, Math.floor(rw / 4) - 1), coreRight = y + 12 + csz <= bot + 1;
@@ -471,6 +484,12 @@
     } else if (M.type === 'faction') { overlay(); const x = 12, y = 90, w = 246, F = G.factions(); P.panel(x, y, w, 200, '#3b3142'); P.text('진영', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('2성부터 갈래의 역할에 따라 진영이 붙습니다. 같은 진영의 서로 다른 유닛이 2명 · 4명이면 켜집니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 52;
       for (const k in D.FACTION) { const Fd = D.FACTION[k], f = F[k]; P.inset(x + 8, yy, w - 16, 26, '#241d2b'); P.rect(x + 9, yy + 1, 3, 24, f.lv ? Fd.col : '#5c5266'); P.text(Fd.name + '  ' + f.n + '명', x + 16, yy + 3, f.lv ? Fd.col : C.dim); P.text(Fd.roles.join(' · '), x + w - 12, yy + 3, C.dim, { a: 'r' }); P.text('2명: ' + Fd.d.replace('{v}', Fd.v[0]) + '   4명: ' + Fd.v[1] + '%', x + 16, yy + 14, f.lv ? C.tx : '#6a5f76'); yy += 28; }
       P.btn(x + 83, y + 172, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
+    } else if (M.type === 'luck') { overlay(); const ks = G.luckSyms(), x = 20, w = W - 40, rows = Math.ceil(ks.length / 4), hh = 66 + rows * 46, y = Math.round((H - hh) / 2) - 20;   /* 행운: 이 복권에 깔린 그림(꽝 제외)을 늘어놓고 하나를 찍는다 → 찍으면 창이 닫힌다 · 그냥 닫으면 안 찍힘 */
+      P.panel(x, y, w, hh, '#3b3142'); P.text('행운', W / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text('그림 하나를 찍으세요', W / 2, y + 24, C.tx, { a: 'c' }); P.text('다음에 긁은 칸이 그 그림이면 2배 · 웨이브에 한 번', W / 2, y + 35, C.dim, { a: 'c' });
+      const cw = Math.floor((w - 16) / 4); ks.forEach((k, i) => { const cx2 = x + 8 + (i % 4) * cw, cy2 = y + 50 + Math.floor(i / 4) * 46, n = G.ticket.cells.filter(c => !c.open && c.sym === k).length, cur = G.luck === k;
+        P.inset(cx2 + 2, cy2, cw - 4, 42, cur ? '#5a4a22' : '#241d2b'); if (cur) P.frame(cx2 + 2, cy2, cw - 4, 42, '#f2c84b'); P.icon(D.FAM[k] ? D.FAM[k].sym : k, cx2 + (cw >> 1) - 7, cy2 + 3, 2, true); P.text(D.FAM[k] ? D.FAM[k].name : D.SPECIAL[k] ? D.SPECIAL[k].name : k, cx2 + (cw >> 1), cy2 + 20, C.tx, { a: 'c' }); P.tiny(n + '칸', cx2 + (cw >> 1) - 5, cy2 + 33, '#8f869a');
+        P.hit(cx2 + 2, cy2, cw - 4, 42, () => { if (G.setLuck(k)) { S.modal = null; snd('build'); } }, 2, 'luck:' + k); });
+      P.btn(W / 2 - 34, y + hh - 22, 68, 18, '닫기', { col: 'gray', on: true, fn: () => { S.modal = null; } });
     } else if (M.type === 'fate') { overlay(); const x = 12, y = 90, w = 246; P.panel(x, y, w, 190, '#3b3142'); P.text('운명 스톤', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('미션을 깨고 수령하면 다음에 새로 나오는 유닛의 등급이 오릅니다(열린 등급 안에서). 심판 웨이브를 이기면 새로 받고, 새 카드는 그 뒤에 만든 것만 셉니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 54;
       D.FATE.forEach((F, i) => { if (!G.fateOn(i)) { P.inset(x + 8, yy, w - 16, 30, '#241d2b'); P.icon('lock', x + 14, yy + 11, 1, true); P.text(F.tier + ' 스톤 — 성장 트리에서 열 수 있음', x + 26, yy + 10, C.dim); yy += 34; return; } const f = G.fate[i], pr = G.fateProg(i), ok = !f.done && pr >= F.need; P.inset(x + 8, yy, w - 16, 30, '#241d2b'); P.text(F.tier, x + 14, yy + 6, ok ? C.y : C.tx, { f: 'big' }); P.text(G.fateName(i) + '  ' + pr + '/' + F.need, x + 32, yy + 4, f.done ? C.dim : '#fff'); P.text(F.d, x + 32, yy + 15, C.dim); if (f.done) P.text(f.bought ? '삼' : '받음', x + w - 30, yy + 10, C.dim, { a: 'c' }); else if (!ok && G.has('stand')) { const sc2 = D.STAND[i] * (G.diff + 1); P.btn(x + w - 62, yy + 5, 50, 20, '구매 ' + sc2, { icon: 'orig', col: META.orig >= sc2 ? 'blue' : 'off', on: true, fn: () => { if (META.orig < sc2) { toast('기원석이 모자라요'); return; } if (G.buyFate(i)) { META.orig -= sc2; save(); snd('jackpot'); S.banner = { s: '스톤 가판대 · 다음 유닛 등급 +' + F.up, t0: S.t, col: C.c }; S.modal = null; } }, z: 5 }); } else P.btn(x + w - 54, yy + 5, 42, 20, '수령', { col: ok ? 'green' : 'off', on: ok, fn: () => { if (G.claimFate(i)) { snd('jackpot'); S.banner = { s: '운명 스톤 ' + F.tier + ' · 다음 유닛 등급 +' + F.up, t0: S.t, col: C.y }; S.modal = null; } }, z: 5 }); yy += 32; });
       P.btn(x + 83, y + 162, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
@@ -573,7 +592,7 @@
     y = y0 + 62; P.text('특성', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const t = star === 2 ? B.t2 : B.t3; P.text(t, 34, y + 2, C.g); P.text((D.TRAIT[t] || '').slice(0, 26), 36 + P.tw(t), y + 2, C.dim); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
     y += 16; P.text('스킬', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const K = D.skillOf(fam, g, br); P.text(K.name, 34, y + 2, C.c); P.text(K.d.slice(0, 24), 36 + P.tw(K.name), y + 2, C.dim); y += 14; P.text('+ ' + K.r, 34, y + 2, '#8f869a'); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
   }
-  /* 성장 트리(v6.15 · 2026-12-04 — 슬롯바운드 트리 영상대로 단순하게):
+  /* 성장 트리(v6.16 · 2026-12-04 — 슬롯바운드 트리 영상대로 단순하게):
      · 공개: 연 마디 + 그 다음 마디만 보인다. 새 계정은 '봉인 해제' 하나. 마디를 열면 다음 마디가 선과 함께 나타난다.
      · 마디 = 네모 칸(남색 바탕 + 금색 단색 심볼). 테두리 · 이어진 선의 색으로만 상태를 말한다: 초록 = 지금 가진 기원석으로 열 수 있음 · 붉은색 = 모자라거나 조건이 안 됨 · 연 것 = 푸른 테두리 + 뒤에 은은한 아우라.
      · 선은 가는 직선, 흐르는 무늬 없음. 움직임은 나타날 때 · 열 때 · 설명 판뿐.

@@ -6,7 +6,7 @@
   class Game {
     constructor(o) {
       o = o || {}; this.meta = o.meta || {}; this.rs = o.seed == null ? (Math.random() * 1e9) | 0 : o.seed; this.rnd = mulberry(this); this.headless = !!o.headless; this.stage = o.stage || 0; this.diff = o.diff || 0; this.waves = D.DIFF[this.diff].waves;
-      this.gold = D.GOLD0 + (this.has('gold1') ? 20 : 0) + (this.has('gold2') ? 20 : 0) + (this.has('gold3') ? 30 : 0); this.ess = (this.has('ess') ? 2 : 0) + (this.has('ess2') ? 2 : 0); this.lives = D.LIVES0 + (this.has('life1') ? 1 : 0) + (this.has('life2') ? 1 : 0) + (this.has('life3') ? 1 : 0); this.shieldUsed = false;
+      this.gold = D.GOLD0 + (this.has('gold1') ? 5 : 0) + (this.has('gold2') ? 5 : 0) + (this.has('gold3') ? 10 : 0); this.ess = (this.has('ess') ? 2 : 0) + (this.has('ess2') ? 2 : 0); this.lives = D.LIVES0 + (this.has('life1') ? 1 : 0) + (this.has('life2') ? 1 : 0) + (this.has('life3') ? 1 : 0); this.shieldUsed = false;
       this.wave = 1; this.phase = 'prep'; this.units = []; this.uid = 1; this.cores = []; this.items = [];
       this.scr = 0; this.scrWave = 0; this.freeNext = false; this.pending = []; this.ev = []; this.orig = 0; this.picky = null;
       this.shop = null; this.mons = []; this.queue = []; this.t = 0; this.log = []; this.stat = { scr: 0, unitsMade: 0, fuse: 0, line: 0, absorb: 0 };
@@ -31,7 +31,7 @@
       const spW = sp.reduce((s, k) => s + D.SPECIAL[k].w, 0);
       // 판 구성: 주인공 계열 k칸(3~6 · 많을수록 드묾) + 다른 계열 + 유닛 아닌 그림. 3번 고르므로 k 가 클수록 '같은 그림 3개'가 잘 나온다(3칸 1% · 4칸 5% · 5칸 12% · 6칸 24%)
       { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } } if (this.core('feat')) k = Math.min(7, k + 1);
-        const F = Math.min(8, Math.max(k + 1, this.rnd() < 0.5 ? 5 : 6)), oth = fams.filter(f => f !== feat);
+        const F = Math.min(8, Math.max(k, this.rnd() < 0.5 ? 3 : 4)),   /* v6.16 유닛 그림 칸: 5~6칸 → 3~4칸(주인공 계열이 더 많으면 그만큼) — 한 번 긁어 유닛이 나올 확률 60% → 45%쯤 */ oth = fams.filter(f => f !== feat);
         for (let i = 0; i < k; i++) cells.push({ sym: feat, open: false });
         for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
         for (let i = F; i < n; i++) { let q = this.rnd() * spW, key = sp[0]; for (const x of sp) { q -= D.SPECIAL[x].w; if (q < 0) { key = x; break; } } cells.push({ sym: key, open: false }); } }
@@ -42,19 +42,22 @@
       if (this.core('peekone')) this.pick(cells).peek = true;
       this.emit({ t: 'ticket' }); return { ok: true, cost };
     }
+    luckSyms() { const o = []; if (this.ticket) for (const c of this.ticket.cells) if (!c.open && c.sym !== 'blank' && o.indexOf(c.sym) < 0) o.push(c.sym); return o.sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); }   /* 행운 팝업에 나열할 그림: 이 복권에 깔린 것 중 안 긁은 것(꽝 제외) */
+    setLuck(sym) { if (this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
     scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; return Math.round(D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP * (this.core('regular') ? 0.5 : 1)); }
     canScratch(i) {
       if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
-      if (this.units.length > this.cap) return 'cap'; if (this.gold < this.scratchCost()) return 'gold'; return '';
+      if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= D.SCRATCH_MAX) return 'max';   /* 웨이브마다 6번(공짜 긁기는 세지 않음) */ if (this.gold < this.scratchCost()) return 'gold'; return '';
     }
     scratch(i) {
       if (this.ticket.done && this.headless) this.newTicket(true);   /* 화면에서는 ui5 가 잠깐 보여 준 뒤 새 판을 연다 */
       const why = this.canScratch(i); if (why) return { ok: false, why };
-      const cost = this.scratchCost(); this.gold -= cost; if (this.freeNext) this.freeNext = false; else this.scrWave++;
+      const cost = this.scratchCost(); this.gold -= cost; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
       this.scr++; this.stat.scr++;
       const T = this.ticket;
       if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }
-      this.openCell(i); T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
+      { const lk = this.luck; if (lk) { const hit = T.cells[i].sym === lk; this.luck = null; this.luckUsed = true; this.dbl = hit; this.stat.luck = (this.stat.luck || 0) + (hit ? 1 : 0); this.emit({ t: 'luck', i, hit, sym: lk }); } }   /* 행운: 고른 그림이 이 칸이면 효과 2배 · 아니면 그냥 지나감(웨이브에 한 번) */
+      this.openCell(i); this.dbl = false; T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
       if (T.picks >= T.max || !T.cells.some(c => !c.open)) { T.done = true; if (this.core('triple') && T.fams >= T.picks) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
       if (D.CORE_AT.includes(this.scr) && this.cores.length < 4 + this.diff) {
         const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node))); const opts = [];   /* 트리에서 연 코어만 */
@@ -64,20 +67,20 @@
       return { ok: true, cost };
     }
     openCell(i) {
-      const T = this.ticket, c = T.cells[i]; if (c.open) return; c.open = true; c.peek = false; T.opened++;
+      const T = this.ticket, c = T.cells[i]; if (c.open) return; c.open = true; c.peek = false; T.opened++; const dbl = !!this.dbl, m2 = dbl ? 2 : 1; this.dbl = false;
       let s = c.sym;
       if (s === 'joker') { let best = null, bn = 0; for (const f in T.grp) if (T.grp[f].n > bn) { bn = T.grp[f].n; best = f; } s = best || this.pick(D.FAMS.filter(f => f !== this.picky)); c.as = s; }
       this.emit({ t: 'open', i, sym: c.sym, as: s });
-      if (D.FAM[s]) return this.gotFam(s, i);
+      if (D.FAM[s]) { const r0 = this.gotFam(s, i); if (dbl) this.gotFam(s, i); return r0; }
       const gm = this.core('golden') ? 2 : 1;
-      if (s === 'gold') { this.gold += 25 * gm; this.emit({ t: 'gain', i, k: 'gold', v: 25 * gm }); }
-      else if (s === 'gold5') { this.gold += 5 * gm; this.emit({ t: 'gain', i, k: 'gold', v: 5 * gm }); }
-      else if (s === 'ess') { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); }
-      else if (s === 'free') this.freeNext = true;
-      else if (s === 'up') T.up = true;
-      else if (s === 'peek') { const cl = T.cells.map((x, j) => j).filter(j => !T.cells[j].open && !T.cells[j].peek); for (let k = 0; k < 2 && cl.length; k++) T.cells[cl.splice((this.rnd() * cl.length) | 0, 1)[0]].peek = true; }
-      else if (s === 'bomb') { const x = i % 3, y = (i / 3) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, j = ny * 3 + nx; if (nx >= 0 && nx < 3 && ny >= 0 && j < T.n && !T.cells[j].open) this.openCell(j); } }
-      else if (s === 'lunch') { const u = this.units.slice().sort((a, b) => b.lv - a.lv)[0]; if (u) { u.lv++; this.emit({ t: 'lvup', id: u.id, v: 1 }); this.checkPromo(u); } }
+      if (s === 'gold') { this.gold += 10 * gm * m2; this.emit({ t: 'gain', i, k: 'gold', v: 10 * gm * m2 }); }
+      else if (s === 'gold5') { this.gold += 3 * gm * m2; this.emit({ t: 'gain', i, k: 'gold', v: 3 * gm * m2 }); }
+      else if (s === 'ess') { this.ess += m2; this.emit({ t: 'gain', i, k: 'ess', v: m2 }); }
+      else if (s === 'free') { this.freeNext = true; if (dbl) this.freeMore = (this.freeMore || 0) + 1; }
+      else if (s === 'up') { T.up = true; if (dbl) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
+      else if (s === 'peek') { const cl = T.cells.map((x, j) => j).filter(j => !T.cells[j].open && !T.cells[j].peek); for (let k = 0; k < 2 * m2 && cl.length; k++) T.cells[cl.splice((this.rnd() * cl.length) | 0, 1)[0]].peek = true; }
+      else if (s === 'bomb') { const x = i % 3, y = (i / 3) | 0; for (const [dx, dy] of (dbl ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]])) { const nx = x + dx, ny = y + dy, j = ny * 3 + nx; if (nx >= 0 && nx < 3 && ny >= 0 && j < T.n && !T.cells[j].open) this.openCell(j); } }
+      else if (s === 'lunch') { const u = this.units.slice().sort((a, b) => b.lv - a.lv)[0]; if (u) { u.lv += m2; this.emit({ t: 'lvup', id: u.id, v: m2 }); this.checkPromo(u); } }
     }
     odds(g) { return g >= 1 && this.has('g' + g) ? D.G_RES[g][(this.has('r' + g + 'a') ? 1 : 0) + (this.has('r' + g + 'b') ? 1 : 0) + (this.has('r' + g + 'c') ? 1 : 0)] : 0; }   /* 등급 확률(%) = 트리에서 연 것 + 연구 단계 */
     rollGrade() {
@@ -196,7 +199,7 @@
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
       if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
       const gap = W.judge ? 0.38 : 0.75;
-      for (const k of list) { const M = D.MON[k]; this.queue.push({ at: 0.5 + n * gap, k, hp: Math.round(M.hp * mul), atk: M.atk * am, y: ((n % 3) - 1) * 0.62 + (this.rnd() - 0.5) * 0.3 }); n++; }
+      for (const k of list) { const M = D.MON[k]; this.queue.push({ at: 0.5 + n * gap, k, hp: Math.round(M.hp * mul * (M.boss ? D.ECO_B : 1)), atk: M.atk * am * (M.boss ? D.ECO_BA : 1), y: ((n % 3) - 1) * 0.62 + (this.rnd() - 0.5) * 0.3 }); n++; }
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
@@ -321,14 +324,14 @@
       if (this.t > 180) { for (const m of this.mons) if (!m.dead) { m.dead = true; this.lives -= m.boss ? 99 : 1; } }
     }
     winWave() {
-      const w = this.wave; let g = D.WAVE_GOLD(w) + 20 * this.item('piggy') + (this.has('win') ? 3 : 0) + (this.has('win2') ? 3 : 0), it = 0;
-      if (this.has('int')) { it = Math.min((20 + (this.has('int2') ? 10 : 0)) * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
+      const w = this.wave; let g = D.WAVE_GOLD(w) + 5 * this.item('piggy') + (this.has('win') ? 1 : 0) + (this.has('win2') ? 1 : 0), it = 0; const fail = this.escaped > 0; if (fail) g = Math.round(g * D.FAIL_GOLD);   /* 몬스터를 하나라도 놓친 웨이브 = 실패 → 골드 절반 */
+      if (this.has('int')) { it = Math.min((5 + (this.has('int2') ? 3 : 0)) * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
       const K = this.kind(w); this.gold += g + it; const e = 2 + (K.judge || K.boss ? 2 : 0); this.ess += e;
       if (this.has('gate') && (K.judge || K.boss)) this.lives += 1;   /* 트리 '관문 회복' */
       const o = (1 + (K.judge ? 3 : 0) + (K.boss ? 6 : 0)) * (D.ORIG_MUL[this.stage] || 1) * D.DIFF[this.diff].orig; this.orig += o;
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
-      this.reward = { gold: g, int: it, ess: e, orig: o, wave: w, deaths: this.deaths, escaped: this.escaped, top };
-      this.wave++; this.scrWave = 0; this.mons = [];
+      this.reward = { gold: g, int: it, ess: e, orig: o, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
+      this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.mons = [];
       if (this.wave > this.waves) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();
       if (K.judge) this.fate = D.FATE.map(F => ({ base: this.stat.absorb, sb: this.stat[F.key] || 0, re: true, done: false }));
