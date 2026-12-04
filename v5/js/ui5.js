@@ -308,18 +308,19 @@
     const c0 = cellRect(0), rows = G.ticket.n / 3, tw = 3 * (c0.s + 2) + 6, th = rows * (c0.s + 2) + 6;
     P.rect(4, y0 + 19, tw, th, C.line); P.rect(5, y0 + 20, tw - 2, th - 2, C.paper2); P.rect(5, y0 + 20, tw - 2, 1, C.tan3);
     const dealing = prep && S.deal ? drawDeal() : (S.deal = null, false);
-    if (prep && G.ticket.done && !dealing && !S.modal && !G.pending.length) { if (!S.doneAt) S.doneAt = S.t; else if (S.t - S.doneAt > 0.8) { S.doneAt = 0; G.newTicket(true); } } else S.doneAt = 0;   /* 다 골랐으면 잠깐 보여 주고 새 판 */
+    if (prep && G.ticket.done && !dealing && !S.modal && !G.pending.length) { if (!S.doneAt) S.doneAt = S.t; else if (S.t - S.doneAt > 1.3) { S.doneAt = 0; G.newTicket(true); } } else S.doneAt = 0;   /* 다 골랐으면 잠깐 보여 주고 새 판 */
     for (let i = 0; i < G.ticket.n && !dealing; i++) {
       const c = G.ticket.cells[i], r = cellRect(i), a = S.cellA[i] != null ? Math.min(1, (S.t - S.cellA[i]) / 0.3) : (c.open ? 1 : 0);
       P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, C.line);
-      if (c.open || c.peek) { const sym = c.as || c.sym, fam = D.FAM[sym]; P.rect(r.x, r.y, r.s, r.s, c.open ? C.paper : '#b9b39c'); P.rect(r.x, r.y, r.s, 1, '#fff8e0');
+      const rev = G.ticket.done && !c.open;   /* 다 고른 뒤: 안 긁은 칸도 잠깐 뒤집어 보여 준다 → 처음 보여 준 구성(종류 · 개수)과 같다는 것을 눈으로 확인 */
+      if (c.open || c.peek || rev) { const sym = c.as || c.sym, fam = D.FAM[sym]; P.rect(r.x, r.y, r.s, r.s, c.open ? C.paper : rev ? '#8f8a7c' : '#b9b39c'); P.rect(r.x, r.y, r.s, 1, '#fff8e0');
         const grp = fam && G.ticket.grp[sym]; if (c.open && grp) { P.frame(r.x, r.y, r.s, r.s, D.GCOL[grp.g]); P.frame(r.x + 1, r.y + 1, r.s - 2, r.s - 2, D.GCOL[grp.g]); }
         P.iconC(fam ? fam.sym : sym, r.x + r.s / 2, r.y + r.s / 2 - 3, 2, true); if (c.sym === 'joker' && c.as) P.icon('joker', r.x + 2, r.y + 2, 1, true);
         P.text(fam ? fam.name : D.SPECIAL[sym] ? D.SPECIAL[sym].name : '금화', r.x + r.s / 2, r.y + r.s - 10, '#5a4a2a', { a: 'c' });
         if (c.peek && !c.open) { P.frame(r.x, r.y, r.s, r.s, '#3f7fdc'); P.icon('peek', r.x + r.s - 10, r.y + 2, 1, true); } }
-      const ck = a === 0 && !c.open && !c.peek ? P.checker(r.s) : null;
+      const ck = a === 0 && !c.open && !c.peek && !rev ? P.checker(r.s) : null;
       if (ck) { P.ctx.drawImage(ck, r.x, r.y, r.s, r.s); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
-      else if (a < 1 && !(c.peek && !c.open)) { const n = 8, bs = r.s / n; for (let k = 0; k < n * n; k++) { if (rr(k * 7.3 + i) < a * 1.15) continue; const bx = k % n, by = (k / n) | 0; P.rect(r.x + Math.round(bx * bs), r.y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); }
+      else if (a < 1 && !(c.peek && !c.open) && !rev) { const n = 8, bs = r.s / n; for (let k = 0; k < n * n; k++) { if (rr(k * 7.3 + i) < a * 1.15) continue; const bx = k % n, by = (k / n) | 0; P.rect(r.x + Math.round(bx * bs), r.y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); }
         if (!c.open) { P.rect(r.x, r.y + r.s - 2, r.s, 2, C.silver2); P.rect(r.x, r.y, r.s, 1, '#fff'); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); } }
       if (!c.open && prep && !G.ticket.done) P.hit(r.x, r.y, r.s, r.s, () => { const res = G.scratch(i); if (!res.ok && WHY[res.why]) toast(WHY[res.why]); }, 1);
     }
@@ -544,7 +545,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.16 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.17 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라

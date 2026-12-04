@@ -193,7 +193,7 @@
     canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.units.length) return 'none'; if (this.units.length > this.cap) return 'cap'; return ''; }
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
-      this.phase = 'battle'; this.t = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
+      this.phase = 'battle'; this.t = 0; this.engaged = false; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
       const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul, am = D.waveAtk(this.wave) * ST.atk; let n = 0; this.curMul = mul; this.curAtk = am;
       const set = D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt;
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
@@ -295,7 +295,7 @@
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
-        else if (this.t >= D.UNIT_WAIT / SM) { const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.x = Math.min(u.x, D.ADV_MAX); u.mv = 1; }
+        else if (this.t >= D.UNIT_WAIT / SM && (this.engaged || (this.engaged = bd <= D.ENGAGE || this.t >= D.ENGAGE_T))) {   /* 한 명이라도 적이 가까워지면 모두 함께 출발(따로 나가면 앞 유닛만 맞는다) */ const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.mv = 1; }   /* v6.17: 전진 한계선 없음(사격형 몬스터에게도 끝까지 다가간다). 대신 적이 ENGAGE 거리 안에 들어와야 출발 → 싸움이 가운데 근처에서 붙는다 */
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
       const al2 = this.alive();
