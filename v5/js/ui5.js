@@ -544,7 +544,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.15 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.16 · 2026-12-04', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
@@ -592,7 +592,7 @@
     y = y0 + 62; P.text('특성', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const t = star === 2 ? B.t2 : B.t3; P.text(t, 34, y + 2, C.g); P.text((D.TRAIT[t] || '').slice(0, 26), 36 + P.tw(t), y + 2, C.dim); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
     y += 16; P.text('스킬', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const K = D.skillOf(fam, g, br); P.text(K.name, 34, y + 2, C.c); P.text(K.d.slice(0, 24), 36 + P.tw(K.name), y + 2, C.dim); y += 14; P.text('+ ' + K.r, 34, y + 2, '#8f869a'); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
   }
-  /* 성장 트리(v6.16 · 2026-12-04 — 슬롯바운드 트리 영상대로 단순하게):
+  /* 성장 트리(v6.15 · 2026-12-04 — 슬롯바운드 트리 영상대로 단순하게):
      · 공개: 연 마디 + 그 다음 마디만 보인다. 새 계정은 '봉인 해제' 하나. 마디를 열면 다음 마디가 선과 함께 나타난다.
      · 마디 = 네모 칸(남색 바탕 + 금색 단색 심볼). 테두리 · 이어진 선의 색으로만 상태를 말한다: 초록 = 지금 가진 기원석으로 열 수 있음 · 붉은색 = 모자라거나 조건이 안 됨 · 연 것 = 푸른 테두리 + 뒤에 은은한 아우라.
      · 선은 가는 직선, 흐르는 무늬 없음. 움직임은 나타날 때 · 열 때 · 설명 판뿐.
