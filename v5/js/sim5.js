@@ -187,7 +187,7 @@
     kind(w) { return D.waveKind(w == null ? this.wave : w); }
     // ───── 상점
     rollShop() { const pool = Object.keys(D.ITEM).filter(k => !D.ITEM[k].node || this.has(D.ITEM[k].node)), a = [];   /* 트리에서 연 아이템만 */ while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: this.has('sreroll') ? 0 : 1 }; }
-    buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 2; this.emit({ t: 'item', k }); return true; }
+    buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 1; this.emit({ t: 'item', k }); return true; }
     rerollShop() { const S = this.shop; if (!S || this.ess < S.reroll) return false; this.ess -= S.reroll; const r = S.reroll + 1; this.rollShop(); this.shop.reroll = r; return true; }
     // ───── 전투
     canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
@@ -315,13 +315,13 @@
           if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
           else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; } }
         else { m.x -= SPD * D.MON_MOVE * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
-          if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; let loss = m.boss ? 99 : m.k === 'brute' ? 2 : 1; if (!m.boss && this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); }   /* 트리 '초보 방패' */ this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss }); } }
+          if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let loss = end ? 99 : this.escaped === 1 ? 1 : 0;   /* v6.19 슬롯바운드 구조: 일반 웨이브는 몇 마리를 놓치든 목숨 -1(웨이브에 한 번) · 심판 · 보스는 하나라도 놓치면 그 판이 끝남 */ if (!end && loss && this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); }   /* 트리 '초보 방패' */ this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end }); } }
       }
       // 겹치지 않게 살짝 밀어내기(같은 편끼리)
       for (const arr of [al2, live]) for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const a = arr[i], b = arr[j]; if (a.dead || b.dead) continue; const dx = a.x - b.x, dy = (a.y - b.y) * D.LAT, d = Math.hypot(dx, dy); if (d < 26 && d > 0.01) { const p = (26 - d) / 2 * 0.3; a.x += dx / d * p; b.x -= dx / d * p; a.y = Math.max(-1.1, Math.min(1.1, a.y + dy / d * p / D.LAT)); b.y = Math.max(-1.1, Math.min(1.1, b.y - dy / d * p / D.LAT)); } }
       if (this.lives <= 0) { this.lives = 0; this.phase = 'over'; this.finish(false); return; }
       if (!this.queue.length && this.mons.every(m => m.dead)) this.winWave();
-      if (this.t > 180) { for (const m of this.mons) if (!m.dead) { m.dead = true; this.lives -= m.boss ? 99 : 1; } }
+      if (this.t > 180) { const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let left = 0; for (const m of this.mons) if (!m.dead) { m.dead = true; left++; } if (left) { if (end) this.lives = 0; else if (!this.escaped) this.lives -= 1; this.escaped += left; if (this.lives <= 0) { this.lives = 0; this.phase = 'over'; this.finish(false); return; } this.winWave(); } }
     }
     winWave() {
       const w = this.wave; let g = D.WAVE_GOLD(w) + 5 * this.item('piggy') + (this.has('win') ? 1 : 0) + (this.has('win2') ? 1 : 0), it = 0; const fail = this.escaped > 0; if (fail) g = Math.round(g * D.FAIL_GOLD);   /* 몬스터를 하나라도 놓친 웨이브 = 실패 → 골드 절반 */
