@@ -113,7 +113,7 @@
     joker: { name: '조커', d: '이 복권에서 가장 많이 나온 유닛 그림으로 침', w: 3, open: true },
     peek:  { name: '돋보기', d: '안 긁은 칸 2개를 미리 보여 줌', w: 3, node: 'sp_peek' },
     bomb:  { name: '폭탄', d: '위 · 아래 · 옆 칸을 공짜로 긁음', w: 2, node: 'sp_bomb' },
-    up:    { name: '등급 별', d: '이 복권의 다음 유닛 등급 +1', w: 2, node: 'sp_up' },
+    up:    { name: '등급 별', d: '이 복권의 다음 유닛 등급 +1 (열어 둔 등급까지)', w: 2, node: 'sp_up' },
     lunch: { name: '도시락', d: '가장 레벨 높은 아군 Lv +1', w: 3, node: 'sp_lunch' },
     ess:   { name: '정수', d: '정수 +1', w: 3, node: 'shop' },
   };

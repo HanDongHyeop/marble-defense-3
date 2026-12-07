@@ -245,6 +245,7 @@
       else if (e.t === 'ticket') { S.cellA = {}; startDeal(); }
       else if (e.t === 'unit') { const u = G.unit(e.id); if (u) summonFx(u, e.cell); }
       else if (e.t === 'fuse') { snd('tierup'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.5, col: '#f2c84b', r: 16 }); sfx('crit', p.x, p.y - 8, { sc: 1.4 }); S.banner = { s: '같은 그림 3개! 전직', t0: S.t, col: '#f2c84b' }; } }
+      else if (e.t === 'upmax') { snd('coin'); S.banner = { s: '이미 가장 높은 등급 · 정수 +2', t0: S.t, col: '#d0b0ff' }; }
       else if (e.t === 'line') { snd('jackpot'); S.banner = { s: e.up ? '한 줄 당첨! 등급 +1' : '한 줄 당첨! 정수 +2', t0: S.t, col: '#f2c84b' }; S.glow = { col: '#f2c84b', t0: S.t, d: 1.2 }; }
       else if (e.t === 'luck') { S.luckFx = { i: e.i, hit: e.hit, t0: S.t }; snd(e.hit ? 'tierup' : 'thud'); }
       else if (e.t === 'gain') { const c = cellRect(e.i); flo('+' + e.v, c.x + c.s / 2, c.y + 4, e.k === 'gold' ? '#f2c84b' : '#b98af0'); }
@@ -548,7 +549,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.19 · 2026-12-07', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.20 · 2026-12-07', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라

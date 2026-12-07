@@ -91,7 +91,7 @@
     maxGrade() { let g = 0; while (g < 4 && this.has('g' + (g + 1))) g++; return g; }
     gotFam(f, i) {
       const T = this.ticket; let G = T.grp[f];
-      if (!G) { G = T.grp[f] = { n: 0, g: this.rollGrade(), cur: [], cells: [] }; if (T.up) { T.up = false; G.g = Math.min(4, G.g + 1); } if (this.fateUp) { G.g = Math.min(Math.max(this.maxGrade(), G.g), G.g + this.fateUp); this.fateUp = 0; } }
+      if (!G) { G = T.grp[f] = { n: 0, g: this.rollGrade(), cur: [], cells: [] }; if (T.up) { T.up = false; const mx = Math.max(this.maxGrade(), G.g); if (G.g < mx) G.g++; else { this.ess += 2; this.emit({ t: 'upmax' }); } }   /* v6.20 등급 별은 트리에서 열어 둔 등급까지만(오너 결정). 이미 가장 높은 등급이면 한 줄 당첨과 같이 정수 +2 */ if (this.fateUp) { G.g = Math.min(Math.max(this.maxGrade(), G.g), G.g + this.fateUp); this.fateUp = 0; } }
       G.n++; G.cells.push(i);
       G.cur = G.cur.filter(id => { const u = this.unit(id); return u && u.star === 1 && u.fam === f && u.g === G.g; });
       if (G.cur.length >= 2) {   // 같은 그림 3개 = 전직(2성)
