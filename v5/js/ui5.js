@@ -142,6 +142,8 @@
     P.hit(FX, FY, FW, FH, { field: 1 }, -1);
   }
   // 전장 위 단추(둥근 메달 모양): 왼쪽 위 = 흡수(켜짐/꺼짐이 모양으로 보임 · 바뀔 때 튀는 동작) / 오른쪽 아래 = 전투 시작(맞댄 칼)
+  /* v6.21 B-003: 첫 판 첫 웨이브에 더 긁을 수 없으면(골드 모자람 · 6번 다 긁음 · 복권 끝) 안내를 [전투 시작]으로 넘기고 단추를 강조 */
+  function tutGo() { return !!G && !META.tut && G.wave === 1 && G.phase === 'prep' && G.units.length >= 1 && !G.pending.length && (G.ticket.done || (!G.freeNext && G.scrWave >= D.SCRATCH_MAX) || G.gold < G.scratchCost()); }
   const DSC = {}; function disc(cx, cy, r, col) { let sp = DSC[r]; if (!sp) { sp = DSC[r] = []; for (let y = -r; y <= r; y++) sp.push(Math.floor(Math.sqrt(r * r - y * y) + 0.5)); } const ctx = P.ctx; ctx.fillStyle = col; cx = Math.round(cx); cy = Math.round(cy); for (let i = 0; i < sp.length; i++) ctx.fillRect(cx - sp[i], cy - r + i, sp[i] * 2 + 1, 1); }
   const pressedOn = label => S.pressed && S.pressed.label === label && S.down;
   function drawFieldButtons(prep) {
@@ -159,6 +161,7 @@
     if (prep) { const why = G.canStart(), ok = !why, dn = pressedOn('전투 시작') ? 1 : 0, br = ok ? 0.5 + 0.5 * Math.sin(S.t * 4) : 0;
       disc(cx + 1, cy + 2, 12, 'rgba(0,0,0,0.4)'); disc(cx, cy + dn, 12, C.line); disc(cx, cy + dn, 11, ok ? (br > 0.6 ? '#fff0b0' : '#f2c84b') : '#5c5266'); disc(cx, cy + dn, 10, C.line); disc(cx, cy + dn, 9, ok ? '#2c3350' : '#2b2431'); disc(cx, cy - 1 + dn, 7, ok ? '#3a4470' : '#342b3c');
       if (ok) for (let i = 0; i < 6; i++) { const a = -S.t * 1.6 + i * 1.047, px = cx + Math.cos(a) * 15, py = cy + Math.sin(a) * 15; P.rect(px, py, 1, 1, i % 2 ? '#fff' : '#f2c84b'); }
+      if (ok && tutGo()) { const pr = 17 + 2 * Math.abs(Math.sin(S.t * 3.2)); for (let i = 0; i < 12; i++) { const a = S.t * 0.8 + i * 0.5236; P.rect(Math.round(cx + Math.cos(a) * pr) - 1, Math.round(cy + Math.sin(a) * pr) - 1, 2, 2, i % 3 ? '#7ed06a' : '#d8ffd0'); } }   /* B-003: 첫 판 안내가 가리키는 단추 — 안내 띠와 같은 초록 고리가 숨 쉬듯 */
       ctx.globalAlpha = ok ? 1 : 0.45; P.iconC('battle', cx, cy + dn, 1, true); ctx.globalAlpha = 1;
       P.hits.push({ x: cx - 23, y: cy - 23, w: 40, h: 40, on: ok, z: 2, label: '전투 시작', fn: () => { const r = G.startBattle(); if (!r.ok) toast(WHY[r.why] || ''); else { setTab(null); S.absorb = null; } } }); }
     else if (G.phase === 'battle') { const n = G.mons.filter(m => !m.dead).length + G.queue.length, tw2 = P.tw('남은 적 ' + n) + 16, cx2 = FX + FW - tw2 - 3, by = FY + FH - 18; P.rect(cx2, by, tw2, 14, 'rgba(18,12,22,0.8)'); P.icon('skull', cx2 + 3, by + 4, 1, true); P.text('남은 적 ' + n, cx2 + 12, by + 3, C.tx); }
@@ -549,7 +552,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.20 · 2026-12-07', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.21 · 2026-12-08', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
@@ -741,7 +744,7 @@
     const T = S.toast; if (T) { const k = S.t - T.t0; if (k > 1.8) S.toast = null; else if (k >= 0) { const al = k < 0.12 ? k / 0.12 : k > 1.3 ? 1 - (k - 1.3) / 0.5 : 1, col = D.GCOL[T.g], w = Math.max(P.tw(T.s), P.tw(T.sub || '')) + 22, cx = W / 2, cy = FY + 44; ctx.globalAlpha = Math.max(0, al);
         if (T.g >= 1) for (let i = 0; i < 12; i++) { const a = i * 0.5236 + k * 0.8, r0 = 12, r1 = 22 + T.g * 6; for (let r = r0; r < r1; r += 2) P.rect(cx + Math.cos(a) * r * 1.8, cy + 8 + Math.sin(a) * r * 0.9, 1, 1, col); }
         P.rect(cx - w / 2, cy, w, 24, 'rgba(15,11,19,0.9)'); P.frame(cx - w / 2, cy, w, 24, col); P.frame(cx - w / 2 - 1, cy - 1, w + 2, 26, C.line); P.text(T.s, cx, cy + 3, T.g ? col : C.tx, { a: 'c' }); P.text(T.sub || '', cx, cy + 13, C.dim, { a: 'c' }); ctx.globalAlpha = 1; } }
-    if (!META.tut && G.wave === 1 && G.phase === 'prep' && !S.modal && !S.banner) { const st = G.stat.scr === 0 ? '① 아래 복권 칸을 눌러 긁어 보세요(한 칸마다 골드)' : G.units.length < 2 ? '② 같은 그림 3개 = 전직 · 계속 긁어 부대를 만드세요' : S.sel || S.tip ? '③ 유닛을 끌면 자리 이동 · 다른 유닛 위에 놓으면 흡수' : '④ 유닛을 눌러 보거나, 준비되면 [전투 시작]'; const w = P.tw(st) + 14, y = FY + FH - 18, bob = Math.floor(S.t * 2) % 2; P.panel((W - w) >> 1, y - bob, w, 14, '#2d4a3a', '#7ed06a'); P.text(st, W / 2, y + 3 - bob, '#d8ffd0', { a: 'c' }); }
+    if (!META.tut && G.wave === 1 && G.phase === 'prep' && !S.modal && !S.banner) { const st = S.tutMsg = tutGo() ? '④ 더 긁을 수 없어요 · 오른쪽 아래 [전투 시작]!' : G.stat.scr === 0 ? '① 아래 복권 칸을 눌러 긁어 보세요(한 칸마다 골드)' : G.units.length < 2 ? '② 같은 그림 3개 = 전직 · 계속 긁어 부대를 만드세요' : S.sel || S.tip ? '③ 유닛을 끌면 자리 이동 · 다른 유닛 위에 놓으면 흡수' : '④ 유닛을 눌러 보거나, 준비되면 [전투 시작]'; const w = P.tw(st) + 14, y = FY + FH - 18, bob = Math.floor(S.t * 2) % 2; P.panel((W - w) >> 1, y - bob, w, 14, '#2d4a3a', '#7ed06a'); P.text(st, W / 2, y + 3 - bob, '#d8ffd0', { a: 'c' }); }
     if (S.banner) { const k = S.t - S.banner.t0; if (k > 1.6) S.banner = null; else { const w = P.tw(S.banner.s) + 14, y = FY + FH - 34; P.panel((W - w) >> 1, y, w, 14, '#241d2b', S.banner.col); P.text(S.banner.s, W / 2, y + 3, S.banner.col, { a: 'c' }); } }
   }
   // ───── 한 바퀴
