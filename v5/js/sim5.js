@@ -62,7 +62,7 @@
       if (D.CORE_AT.includes(this.scr) && this.cores.length < 4 + this.diff) {
         const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node))); const opts = [];   /* 트리에서 연 코어만 */
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
-        this.pending.push({ type: 'core', opts });
+        if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); }   /* v6.23 고를 코어가 없으면 빈 창 대신 정수 +1(B-078) */
       }
       return { ok: true, cost };
     }
@@ -174,7 +174,7 @@
     resolve(choice) {   // 맨 앞 대기 카드 처리
       const p = this.pending[0]; if (!p) return; const u = p.uid && this.unit(p.uid);
       if (p.type === 'promo' && u) { const x = D.LINE[u.fam][u.g].br; if (p.to === 2) { u.star = 2; u.br = choice ? 1 : 0; u.traits.push(x[u.br].t2); this.stat.star2 = (this.stat.star2 || 0) + 1; } else { u.star = 3; u.traits.push(x[u.br].t3); this.stat.star3 = (this.stat.star3 || 0) + 1; } this.emit({ t: 'promo', id: u.id }); }
-      if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; this.cores.push(k); if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } this.emit({ t: 'core', k }); }
+      if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; if (k) this.cores.push(k); if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } if (k) this.emit({ t: 'core', k }); }
       if (p.type === 'awake' && u) u.awake.push(p.opts[choice] == null ? p.opts[0] : p.opts[choice]);
       this.pending.shift(); if (u) this.checkPromo(u);
     }

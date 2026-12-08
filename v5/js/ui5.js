@@ -466,7 +466,7 @@
       if (p.to === 2) { for (let b = 0; b < 2; b++) promoCard(u, 2, b, 4 + b * 133, 64, 129, 190, () => { M.sel = b; }, M.sel === b); P.btn(60, 262, 150, 22, M.sel == null ? '카드를 누르세요' : '이 갈래로 전직', { col: 'green', on: M.sel != null, fn: () => { if (M.sel != null) { G.resolve(M.sel); S.modal = null; } }, z: 6 }); }
       else { promoCard(u, 3, u.br, 70, 64, 129, 190, () => { }, true); P.btn(60, 262, 150, 22, '3성으로 전직', { col: 'green', fn: () => { G.resolve(0); S.modal = null; }, z: 6 }); }
       P.text('흔적 · 레벨은 그대로 따라갑니다', W / 2, 290, C.dim, { a: 'c' });
-    } else if (M.type === 'core' || M.type === 'awake') { overlay(); const p = p0; if (!p) { S.modal = null; return; } const isC = p.type === 'core';
+    } else if (M.type === 'core' || M.type === 'awake') { overlay(); const p = p0; if (!p) { S.modal = null; return; } const isC = p.type === 'core'; if (!p.opts || !p.opts.length) { G.resolve(0); S.modal = null; return; }   /* v6.23 고를 것이 없는 창(옛 저장)은 열지 않고 넘김(B-078) */
       P.text(isC ? '코어' : '각성', W / 2, 60, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); P.text(isC ? '복권 규칙을 하나 고르세요' : '하나를 고르세요', W / 2, 80, C.tx, { a: 'c' });
       p.opts.forEach((k, i) => { const o = isC ? D.CORE[k] : D.AWAKE[k], y = 96 + i * 48; P.panel(15, y, 240, 44, '#3b3142', '#b98af0'); P.inset(19, y + 4, 36, 36, '#1a1520'); if (isC) pic('c_' + k, 37, y + 22, 32); else P.iconC('star', 37, y + 22, 3, true); P.inset(58, y + 4, 193, 14, '#241d2b'); P.text(o.name, 63, y + 7, C.y); P.wrap(o.d, 62, y + 21, 186, C.tx); P.hit(15, y, 240, 44, () => { G.resolve(i); S.modal = null; }, 5); });
     } else if (M.type === 'absorb') { P.hits.length = 0; P.hit(0, 0, W, H, () => { }); P.rect(0, 0, W, BOT, 'rgba(10,6,14,0.45)'); if (!S.ab || S.ab.phase !== 'pick') { S.modal = null; return; } drawAbPanel();
@@ -553,7 +553,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.22 · 2026-12-08', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.23 · 2026-12-08', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
