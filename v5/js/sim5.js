@@ -36,7 +36,7 @@
         for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
         for (let i = F; i < n; i++) { let q = this.rnd() * spW, key = sp[0]; for (const x of sp) { q -= D.SPECIAL[x].w; if (q < 0) { key = x; break; } } cells.push({ sym: key, open: false }); } }
       if (this.core('joker') && !cells.some(c => c.sym === 'joker')) { const b = cells.filter(c => !D.FAM[c.sym]); (b.length ? this.pick(b) : this.pick(cells)).sym = 'joker'; }
-      if (this.core('noblank')) for (const c of cells) if (c.sym === 'blank') c.sym = 'gold5';
+      if (this.core('noblank')) for (const c of cells) if (c.sym === 'blank') { c.sym = 'gold5'; c.was = 'blank'; }   /* was = 꽝에서 바뀐 칸(뒤집을 때 꽝 → 금화 연출) */
       for (let i = n - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
       this.ticket = { cells, n, grp: {}, up: false, opened: 0, picks: 0, max: D.PICKS + (this.core('big') ? 1 : 0), done: false, fams: 0, no: (this.ticket ? this.ticket.no || 0 : 0) + 1 };
       if (this.core('peekone')) this.pick(cells).peek = true;
