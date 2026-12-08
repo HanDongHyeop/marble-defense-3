@@ -163,7 +163,7 @@
       if (ok) for (let i = 0; i < 6; i++) { const a = -S.t * 1.6 + i * 1.047, px = cx + Math.cos(a) * 15, py = cy + Math.sin(a) * 15; P.rect(px, py, 1, 1, i % 2 ? '#fff' : '#f2c84b'); }
       if (ok && tutGo()) { const pr = 17 + 2 * Math.abs(Math.sin(S.t * 3.2)); for (let i = 0; i < 12; i++) { const a = S.t * 0.8 + i * 0.5236; P.rect(Math.round(cx + Math.cos(a) * pr) - 1, Math.round(cy + Math.sin(a) * pr) - 1, 2, 2, i % 3 ? '#7ed06a' : '#d8ffd0'); } }   /* B-003: 첫 판 안내가 가리키는 단추 — 안내 띠와 같은 초록 고리가 숨 쉬듯 */
       ctx.globalAlpha = ok ? 1 : 0.45; P.iconC('battle', cx, cy + dn, 1, true); ctx.globalAlpha = 1;
-      P.hits.push({ x: cx - 23, y: cy - 23, w: 40, h: 40, on: ok, z: 2, label: '전투 시작', fn: () => { const r = G.startBattle(); if (!r.ok) toast(WHY[r.why] || ''); else { setTab(null); S.absorb = null; } } }); }
+      P.hits.push({ x: cx - 23, y: cy - 23, w: 40, h: 40, on: ok, z: 2, label: '전투 시작', fn: () => { const pre = G.save(), r = G.startBattle(); if (!r.ok) toast(WHY[r.why] || ''); else { setTab(null); S.absorb = null; saveBattle(pre); } } }); }
     else if (G.phase === 'battle') { const n = G.mons.filter(m => !m.dead).length + G.queue.length, tw2 = P.tw('남은 적 ' + n) + 16, cx2 = FX + FW - tw2 - 3, by = FY + FH - 18; P.rect(cx2, by, tw2, 14, 'rgba(18,12,22,0.8)'); P.icon('skull', cx2 + 3, by + 4, 1, true); P.text('남은 적 ' + n, cx2 + 12, by + 3, C.tx); }
   }
   // 아래 영역 탭(양피지 두루마리): 복권 판 ↔ 상점. 누른 탭이 아래 영역을 바꾼다
@@ -367,7 +367,7 @@
     { const overCap = prep && G.units.length > G.cap;   /* 한도를 넘는 순간 흡수 단추가 저절로 켜진다(한 번만 · 꺼도 다시 켜지지 않음). 넘은 채로 전투를 시작할 수는 있다 */
       if (overCap && !S.capWas && !S.absorb && !S.modal && !G.pending.length) { S.absorb = { src: null }; S.absT = S.t; S.sel = null; toast('한도를 넘었어요 · 흡수가 켜졌습니다'); }
       if (!G.pending.length && !S.modal) S.capWas = overCap;
-      if (overCap) { P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); P.text('한도 초과 · 긁기 멈춤(흡수하거나 전투)', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); } }
+      if (overCap) { P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); S.capTw = tw; P.text(S.capMsg = ['한도 초과 · 긁기 멈춤(흡수하거나 전투)', '한도 초과 · 흡수하거나 전투', '한도 초과 · 흡수나 전투'].find(m => P.tw(m) <= tw - 8) || '한도 초과', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); } }
   }
   // 코어 · 아이템 설명(누른 그림 위에 뜨는 반투명 창 · 1.4초 뒤 흐려지며 사라짐 · 코어와 아이템은 따로 뜸)
   const MT_HOLD = 1.4, MT_FADE = 0.4;
@@ -483,7 +483,7 @@
       P.text('가진 기원석 ' + META.orig, x + w / 2, yy + 3, C.dim, { a: 'c' });
       const by = y + ph + 8; if (nb) { P.text('지금 열 수 있는 성장 ' + nb + '개', W / 2, by, '#7ed06a', { a: 'c' }); P.btn(x, by + 13, 98, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { G = null; S.modal = null; S.screen = 'tree'; }, z: 5 }); P.btn(x + 102, by + 13, 98, 24, '로비로', { col: 'green', fn: () => { G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); }
       else P.btn(x + 40, by + 4, 120, 24, '로비로', { col: 'green', fn: () => { G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 });
-    } else if (M.type === 'quit') { overlay(); P.panel(45, 190, 180, 70, '#3b3142'); P.text('로비로 나갈까요? (이어하기 가능)', W / 2, 200, C.tx, { a: 'c' }); P.btn(53, 226, 80, 22, '나가기', { col: 'red', fn: () => { saveT = -9; autosave(); G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 226, 80, 22, '계속', { col: 'green', fn: () => { S.modal = null; }, z: 5 });
+    } else if (M.type === 'quit') { overlay(); P.panel(45, 190, 180, 70, '#3b3142'); P.text(G && G.phase === 'battle' ? '나가면 이 전투는 처음부터 다시' : '로비로 나갈까요? (이어하기 가능)', W / 2, 200, C.tx, { a: 'c' }); P.btn(53, 226, 80, 22, '나가기', { col: 'red', fn: () => { saveT = -9; autosave(); G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 226, 80, 22, '계속', { col: 'green', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'odds') { overlay(); const x = 12, y = 60, w = 246; P.panel(x, y, w, 300, '#3b3142'); P.text('등급 확률', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); let yy = y + 28;
       for (let g = 4; g >= 0; g--) { const open = g === 0 || G.has('g' + g); P.inset(x + 8, yy, w - 16, 13, '#241d2b'); P.rect(x + 9, yy + 1, 3, 11, D.GCOL[g]); P.text(D.GRADES[g], x + 16, yy + 2, D.GCOL[g]); P.text(open ? gradeOdds(g).toFixed(2) + '%' : '잠김 · 성장 트리에서 열기', x + 60, yy + 2, open ? C.tx : C.dim); yy += 14; }
       yy += 3; yy += P.wrap('등급 확률은 성장 트리의 연구로 올립니다 · 등급은 그 복권에서 같은 그림이 처음 나올 때 정해져 끝까지 그대로입니다. 흡수하면 레벨만 오릅니다.', x + 10, yy, w - 20, C.dim) + 4;
@@ -511,7 +511,8 @@
   // ───── 로비 · 트리
   const RUN_KEY = 'lb5_run'; let saveT = 0;
   function autosave() { if (!G || !S.dirty || S.t - saveT < 1.2 || G.phase === 'battle' || S.deal) return; S.dirty = false; saveT = S.t; try { if (G.phase === 'prep' && !G.pending.length) { const s2 = G.save(); if (s2) localStorage.setItem(RUN_KEY, s2); } else if (G.phase === 'over' || G.phase === 'win') localStorage.removeItem(RUN_KEY); } catch (e) { } }
-  function resumeRun() { try { const s2 = localStorage.getItem(RUN_KEY); if (!s2) return false; G = Game.load(s2, META.nodes); Object.assign(S, { screen: 'run', modal: null, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, sel: null, tip: null, absorb: null, conf: [], toast: null, glow: null, banner: null }); window.G5 = G; return true; } catch (e) { return false; } }
+  function saveBattle(pre) { try { if (!pre) return; const o = JSON.parse(pre); o.inBattle = 1; localStorage.setItem(RUN_KEY, JSON.stringify(o)); } catch (e) { } }   /* 전투 시작 직전 상태 + '전투 중' 표시: 전투 도중 나가거나 새로 고쳐도 준비 화면으로 무를 수 없다(B-014) */
+  function resumeRun() { try { const s2 = localStorage.getItem(RUN_KEY); if (!s2) return false; G = Game.load(s2, META.nodes); const inB = G.inBattle; delete G.inBattle; Object.assign(S, { screen: 'run', modal: null, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, sel: null, tip: null, absorb: null, conf: [], toast: null, glow: null, banner: null }); window.G5 = G; if (inB) G.startBattle(); return true; } catch (e) { return false; } }   /* 전투 중에 나갔던 판은 같은 전투를 처음부터 바로 다시 시작(같은 씨앗 = 같은 흐름) */
   const hasRun = () => { try { return !!localStorage.getItem(RUN_KEY); } catch (e) { return false; } };
   function startRun() { try { localStorage.removeItem(RUN_KEY); } catch (e) { } const st0 = stageOpen(S.stage || 0) ? S.stage || 0 : 0, df0 = diffOpen(st0, S.diff || 0) ? S.diff || 0 : 0; G = new Game({ meta: META.nodes, stage: st0, diff: df0, seed: q.get('seed') ? +q.get('seed') : undefined }); Object.assign(S, { screen: 'run', modal: null, fx: [], flo: [], ua: {}, ma: {}, cellA: {}, hide: {}, sel: null, tip: null, absorb: null, conf: [], toast: null, glow: null, banner: null }); window.G5 = G; }
   function drawMonArt(name, x, y, t, sc, dark) { const mo = AN.mons[name]; if (!mo) return 0; const an = mo.move_east, im = P.img(an.src); if (!im) return 0; const f = animFrame(an, t); SPR_SC = sc || 1; const h = sprite(im, f * an.w, 0, an.w, an.h, x, y, an.ax, an.ay, true, 1, dark ? 'dark' : null); SPR_SC = 1; return h; }
@@ -552,7 +553,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.21 · 2026-12-08', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.22 · 2026-12-08', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
