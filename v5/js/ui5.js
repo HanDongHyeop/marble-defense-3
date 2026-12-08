@@ -241,23 +241,25 @@
     for (const i of ord) { const a = cellRect(i), b = cellRect(to[i]), lift = to[i] === i ? 0 : Math.sin(k * Math.PI) * (i < to[i] ? -4 : 4), row = a.y === b.y; drawCover(a.x + (b.x - a.x) * e + (row ? 0 : lift), a.y + (b.y - a.y) * e + (row ? lift : 0), a.s); }
     return true;
   }
-  function cellConv(i, k, v) { const K = S.cellK[i]; K.conv = true; K.core = k; K.v = v || K.v || 0; S.sq.push({ n: 'coin', at: S.t + 0.47 }); S.coreBlink = { k, t0: S.t + 0.44 }; const r = cellRect(i); S.cfly.push({ x0: r.x + r.s / 2, y0: r.y + r.s / 2 - 3, t0: S.t + 0.5, i, K }); }
+  function cellConv(i, k, v) { const K = S.cellK[i]; K.conv = true; K.core = k; K.v = v || K.v || 0; S.sq.push({ n: 'coin', at: S.t + 0.54 }); S.coreBlink = { k, t0: S.t + 0.56 }; const r = cellRect(i); S.cfly.push({ x0: r.x + r.s / 2, y0: r.y + r.s / 2 - 3, t0: S.t + 0.66, K, last: true }); }
+  function goldFly(i, v, n) { const r = cellRect(i), K = { v }; for (let q = 0; q < n; q++) S.cfly.push({ x0: r.x + r.s / 2 + (q - (n - 1) / 2) * 5, y0: r.y + r.s / 2 - 3, t0: S.t + 0.42 + q * 0.07, K, last: q === n - 1 }); }   /* 금화 칸: 금화 1개(금화 3) · 3개(금화 10)가 차례로 HUD 골드로 */
   function pump() {
     if (S.sq.length) { for (const q of S.sq) if (S.t >= q.at) snd(q.n); S.sq = S.sq.filter(q => S.t < q.at); }
     if (G.ev.length) { markSeen(); S.dirty = true; }
     for (const e of G.ev) {
       if (e.t === 'open') { S.cellA[e.i] = S.t; const c = G.ticket.cells[e.i], conv = !!(c && c.was === 'blank'), bl = e.sym === 'blank' || conv;   /* B-071 ① 칸 뒤집기: 눌림 0.08 → 뒤집기 0.18 → 결과별 반응(09_연출흐름서 M-01) */
-        S.cellK[e.i] = { bl, conv, rep: bl && Object.keys(S.cellK).some(j => S.cellK[j].bl) };
-        if (bl) S.sq.push({ n: 'thud', at: S.t + (conv ? 0.18 : 0.32) }); else S.sq.push({ n: D.FAM[e.as] ? 'build' : e.sym === 'gold' || e.sym === 'gold5' ? 'coin' : 'card', at: S.t + 0.17 });
+        S.cellK[e.i] = { bl, conv, gold: !bl && (e.as === 'gold' || e.as === 'gold5'), big: e.as === 'gold', rep: bl && Object.keys(S.cellK).some(j => S.cellK[j].bl) };
+        if (bl) S.sq.push({ n: 'thud', at: S.t + (conv ? 0.2 : 0.38) }); else S.sq.push({ n: D.FAM[e.as] ? 'build' : e.sym === 'gold' || e.sym === 'gold5' ? 'coin' : 'card', at: S.t + 0.19 });
         if (conv) cellConv(e.i, c.sym === 'gold5' ? 'noblank' : 'refund', 0);
-        else if (bl && !G.ticket.done) S.blankHint = { t0: S.t + 0.46 }; }
+        else if (bl && !G.ticket.done) S.blankHint = { t0: S.t + 0.58 }; }
       else if (e.t === 'ticket') { S.cellA = {}; S.cellK = {}; S.blankHint = null; startDeal(); }
       else if (e.t === 'unit') { const u = G.unit(e.id); if (u) summonFx(u, e.cell); }
       else if (e.t === 'fuse') { snd('tierup'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.5, col: '#f2c84b', r: 16 }); sfx('crit', p.x, p.y - 8, { sc: 1.4 }); S.banner = { s: '같은 그림 3개! 전직', t0: S.t, col: '#f2c84b' }; } }
       else if (e.t === 'upmax') { snd('coin'); S.banner = { s: '이미 가장 높은 등급 · 정수 +2', t0: S.t, col: '#d0b0ff' }; }
       else if (e.t === 'line') { snd('jackpot'); S.banner = { s: e.up ? '한 줄 당첨! 등급 +1' : '한 줄 당첨! 정수 +2', t0: S.t, col: '#f2c84b' }; S.glow = { col: '#f2c84b', t0: S.t, d: 1.2 }; }
       else if (e.t === 'luck') { S.luckFx = { i: e.i, hit: e.hit, t0: S.t }; snd(e.hit ? 'tierup' : 'thud'); }
-      else if (e.t === 'gain' && e.k === 'gold' && S.cellK[e.i] && S.cellK[e.i].bl) { if (!S.cellK[e.i].conv) { S.cellK[e.i].conv = true; S.blankHint = null; S.sq = S.sq.filter(q => q.n !== 'thud' || q.at > S.t + 0.2); S.sq.push({ n: 'thud', at: S.t + 0.18 }); cellConv(e.i, 'refund', e.v); } else S.cellK[e.i].v = e.v; }   /* 꽝 → 금화(꽝 환불 · 꽝 없는 복권): 숫자는 금화가 HUD에 닿을 때 */
+      else if (e.t === 'gain' && e.k === 'gold' && S.cellK[e.i] && S.cellK[e.i].bl) { if (!S.cellK[e.i].conv) { S.cellK[e.i].conv = true; S.blankHint = null; S.sq = S.sq.filter(q => q.n !== 'thud' || q.at > S.t + 0.25); S.sq.push({ n: 'thud', at: S.t + 0.2 }); cellConv(e.i, 'refund', e.v); } else S.cellK[e.i].v = e.v; }   /* 꽝 → 금화(꽝 환불 · 꽝 없는 복권): 숫자는 금화가 HUD에 닿을 때 */
+      else if (e.t === 'gain' && e.k === 'gold' && S.cellK[e.i] && S.cellK[e.i].gold) goldFly(e.i, e.v, S.cellK[e.i].big ? 3 : 1);   /* 숫자는 HUD에 닿을 때 */
       else if (e.t === 'gain') { const c = cellRect(e.i); flo('+' + e.v, c.x + c.s / 2, c.y + 4, e.k === 'gold' ? '#f2c84b' : '#b98af0'); }
       else if (e.t === 'lvup') { const u = G.unit(e.id); if (u) { const p = uPos(u); flo('Lv +' + e.v, p.x, p.y - 26, '#7ed06a'); } }
       else if (e.t === 'absorb') { snd('merge'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: '#7ed06a', r: 12 }); flo(e.choice === 'conv' ? '레벨로!' : e.k, p.x, p.y - 26, '#7ed06a'); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
@@ -311,31 +313,34 @@
   /* B-071 ① 칸 뒤집기 자세: 눌림(0~0.08) → 세로축 뒤집기 + 들림(0.08~0.26) → 결과별(꽝 = 더 들렸다 '착' · 꽝→금화 = 꽝 0.12초 뒤 한 번 더 뒤집혀 금화 · 그 밖 = 내려앉음). null = 끝남 */
   function flipPose(a, K) {
     if (a < 0.08) { const s = 1 - 0.06 * a / 0.08; return { sx: s, sy: s, face: 'cover' }; }
-    if (a < 0.26) { const u = (a - 0.08) / 0.18, l = 0.94 + 0.12 * easeO(u); return { sx: Math.max(0.04, Math.abs(Math.cos(Math.PI * u))) * l, sy: l, face: u < 0.5 ? 'cover' : K.conv ? 'blank' : 'front' }; }
-    if (K.conv) { if (a < 0.38) return { sx: 1.06, sy: 1.06, face: 'blank' }; if (a < 0.5) { const v = (a - 0.38) / 0.12; return { sx: Math.max(0.04, Math.abs(Math.cos(Math.PI * v))) * 1.06, sy: 1.06, face: v < 0.5 ? 'blank' : 'front' }; }
-      if (a < 0.64) { const v = (a - 0.5) / 0.14, s = v < 0.4 ? 1.06 + 0.08 * v / 0.4 : 1.14 - 0.14 * easeO((v - 0.4) / 0.6); return { sx: s, sy: s, face: 'front' }; } return null; }
-    if (K.bl) { if (a < 0.32) { const s = 1.06 + 0.04 * easeO((a - 0.26) / 0.06); return { sx: s, sy: s, face: 'front' }; }
-      if (a < 0.46) { const v = (a - 0.32) / 0.14, s = v < 0.45 ? 1.10 - 0.15 * (v / 0.45) : 0.95 + 0.05 * easeO((v - 0.45) / 0.55); return { sx: s, sy: s, face: 'front' }; } return null; }
-    if (a < 0.36) { const s = 1.06 - 0.06 * easeO((a - 0.26) / 0.1); return { sx: s, sy: s, face: 'front' }; } return null;
+    if (a < 0.3) { const u = (a - 0.08) / 0.22, l = 0.94 + 0.12 * easeO(u); return { sx: Math.max(0.04, Math.abs(Math.cos(Math.PI * u))) * l, sy: l, face: u < 0.5 ? 'cover' : K.conv ? 'blank' : 'front' }; }
+    if (K.conv) { if (a < 0.46) return { sx: 1.06, sy: 1.06, face: 'blank' }; if (a < 0.62) { const v = (a - 0.46) / 0.16; return { sx: Math.max(0.04, Math.abs(Math.cos(Math.PI * v))) * 1.06, sy: 1.06, face: v < 0.5 ? 'blank' : 'front' }; }
+      if (a < 0.8) { const v = (a - 0.62) / 0.18, s = v < 0.35 ? 1.06 + 0.1 * v / 0.35 : 1.16 - 0.16 * easeO((v - 0.35) / 0.65); return { sx: s, sy: s, face: 'front' }; } return null; }
+    if (K.bl) { if (a < 0.38) { const s = 1.06 + 0.06 * easeO((a - 0.3) / 0.08); return { sx: s, sy: s, face: 'front' }; }   /* 꽝: 더 들렸다가 '착' — 짧게 납작해졌다(가로 1.08 · 세로 0.9) 돌아옴 */
+      if (a < 0.58) { const v = (a - 0.38) / 0.2; if (v < 0.22) { const w = v / 0.22; return { sx: 1.12 - 0.04 * w, sy: 1.12 - 0.22 * w, face: 'front' }; } const w = easeO((v - 0.22) / 0.78); return { sx: 1.08 - 0.08 * w, sy: 0.9 + 0.1 * w, face: 'front' }; } return null; }
+    if (K.gold) { if (a < 0.5) { const v = (a - 0.3) / 0.2, s = v < 0.3 ? 1.06 - 0.14 * v / 0.3 : v < 0.6 ? 0.92 + 0.24 * (v - 0.3) / 0.3 : 1.16 - 0.16 * easeO((v - 0.6) / 0.4); return { sx: s, sy: s, face: 'front' }; } return null; }   /* 금화: 0.92로 움츠렸다 1.16으로 튐 */
+    if (a < 0.4) { const s = 1.06 - 0.06 * easeO((a - 0.3) / 0.1); return { sx: s, sy: s, face: 'front' }; } return null;
   }
   /* 칸 위 효과(전장 위에 그림): 꽝 검은 연기 · 꽝→금화 연기 빨려 듦 + 반짝 · 금화가 HUD 골드로 날아가 닿으면 골드 칸 번쩍 + 초록 +n */
   function drawCellFx() {
     const ctx = P.ctx;
-    if (G.phase === 'prep') for (const j in S.cellK) { const K = S.cellK[j], a0 = S.cellA[j]; if (a0 == null || !K.bl) continue; const a = S.t - a0, r = cellRect(+j), cx = r.x + r.s / 2, cy = r.y + r.s / 2;
-      if (!K.conv) { const d = K.rep ? 0.4 : 0.6, n = K.rep ? 5 : 9, k = (a - 0.32) / d; if (k < 0 || k >= 1) continue;   /* 두 번째 꽝부터 짧게(E5) */
+    if (G.phase === 'prep') for (const j in S.cellK) { const K = S.cellK[j], a0 = S.cellA[j]; if (a0 != null && K.gold) { const a = S.t - a0, r = cellRect(+j); if (a >= 0.36 && a < 0.7) { const k = (a - 0.36) / 0.34, g = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7, L = Math.round(1 + g * (K.big ? 4 : 2));   /* 금화 칸 반짝(금화 10이 더 큼) */
+          for (const [sx, sy] of (K.big ? [[r.x + 4, r.y + 5], [r.x + r.s - 5, r.y + 8], [r.x + 6, r.y + r.s - 14], [r.x + r.s - 7, r.y + r.s - 12]] : [[r.x + 6, r.y + 6], [r.x + r.s - 8, r.y + r.s - 14]])) { ctx.globalAlpha = Math.max(0, g); P.rect(sx - L, sy, L * 2 + 1, 1, '#fff3c4'); P.rect(sx, sy - L, 1, L * 2 + 1, '#fff3c4'); P.rect(sx, sy, 1, 1, '#fff'); } ctx.globalAlpha = 1; } continue; }
+      if (a0 == null || !K.bl) continue; const a = S.t - a0, r = cellRect(+j), cx = r.x + r.s / 2, cy = r.y + r.s / 2;
+      if (!K.conv) { const d = K.rep ? 0.4 : 0.6, n = K.rep ? 5 : 9, k = (a - 0.4) / d; if (k < 0 || k >= 1) continue;   /* 두 번째 꽝부터 짧게(E5) */
         for (let q = 0; q < n; q++) { const ang = -Math.PI / 2 + (rr(q * 3.1 + +j) - 0.5) * 2.4, sp = 8 + rr(q * 5.7 + +j) * 14, e = easeO(k), sz = Math.round(3 + rr(q * 1.7 + +j) * 2 + k * 4), x = Math.round(cx + Math.cos(ang) * sp * e * 1.2 - sz / 2), y = Math.round(cy + 4 + Math.sin(ang) * sp * e - k * 14 - sz / 2);   /* 연기 한 알 = 어두운 몸 + 밝은 윗가장자리 */
           ctx.globalAlpha = (1 - k * k) * 0.8; P.rect(x, y, sz, sz, ['#3a3442', '#24202a', '#4a4452'][q % 3]); P.rect(x + 1, y, sz - 2, 1, '#6a6472'); }
         ctx.globalAlpha = 1; continue; }
-      if (a >= 0.2 && a < 0.5) { const k = a < 0.38 ? easeO((a - 0.2) / 0.18) : 1 - easeO((a - 0.38) / 0.12);   /* 꽝 연기가 퍼지다가 거꾸로 빨려 들어감 */
+      if (a >= 0.22 && a < 0.6) { const k = a < 0.46 ? easeO((a - 0.22) / 0.24) : 1 - easeO((a - 0.46) / 0.14);   /* 꽝 연기가 퍼지다가 거꾸로 빨려 들어감 */
         for (let q = 0; q < 8; q++) { const ang = q / 8 * 6.283 + 0.4, d = k * (9 + rr(q * 2.3 + +j) * 8); ctx.globalAlpha = 0.8 * Math.min(1, k * 2); P.rect(Math.round(cx + Math.cos(ang) * d - 1), Math.round(cy + Math.sin(ang) * d * 0.8 - 1), 3, 3, ['#4a4452', '#2b2631'][q % 2]); } ctx.globalAlpha = 1; }
-      if (a >= 0.5 && a < 0.82) { const k = (a - 0.5) / 0.32, g = k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65, L = Math.round(1 + g * 3);   /* 금화 반짝: 가장자리 별 4개 */
+      if (a >= 0.62 && a < 1.02) { const k = (a - 0.62) / 0.4, g = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7, L = Math.round(1 + g * 4);   /* 금화 반짝: 가장자리 별 4개 */
         for (const [sx, sy] of [[r.x + 4, r.y + 5], [r.x + r.s - 5, r.y + 8], [r.x + 6, r.y + r.s - 14], [r.x + r.s - 7, r.y + r.s - 12]]) { ctx.globalAlpha = Math.max(0, g); P.rect(sx - L, sy, L * 2 + 1, 1, '#fff3c4'); P.rect(sx, sy - L, 1, L * 2 + 1, '#fff3c4'); P.rect(sx, sy, 1, 1, '#fff'); } ctx.globalAlpha = 1; } }
     for (const f of S.cfly) { const u = S.t - f.t0; if (u < 0) continue;
-      if (u < 0.45) { const t = u / 0.45, e = t * t, hx = 12, hy = 10, qx = Math.max(f.x0, hx) + 34, qy = (f.y0 + hy) / 2, x = (1 - e) * (1 - e) * f.x0 + 2 * (1 - e) * e * qx + e * e * hx, y = (1 - e) * (1 - e) * f.y0 + 2 * (1 - e) * e * qy + e * e * hy;   /* 위로 볼록한 곡선, 끝에 빨라짐 */
+      if (u < 0.5) { const t = u / 0.5, e = 0.3 * t + 0.7 * t * t, hx = 12, hy = 10, qx = Math.max(f.x0, hx) + 34, qy = (f.y0 + hy) / 2, x = (1 - e) * (1 - e) * f.x0 + 2 * (1 - e) * e * qx + e * e * hx, y = (1 - e) * (1 - e) * f.y0 + 2 * (1 - e) * e * qy + e * e * hy;   /* 위로 볼록한 곡선, 끝에 빨라짐 */
         P.iconC('gold', Math.round(x), Math.round(y), 1, true); }
-      else { const v = u - 0.45; if (v < 0.2) { ctx.globalAlpha = 1 - v / 0.2; P.frame(4, 3, 56, 14, '#fff3c4'); P.frame(3, 2, 58, 16, '#f2c84b'); ctx.globalAlpha = 1; }
-        if (f.K.v && v < 0.9) { ctx.globalAlpha = Math.min(1, (0.9 - v) * 3); P.text('+' + f.K.v, 40, Math.round(18 + easeO(v / 0.4) * 3), '#7ed06a', { a: 'c', ol: 'full' }); ctx.globalAlpha = 1; } } }
-    S.cfly = S.cfly.filter(f => S.t - f.t0 < 1.4);
+      else { const v = u - 0.5; if (v < 0.2) { ctx.globalAlpha = 1 - v / 0.2; P.frame(4, 3, 56, 14, '#fff3c4'); P.frame(3, 2, 58, 16, '#f2c84b'); ctx.globalAlpha = 1; }
+        if (f.last && f.K.v && v < 0.9) { ctx.globalAlpha = Math.min(1, (0.9 - v) * 3); P.text('+' + f.K.v, 40, Math.round(18 + easeO(v / 0.4) * 3), '#7ed06a', { a: 'c', ol: 'full' }); ctx.globalAlpha = 1; } } }
+    S.cfly = S.cfly.filter(f => S.t - f.t0 < 1.45);
   }
   function drawMachine() {
     if (G.phase !== 'prep' && S.tab) setTab(null);
@@ -351,7 +356,7 @@
     if (prep && G.ticket.done && !dealing && !S.modal && !G.pending.length) { if (!S.doneAt) S.doneAt = S.t; else if (S.t - S.doneAt > 2.0) { S.doneAt = 0; G.newTicket(true); } } else S.doneAt = 0;   /* 다 골랐으면 잠깐 보여 주고 새 판 — v6.24 마지막 칸 결과만 0.9초 → 안 긁은 칸 공개 1.1초 → 새 판(눌러서 넘기기 가능, B-086) */
     for (let i = 0; i < G.ticket.n && !dealing; i++) {
       const c = G.ticket.cells[i], r = cellRect(i), K = S.cellK[i] || {}, ps = c.open && S.cellA[i] != null ? flipPose(S.t - S.cellA[i], K) : null;   /* B-071 ① 뒤집기 자세(flipPose) */
-      P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, ps ? C.paper2 : C.line);   /* 뒤집히는 동안 뒤는 복권 바탕 */
+      P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, ps ? '#6b6252' : C.line);   /* 뒤집히는 동안 뒤 = 칸 홈(바탕보다 어둡게, 검정은 아님) */
       const rev = G.ticket.done && !c.open && S.doneAt && S.t - S.doneAt > 0.9;   /* 다 고른 뒤: 안 긁은 칸도 잠깐 뒤집어 보여 준다 → 처음 보여 준 구성(종류 · 개수)과 같다는 것을 눈으로 확인 */
       if (ps) { P.ctx.save(); const mx = r.x + r.s / 2, my = r.y + r.s / 2; P.ctx.translate(mx, my); P.ctx.scale(ps.sx, ps.sy); P.ctx.translate(-mx, -my); P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, C.line); }
       if (ps && ps.face === 'cover') { P.ctx.drawImage(P.checker(r.s), r.x, r.y, r.s, r.s); P.rect(r.x, r.y + r.s - 2, r.s, 2, C.silver2); P.rect(r.x, r.y, r.s, 1, '#fff'); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
@@ -359,7 +364,7 @@
         const grp = fam && G.ticket.grp[sym]; if (c.open && grp) { P.frame(r.x, r.y, r.s, r.s, D.GCOL[grp.g]); P.frame(r.x + 1, r.y + 1, r.s - 2, r.s - 2, D.GCOL[grp.g]); }
         P.iconC(fam ? fam.sym : sym, r.x + r.s / 2, r.y + r.s / 2 - 3, 2, true); if (c.sym === 'joker' && c.as) P.icon('joker', r.x + 2, r.y + 2, 1, true);
         P.text(fam ? fam.name : K.conv && sym === 'gold5' && K.core === 'refund' ? '환불' : D.SPECIAL[sym] ? D.SPECIAL[sym].name : '금화', r.x + r.s / 2, r.y + r.s - 10, '#5a4a2a', { a: 'c' });
-        if (c.open && K.bl && !K.conv) { const g = S.cellA[i] == null ? 1 : Math.min(1, Math.max(0, (S.t - S.cellA[i] - 0.32) / 0.2)); if (g > 0) { P.ctx.globalAlpha = g * 0.22; P.rect(r.x, r.y, r.s, r.s, '#3a3442'); P.ctx.globalAlpha = 1; } }   /* 꽝은 안착하며 칸이 가라앉음 */
+        if (c.open && K.bl && !K.conv) { const g = S.cellA[i] == null ? 1 : Math.min(1, Math.max(0, (S.t - S.cellA[i] - 0.4) / 0.2)); if (g > 0) { P.ctx.globalAlpha = g * 0.22; P.rect(r.x, r.y, r.s, r.s, '#3a3442'); P.ctx.globalAlpha = 1; } }   /* 꽝은 안착하며 칸이 가라앉음 */
         if (c.peek && !c.open) { P.frame(r.x, r.y, r.s, r.s, '#3f7fdc'); P.icon('peek', r.x + r.s - 10, r.y + 2, 1, true); } }
       else { P.ctx.drawImage(P.checker(r.s), r.x, r.y, r.s, r.s); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' });
         if (S.blankHint && prep && !G.ticket.done) { const ix = G.ticket.cells.slice(0, i).filter(x => !x.open).length, ph = S.t - S.blankHint.t0 - ix * 0.1; if (ph >= 0 && ph < 0.3) { const al = 1 - ph / 0.3; P.ctx.globalAlpha = al * 0.25; P.rect(r.x, r.y, r.s, r.s, '#fff'); P.ctx.globalAlpha = al * 0.8; P.frame(r.x, r.y, r.s, r.s, '#fff8e0'); P.ctx.globalAlpha = 1; } } }   /* 꽝 뒤: 남은 칸이 차례로 살짝 반짝(다음 할 일) */
@@ -593,7 +598,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.25 · 2026-12-08', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.26 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
