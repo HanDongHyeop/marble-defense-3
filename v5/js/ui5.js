@@ -227,7 +227,8 @@
     S.deal = { t0: S.t, show, rounds, snd: -1 };
   }
   function drawFace(sym, r, col) { const fam = D.FAM[sym]; P.rect(r.x, r.y, r.s, r.s, col || C.paper); P.rect(r.x, r.y, r.s, 1, '#fff8e0'); P.iconC(fam ? fam.sym : sym, r.x + r.s / 2, r.y + r.s / 2 - 3, 2, true); P.text(fam ? fam.name : D.SPECIAL[sym] ? D.SPECIAL[sym].name : '금화', r.x + r.s / 2, r.y + r.s - 10, '#5a4a2a', { a: 'c' }); }
-  function drawCover(x, y, s) { x = Math.round(x); y = Math.round(y); P.rect(x - 1, y - 1, s + 2, s + 2, C.line); const ck = P.checker(s); if (ck) { P.ctx.drawImage(ck, x, y, s, s); P.text('?', x + s / 2, y + s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); return; } const n = 8, bs = s / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; P.rect(x + Math.round(bx * bs), y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); } P.rect(x, y + s - 2, s, 2, C.silver2); P.rect(x, y, s, 1, '#fff'); P.text('?', x + s / 2, y + s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
+  function drawCk(x, y, s) { const ck = P.checker(s); if (ck) { P.ctx.drawImage(ck, x, y, s, s); return; } const n = 8, bs = s / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; P.rect(x + Math.round(bx * bs), y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); } P.rect(x, y + s - 2, s, 2, C.silver2); P.rect(x, y, s, 1, '#fff'); }   /* 은박 무늬: 그 크기 그림이 아직 안 만들어졌으면(화면 크기가 바뀐 첫 프레임) 칸으로 그린다 — 빈 그림을 drawImage 하면 그리기 고리가 멈춰 화면이 까매진다(2026-12-09 QA) */
+  function drawCover(x, y, s) { x = Math.round(x); y = Math.round(y); P.rect(x - 1, y - 1, s + 2, s + 2, C.line); drawCk(x, y, s); P.text('?', x + s / 2, y + s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
   function drawDeal() {
     const d = S.deal, t = S.t - d.t0, n = G.ticket.n;
     if (t >= DA + DB + DC) { S.deal = null; return false; }
@@ -466,14 +467,14 @@
       P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, ps ? '#6b6252' : C.line);   /* 뒤집히는 동안 뒤 = 칸 홈(바탕보다 어둡게, 검정은 아님) */
       const rev = G.ticket.done && !c.open && S.doneAt && S.t - S.doneAt > 0.9;   /* 다 고른 뒤: 안 긁은 칸도 잠깐 뒤집어 보여 준다 → 처음 보여 준 구성(종류 · 개수)과 같다는 것을 눈으로 확인 */
       if (ps) { P.ctx.save(); const mx = r.x + r.s / 2, my = r.y + r.s / 2; P.ctx.translate(mx, my); P.ctx.scale(ps.sx, ps.sy); P.ctx.translate(-mx, -my); P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, C.line); }
-      if (ps && ps.face === 'cover') { P.ctx.drawImage(P.checker(r.s), r.x, r.y, r.s, r.s); P.rect(r.x, r.y + r.s - 2, r.s, 2, C.silver2); P.rect(r.x, r.y, r.s, 1, '#fff'); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
+      if (ps && ps.face === 'cover') { drawCk(r.x, r.y, r.s); P.rect(r.x, r.y + r.s - 2, r.s, 2, C.silver2); P.rect(r.x, r.y, r.s, 1, '#fff'); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
       else if (c.open || c.peek || rev) { const sym = K.conv ? (ps && ps.face === 'blank' ? 'blank' : 'gold5') : c.as || c.sym, fam = D.FAM[sym]; P.rect(r.x, r.y, r.s, r.s, c.open ? C.paper : rev ? '#8f8a7c' : '#b9b39c'); P.rect(r.x, r.y, r.s, 1, '#fff8e0');
         const grp = fam && G.ticket.grp[sym]; if (c.open && grp) { P.frame(r.x, r.y, r.s, r.s, D.GCOL[grp.g]); P.frame(r.x + 1, r.y + 1, r.s - 2, r.s - 2, D.GCOL[grp.g]); }
         P.iconC(fam ? fam.sym : sym, r.x + r.s / 2, r.y + r.s / 2 - 3, 2, true); if (c.sym === 'joker' && c.as) P.icon('joker', r.x + 2, r.y + 2, 1, true);
         P.text(fam ? fam.name : K.conv && sym === 'gold5' && K.core === 'refund' ? '환불' : D.SPECIAL[sym] ? D.SPECIAL[sym].name : '금화', r.x + r.s / 2, r.y + r.s - 10, '#5a4a2a', { a: 'c' });
         if (c.open && K.bl && !K.conv) { const g = S.cellA[i] == null ? 1 : Math.min(1, Math.max(0, (S.t - S.cellA[i] - 0.4) / 0.2)); if (g > 0) { P.ctx.globalAlpha = g * 0.22; P.rect(r.x, r.y, r.s, r.s, '#3a3442'); P.ctx.globalAlpha = 1; } }   /* 꽝은 안착하며 칸이 가라앉음 */
         if (c.peek && !c.open) { P.frame(r.x, r.y, r.s, r.s, '#3f7fdc'); P.icon('peek', r.x + r.s - 10, r.y + 2, 1, true); } }
-      else { P.ctx.drawImage(P.checker(r.s), r.x, r.y, r.s, r.s); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' });
+      else { drawCk(r.x, r.y, r.s); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' });
         if (S.blankHint && prep && !G.ticket.done) { const ix = G.ticket.cells.slice(0, i).filter(x => !x.open).length, ph = S.t - S.blankHint.t0 - ix * 0.1; if (ph >= 0 && ph < 0.3) { const al = 1 - ph / 0.3; P.ctx.globalAlpha = al * 0.25; P.rect(r.x, r.y, r.s, r.s, '#fff'); P.ctx.globalAlpha = al * 0.8; P.frame(r.x, r.y, r.s, r.s, '#fff8e0'); P.ctx.globalAlpha = 1; } } }   /* 꽝 뒤: 남은 칸이 차례로 살짝 반짝(다음 할 일) */
       if (ps) P.ctx.restore();
       if (ps && ps.hold != null) { const h = ps.hold, col = K.lk && (!K.g || S.t - S.cellA[i] - 0.19 < LK_HOLD) ? '#7ed06a' : D.GCOL[K.g || 0], cx = r.x + r.s / 2, ctx = P.ctx, pul = 0.75 + 0.25 * Math.sin(S.t * 30);   /* 뜸: 얇은 띠가 등급색으로 달아오르고 칸 테두리 밖으로 빛이 새어 나옴(뜸이 길수록 진함) */
@@ -482,7 +483,7 @@
         for (let q = 1; q <= 3; q++) { ctx.globalAlpha = (0.3 + 0.6 * h) * (1 - q / 4) * pul; P.frame(r.x - q * 2, r.y - q * 2, r.s + q * 4, r.s + q * 4, col); } ctx.globalAlpha = 1; }
       if (K.unit && ar >= 0.19 && ar < 0.65) { const k = (ar - 0.19) / 0.46, col = K.g ? D.GCOL[K.g] : '#fff'; P.ctx.globalAlpha = 1 - k; P.frame(r.x - 1, r.y - 1, r.s + 2, r.s + 2, col); P.frame(r.x - 2, r.y - 2, r.s + 4, r.s + 4, col); if (k < 0.25) { P.ctx.globalAlpha = (1 - k / 0.25) * 0.6; P.rect(r.x, r.y, r.s, r.s, '#fff'); } P.ctx.globalAlpha = 1; }   /* 앞면이 보인 순간 테두리 번쩍(일반 = 흰색) */
       if (prep && G.ticket.done && S.doneAt && S.t - S.doneAt > 0.35) P.hit(r.x, r.y, r.s, r.s, () => { S.doneAt = 0; G.newTicket(true); }, 1);   /* 결과를 본 뒤 누르면 바로 새 판 */
-      if (!c.open && prep && !G.ticket.done) P.hit(r.x, r.y, r.s, r.s, () => { const g0 = G.gold, res = G.scratch(i); if (!res.ok && res.why === 'gold') S.hudNo = { t0: S.t }; else if (!res.ok && WHY[res.why]) toast(WHY[res.why]);   /* 모자람은 띠 경고 없이 그 자리(긁기 값 · HUD 골드)만 */ else if (G.gold < g0) (S.sfly || (S.sfly = [])).push({ t0: S.t, x: r.x + r.s / 2, y: r.y + r.s / 2 }); }, 1);
+      if (!c.open && prep && !G.ticket.done) P.hit(r.x, r.y, r.s, r.s, () => { const g0 = G.gold, res = G.scratch(i); if (res.ok) saveT = -9;   /* 긁은 결과는 바로 저장: 1.2초 안에 새로 고침하면 긁기 전으로 돌아가 칸 하나를 공짜로 엿볼 수 있었다(2026-12-09 QA) */ if (!res.ok && res.why === 'gold') S.hudNo = { t0: S.t }; else if (!res.ok && WHY[res.why]) toast(WHY[res.why]);   /* 모자람은 띠 경고 없이 그 자리(긁기 값 · HUD 골드)만 */ else if (G.gold < g0) (S.sfly || (S.sfly = [])).push({ t0: S.t, x: r.x + r.s / 2, y: r.y + r.s / 2 }); }, 1);
     }
     if (!dealing) for (const j in S.cellK) { const K = S.cellK[j], a0 = S.cellA[j]; if (!K.unit || a0 == null || !K.g) continue; const a = S.t - a0, ar = a - K.hold, bx = 4, by = y0 + 19, ctx = P.ctx;   /* B-071 ④ 판 전체: 전설부터 뜸 동안 다른 칸이 어두워짐 · 희귀부터 앞면 순간 판 테두리가 등급색으로 번쩍 */
       if (K.g >= 3 && a >= 0.19 && ar < 0.19) { const h = Math.min(1, (a - 0.19) / 0.15); for (let i = 0; i < G.ticket.n; i++) if (i !== +j) { const r = cellRect(i); ctx.globalAlpha = 0.35 * h; P.rect(r.x - 1, r.y - 1, r.s + 2, r.s + 2, '#140f19'); } ctx.globalAlpha = 1; }
@@ -496,7 +497,7 @@
     const cnt = {}; for (const c of G.ticket.cells) if (!c.open) cnt[c.sym] = (cnt[c.sym] || 0) + 1; let ix = rx + 4; const keys = Object.keys(cnt).sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); if (dealing) keys.length = 0; if (!keys.length && !dealing) P.text('다 긁었어요', rx + 4, y + 13, C.tx);
     for (const k of keys) { if (ix + 17 > rx + rw) break; P.icon(D.FAM[k] ? D.FAM[k].sym : k, ix, y + 13, 1, true); P.tiny(String(cnt[k]), ix + 11, y + 17, '#fff'); ix += 18; } y += 28;
     const bw = (rw - 2) >> 1, ntc = G.ticket.done || G.core('freshen') ? 0 : D.NEW_TICKET, pend = G.pending.length;
-    P.btn(rx, y, bw, 18, '새 판' + (ntc ? ' ' + ntc : ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend) { const r = G.newTicket(); if (!r.ok) S.hudNo = { t0: S.t }; } } });
+    P.btn(rx, y, bw, 18, '새 판' + (ntc ? ' ' + ntc : ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend && !dealing) { const r = G.newTicket(); if (!r.ok) S.hudNo = { t0: S.t }; } } });
     { /* 행운: 그림 하나를 찍어 두고, 다음에 긁은 칸이 그 그림이면 2배(웨이브에 한 번). 찍어 두면 단추가 은은히 빛난다 */
       const lx = rx + bw + 2, lw = rw - bw - 2, lon = prep && !pend && !dealing && !G.luckUsed && !G.ticket.done, armed = !!G.luck; S.luckBtn = { x: lx + lw / 2, y: y + 9, w: lw };
       P.btn(lx, y, lw, 18, armed ? '' : '행운', { col: G.luckUsed ? 'off' : 'green', on: lon, fn: () => { if (lon) { S.modal = { type: 'luck', t0: S.t }; snd('card'); } else if (G.luckUsed) toast('행운은 웨이브에 한 번'); } });
@@ -710,7 +711,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.29 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.30 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
@@ -1020,6 +1021,8 @@
     const sc = Math.min(vw / W, vh / H); cv.style.width = Math.floor(W * sc) + 'px'; cv.style.height = Math.floor(H * sc) + 'px'; P.ctx.imageSmoothingEnabled = false;
   }
   let last = 0, avg = 4, slow = false, skip = false;
+  /* 그리기 중 오류가 나도 고리는 계속 돈다(전에는 한 번의 오류로 화면이 까맣게 영원히 멈췄다 — 2026-12-09 QA). 같은 오류는 한 번만 밖으로 던져 시험(pageerror)에는 그대로 잡힌다 */
+  function drawFail(e) { const k = String(e && e.message || e); S.drawErrs = S.drawErrs || {}; if (S.drawErrs[k]) return; S.drawErrs[k] = 1; setTimeout(() => { throw e; }); }
   function loop(ts) {
     const raw = (ts - last) / 1000 || 0.016, dt = Math.min(0.05, raw); last = ts; S.t += dt; S.fps = (S.fps || 60) * 0.95 + (1 / Math.max(0.004, raw)) * 0.05;
     const pf0 = performance.now();
@@ -1027,7 +1030,7 @@
     if (G) { pump(); autosave(); }
     const pf1 = performance.now(); if (S.pf) { S.pf.tick = Math.max(S.pf.tick, pf1 - pf0); S.pf.gap = Math.max(S.pf.gap, raw * 1000); }   /* 계측(tools/perf5.py) */
     /* 느린 기기 방어: 그리기가 오래 걸리면 한 번 걸러 그린다(계산은 그대로) */
-    if (!(slow && (skip = !skip))) { const t0 = performance.now(); draw(); if (q.get('fps')) { P.rect(0, H - 11, 180, 11, '#000'); P.text(Math.round(S.fps) + 'fps ' + avg.toFixed(1) + 'ms' + (slow ? ' 절반' : '') + ' · ' + (S.padInfo || ''), 2, H - 10, '#7ed06a'); }   /* 주소 뒤에 ?fps=1 → 폰에서 프레임 확인 */ const dms = performance.now() - t0; if (S.pf) S.pf.draw = Math.max(S.pf.draw, dms); avg = avg * 0.9 + dms * 0.1; S.avg = avg; slow = avg > 24 ? true : avg < 16 ? false : slow; }   /* 그리기가 24ms 를 넘을 때만 한 번 걸러 그림(전에는 14ms 부터라 60↔30fps 를 오가며 끊겨 보였음) */
+    if (!(slow && (skip = !skip))) { const t0 = performance.now(); try { draw(); } catch (e) { drawFail(e); } if (q.get('fps')) { P.rect(0, H - 11, 180, 11, '#000'); P.text(Math.round(S.fps) + 'fps ' + avg.toFixed(1) + 'ms' + (slow ? ' 절반' : '') + ' · ' + (S.padInfo || ''), 2, H - 10, '#7ed06a'); }   /* 주소 뒤에 ?fps=1 → 폰에서 프레임 확인 */ const dms = performance.now() - t0; if (S.pf) S.pf.draw = Math.max(S.pf.draw, dms); avg = avg * 0.9 + dms * 0.1; S.avg = avg; slow = avg > 24 ? true : avg < 16 ? false : slow; }   /* 그리기가 24ms 를 넘을 때만 한 번 걸러 그림(전에는 14ms 부터라 60↔30fps 를 오가며 끊겨 보였음) */
     requestAnimationFrame(loop);
   }
   window.addEventListener('load', async () => {
