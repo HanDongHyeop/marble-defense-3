@@ -111,14 +111,15 @@
         const mk = m.art || M.art, ma = MON[mk], mi = ma && P.img(ma.src), at = a.atk != null ? S.t - a.atk : 9, AT = 0.4;   /* 공격 그림(8장 · 0.4초) */
         if (at < AT) { const k = at / AT, e = (k < 0.3 ? -k / 0.3 : Math.sin((k - 0.3) / 0.7 * Math.PI) * 1.6) * (mi ? 1.2 : 2.2); x += dx / dl * e; y += dy / dl * e; }
         if (a.hurt > S.t) { const hk = Math.min(1, (a.hurt - S.t) / 0.1); x += dx / dl * -2.5 * hk; y += dy / dl * -2.5 * hk; }
-        SPR_SC = D.UNIT_SCALE; let h; if (mi && at < AT && !m.dead) { sprite(mi, Math.min(7, Math.floor(at / AT * 8)) * ma.w, 0, ma.w, ma.h, x, y, ma.ax, ma.ay, flip, dying, a.hurt > S.t ? 'flash' : null); h = an.h / 2 * SPR_SC; }
-        else { const f = animFrame(an, m.stun > 0 || !m.mv ? 0.01 : S.t + m.id * 0.3), cs = m.cast > 0 && !m.dead; if (cs) SPR_SC *= 1 + 0.07 * Math.min(1, (D.BPH_CAST - m.cast) / 0.25); h = sprite(im, f * an.w, 0, an.w, an.h, x, y, an.ax, an.ay, flip, dying, a.hurt > S.t || (cs && (S.t * 8 | 0) % 2) ? 'flash' : null); } SPR_SC = 1;   /* v6.34 보스 체력 단계 멈춤(M-25): 몸이 0.25초에 걸쳐 7% 부풀고 0.125초마다 번쩍 */
+        SPR_SC = D.UNIT_SCALE; if (a.hurt > S.t) FLASH_A = 0.75 + 1.25 * Math.min(1, (a.hurt - S.t) / 0.1);   /* v6.35 B-107 맞은 몸 흰 채움(M-16 ③): 처음엔 거의 흰 실루엣 → 0.1초에 걸쳐 원래 번쩍 세기로 */ let h; if (mi && at < AT && !m.dead) { sprite(mi, Math.min(7, Math.floor(at / AT * 8)) * ma.w, 0, ma.w, ma.h, x, y, ma.ax, ma.ay, flip, dying, a.hurt > S.t ? 'flash' : null); h = an.h / 2 * SPR_SC; }
+        else { const f = animFrame(an, m.stun > 0 || !m.mv ? 0.01 : S.t + m.id * 0.3), cs = m.cast > 0 && !m.dead; if (cs) SPR_SC *= 1 + 0.07 * Math.min(1, (D.BPH_CAST - m.cast) / 0.25); h = sprite(im, f * an.w, 0, an.w, an.h, x, y, an.ax, an.ay, flip, dying, a.hurt > S.t || (cs && (S.t * 8 | 0) % 2) ? 'flash' : null); } SPR_SC = 1; FLASH_A = 0.75;   /* v6.34 보스 체력 단계 멈춤(M-25): 몸이 0.25초에 걸쳐 7% 부풀고 0.125초마다 번쩍 */
         if (!m.dead) { const bw = m.boss ? 24 : 10; P.bar(Math.round(x - bw / 2), Math.round(y - h - 3), bw, 1, m.hp / m.mhp, '#e2574f'); { const PH = D.MON[m.k] && D.MON[m.k].ph; if (PH) PH.forEach((th, i) => P.rect(Math.round(x - bw / 2) + Math.round(bw * th), Math.round(y - h - 4), 1, 3, (m.phI || 0) > i ? '#e2574f' : '#f4efe6')); }   /* v6.34 보스 체력 단계 문턱 눈금(M-25): 남은 문턱 흰색 · 지난 문턱 붉게 */ let sx = x - 4; for (const [on, col] of [[m.burn > 0, '#ef8a2a'], [m.slow > 0, '#7fd6f2'], [m.stun > 0, '#f2c84b'], [m.vuln > 0, '#b98af0']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } }
       }
     }
     // 효과
     for (const f of S.fx) { const k = (S.t - f.t0) / f.d; if (k < 0 || k >= 1) continue;   /* k ≥ 1(끝난 프레임)에서 1−k가 음수면 globalAlpha가 무시돼 불투명하게 그려짐 */
-      if (f.type === 'shot') { const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k; P.rect(x - 1, y - 1, 2, 2, C.line); ctx.fillStyle = f.col; ctx.fillRect(x - 0.5, y - 0.5, 1, 1); const k2 = Math.max(0, k - 0.25); ctx.fillRect(f.x0 + (f.x1 - f.x0) * k2, f.y0 + (f.y1 - f.y0) * k2, 0.5, 0.5); }
+      if (f.type === 'fam') famFx(ctx, f, k);
+      else if (f.type === 'shot') { const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k; P.rect(x - 1, y - 1, 2, 2, C.line); ctx.fillStyle = f.col; ctx.fillRect(x - 0.5, y - 0.5, 1, 1); const k2 = Math.max(0, k - 0.25); ctx.fillRect(f.x0 + (f.x1 - f.x0) * k2, f.y0 + (f.y1 - f.y0) * k2, 0.5, 0.5); }
       else if (f.type === 'slash') { ctx.fillStyle = '#fff'; const n = Math.floor(k * 3); for (let i = 0; i < 5; i++) ctx.fillRect(f.x - 3 + i * 1.5 + n, f.y - 6 + i * 1.5, 1.5, 1); }
       else if (f.type === 'spark') { ctx.fillStyle = f.col || '#fff'; for (let i = 0; i < 5; i++) { const a = i * 1.26 + f.s; ctx.fillRect(f.x + Math.cos(a) * k * 5, f.y + Math.sin(a) * k * 4, 1, 1); } }
       else if (f.type === 'poof') { for (let i = 0; i < 7; i++) { const a = i * 0.9 + f.s; ctx.fillStyle = i % 2 ? '#fff' : f.col || '#c8c8d8'; ctx.fillRect(f.x + Math.cos(a) * k * 7, f.y - 4 + Math.sin(a) * k * 6, 1.5 * (1 - k) + 0.5, 1.5 * (1 - k) + 0.5); } }
@@ -200,7 +201,54 @@
   const sfx = (k, x, y, o) => { if (!SFX[k]) return; if (!S.sfx) S.sfx = []; if (S.sfx.length >= 18) return; o = o || {}; S.sfx.push({ k, x, y, t0: S.t + (o.delay || 0), sc: o.sc || 1, flip: !!o.flip, a: o.a || 1 }); };
   /* 타격 멈춤: 큰 한 방이 들어간 순간 전투를 아주 잠깐 세운다(0.35초에 한 번까지 · 4배속에서는 안 함) */
   const hitStop = d => { if (S.speed >= 4 || S.t - (S.hsLast || -9) < 0.35) return; S.hstop = S.t + d; S.hsLast = S.t; };
-  const fx = o => { o.t0 = S.t + (o.delay || 0); S.fx.push(o); };
+  const fx = o => { if (o.type === 'fam' && S.fx.length > 320) return; o.t0 = S.t + (o.delay || 0); S.fx.push(o); };   /* 계열 타격 이펙트는 화면에 320개가 넘으면 건너뜀(성능) */
+  /* v6.35 B-107 계열별 타격 이펙트(M-16 계열 고유, 오너 2026-12-09 "이펙트 훨씬 많고 화려하게 · 조금 쨍해도"): 총구 빛 · 탄(얼음 창 · 예광탄 · 번개 줄기 · 불덩이) · 베기(기사 흰 초승달 · 불 화염 초승달) · 착탄 파편 · 고리.
+     g = 등급 + (별 − 1) × 0.5 — 높을수록 크고 알이 많고 빛이 넓다. 모두 밝게 더해 그림(lighter). 오프스크린 캔버스 안 씀(아이폰) */
+  const FAMFX = { knight: ['#fffbe8', '#f2c84b'], fire: ['#ffe680', '#ff5a24'], frost: ['#ffffff', '#5cc8ff'], mech: ['#fff6b8', '#ffa82a'], storm: ['#ffffff', '#ffe04a'] };
+  const FXW0 = new Set(Object.values(FAMFX).map(v => v[0]));   /* 흰 속빛만 밝게 더하고, 계열 색 빛은 그대로 칠함(밝은 길 위에서 하얗게 날아가지 않게) */
+  const fxGlow = (ctx, x, y, r, col, a) => { if (r <= 0 || a <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = FXW0.has(col) ? 'lighter' : 'source-over'; if (!FXW0.has(col)) a *= 0.75; ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = op; };   /* 빛은 밝게 더하고, 알 · 줄은 그대로 칠해 밝은 길 위에서도 색이 보이게 */
+  const fxLine = (ctx, x0, y0, x1, y1, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
+  function famFx(ctx, f, k) {
+    const [c0, c1] = FAMFX[f.f] || FAMFX.knight, t = f.g || 0, sz = 1.8 + t * 0.32;
+    ctx.save(); ctx.lineCap = 'round';
+    if (f.k === 'muzz') { fxGlow(ctx, f.x, f.y, (5 + t * 1.4) * (1 - k * 0.4), c1, 0.9 * (1 - k)); fxGlow(ctx, f.x, f.y, 2.6 + t * 0.6, c0, 1 - k); }
+    else if (f.k === 'proj') {
+      const dx = f.x1 - f.x0, dy = f.y1 - f.y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+      if (f.f === 'storm') {   /* 번개 줄기: 쏜 쪽에서 맞는 쪽까지 지그재그가 한꺼번에 · 깜빡이며 꺼짐 */
+        const n = Math.max(4, Math.round(L / 9)), on = Math.floor(k * 6) % 2 ? 0.55 : 1; let px = f.x0, py = f.y0;
+        for (let i = 1; i <= n; i++) { const tt = i / n, j = i === n ? 0 : (rr(f.s + i + Math.floor(k * 3) * 13) - 0.5) * (6 + t), nx = f.x0 + dx * tt - uy * j, ny = f.y0 + dy * tt + ux * j; ctx.globalAlpha = on * (1 - k * 0.5); fxLine(ctx, px, py, nx, ny, c1, 2.6 + t * 0.5); fxLine(ctx, px, py, nx, ny, c0, 1.1); px = nx; py = ny; }
+        fxGlow(ctx, f.x1, f.y1, 8 + t * 2, c1, 0.8 * (1 - k)); fxGlow(ctx, f.x1, f.y1, 4 + t, c0, 0.8 * (1 - k)); fxGlow(ctx, f.x0, f.y0, 4 + t * 0.8, c1, 0.6 * (1 - k));
+      } else {
+        const x = f.x0 + dx * k, y = f.y0 + dy * k;
+        if (f.f === 'frost') {   /* 얼음 창: 하늘색 몸 · 흰 날 · 뒤로 서리 가루 */
+          const len = 7 + t * 1.6; ctx.globalAlpha = 1; fxLine(ctx, x - ux * len * 1.6, y - uy * len * 1.6, x, y, c1, 2.2 + t * 0.35); fxLine(ctx, x - ux * len, y - uy * len, x + ux * 1.5, y + uy * 1.5, c0, 1.2); fxGlow(ctx, x, y, 5 + t * 1.3, c1, 0.8); fxGlow(ctx, x, y, 2.5 + t * 0.5, c0, 0.9);
+          for (let i = 1; i <= 3 + Math.floor(t); i++) { const b = Math.max(0, k - i * 0.08); ctx.globalAlpha = Math.max(0, 0.85 - i * 0.13); ctx.fillStyle = i % 2 ? c0 : c1; ctx.fillRect(f.x0 + dx * b + (rr(f.s + i) - 0.5) * 4, f.y0 + dy * b + (rr(f.s + i * 3) - 0.5) * 4, 1.5, 1.5); }
+        } else if (f.f === 'mech') {   /* 예광탄: 길게 끌리는 주황 줄 + 흰 머리 */
+          const b = Math.max(0, k - 0.5), b2 = Math.max(0, k - 0.2); ctx.globalAlpha = 1; fxLine(ctx, f.x0 + dx * b, f.y0 + dy * b, x, y, c1, 1.8 + t * 0.3); fxLine(ctx, f.x0 + dx * b2, f.y0 + dy * b2, x, y, c0, 1); fxGlow(ctx, x, y, 4 + t, c1, 0.9); fxGlow(ctx, x, y, 2 + t * 0.4, c0, 1);
+        } else {   /* 불덩이(원거리 불 · 기사 원거리 갈래) */
+          fxGlow(ctx, x, y, 6 + t * 1.4, c1, 0.95); fxGlow(ctx, x, y, 3 + t * 0.6, c0, 1);
+          for (let i = 1; i <= 4 + Math.floor(t); i++) { const b = Math.max(0, k - i * 0.07), s2 = Math.max(0.6, 2 - i * 0.3) * sz; ctx.globalAlpha = Math.max(0, 0.9 - i * 0.12); ctx.fillStyle = i % 2 ? c1 : c0; ctx.fillRect(f.x0 + dx * b - s2 / 2, f.y0 + dy * b - s2 / 2 - i * 0.4, s2, s2); }
+        }
+      }
+    }
+    else if (f.k === 'slash') {   /* 초승달 베기: 0.07초에 휘둘러 그려지고 0.09초에 흐려짐(M-16 ② 흰 초승달 + 계열 색 테) */
+      const R = 13 + t * 3.4, sw = Math.min(1, k / 0.4), a0 = -1.9, a1 = a0 + 2.6 * sw, dir = f.fl ? -1 : 1, al = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
+      for (const [w, c, rs, aa] of [[4.6 + t * 0.9, c1, 1, 0.9], [2 + t * 0.45, c0, 0.95, 1]].concat(t >= 2 ? [[2 + t * 0.3, c1, 1.28, 0.45]] : [])) {   /* 영웅 이상: 바깥에 잔상 초승달 한 겹 */ ctx.globalAlpha = al * aa; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); for (let i = 0; i <= 10; i++) { const a = a0 + (a1 - a0) * i / 10, px = f.x - dir * 2 + dir * Math.cos(a) * R * rs, py = f.y + Math.sin(a) * R * rs * 0.8; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
+      fxGlow(ctx, f.x, f.y, R, c1, 0.4 * al);
+    }
+    else if (f.k === 'burst') {   /* 착탄 파편: 불 = 위로 오르는 불티 · 서리 = 얼음 조각 · 기계 = 튀는 불꽃 줄 · 번개 = 지지직 · 기사 = 금빛 불꽃 */
+      const n = 8 + Math.floor(t * 2), e = 1 - (1 - k) * (1 - k);
+      fxGlow(ctx, f.x, f.y, (9 + t * 2.4) * (0.6 + 0.4 * (1 - k)), c1, 0.9 * (1 - k) * (1 - k)); fxGlow(ctx, f.x, f.y, (4 + t * 0.9) * (1 - k), c0, 1 - k);
+      for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rr(f.s + i) * 0.8, sp = (5 + rr(f.s + i * 7) * 6) * sz, x = f.x + Math.cos(a) * sp * e, y = f.y + Math.sin(a) * sp * e * 0.7 + (f.f === 'fire' ? -k * 10 : k * k * 7);
+        ctx.globalAlpha = 1 - k; const c = i % 2 ? c0 : c1;
+        if (f.f === 'frost' || f.f === 'mech' || f.f === 'storm') { const L2 = (f.f === 'mech' ? 2.4 : 1.8) * sz * (1 - k * 0.5); fxLine(ctx, x - Math.cos(a) * L2, y - Math.sin(a) * L2 * 0.7, x, y, c, f.f === 'frost' ? 1.8 : 1.3); }
+        else { const s2 = (1.6 - k) * sz; ctx.fillStyle = c; ctx.fillRect(x - s2 / 2, y - s2 / 2, s2, s2); } }
+    }
+    else if (f.k === 'halo') { const e = 1 - (1 - k) * (1 - k), r = (12 + t * 3.5) * (0.35 + 0.65 * e), n = t >= 4 ? 8 : 6, rot = f.s * 0.37; ctx.globalAlpha = 1 - k;   /* 전설 이상 · 큰 한 방: 착탄 자리 빛살(신화는 8갈래) — 광역 고리와 헷갈리지 않게 고리 대신 살 */
+      for (let i = 0; i < n; i++) { const a = rot + i / n * 6.283, L3 = r * (i % 2 ? 0.6 : 1); fxLine(ctx, f.x + Math.cos(a) * L3 * 0.25, f.y + Math.sin(a) * L3 * 0.25 * 0.7, f.x + Math.cos(a) * L3, f.y + Math.sin(a) * L3 * 0.7, c1, 2.2); fxLine(ctx, f.x + Math.cos(a) * L3 * 0.3, f.y + Math.sin(a) * L3 * 0.3 * 0.7, f.x + Math.cos(a) * L3 * 0.85, f.y + Math.sin(a) * L3 * 0.85 * 0.7, c0, 0.9); }
+      fxGlow(ctx, f.x, f.y, r * 0.7, c0, 0.6 * (1 - k)); }
+    ctx.restore();
+  }
   // ───── 말풍선(유닛을 누르면 1초 뒤 흐려지며 사라짐 · 누르고 있거나 들고 있으면 계속)
   const TIP_HOLD = 1, TIP_FADE = 0.35;
   function drawTip() {
@@ -297,8 +345,11 @@
       else if (e.t === 'battle') { if (D.waveKind(G.wave).boss) { snd('boss'); S.banner = { s: D.bossName(G.stage, G.wave) + ' 등장', t0: S.t, col: '#e2574f' }; } for (const u of G.units) (S.ua[u.id] || (S.ua[u.id] = {})).turn = S.t + rr(u.id) * 0.15; S.sel = null; S.absorb = null; }
       else if (e.t === 'atk') { const u = G.unit(e.u), m = G.mons.find(x => x.id === e.m); if (!u || !m) continue; (S.ua[u.id] || (S.ua[u.id] = {})).atk = S.t; snd({ knight: 'strike', fire: 'shot_flame', frost: 'shot_sharp', mech: 'shot_bullet', storm: 'shot_electric' }[u.fam], 110); const p = uPos(u), mp = pos(m.x, m.y);
         const gs = 0.85 + u.g * 0.13 + (u.star - 1) * 0.12, fl = mp.x < p.x;   /* 등급 · 별이 높을수록 타격 이펙트가 커짐 */
-        if (u.rng >= 100) { fx({ type: 'shot', x0: p.x, y0: p.y - 8, x1: mp.x, y1: mp.y - 6, d: 0.13, col: D.FAM[u.fam].col, delay: 0.06 }); sfx(u.fam === 'storm' ? 'zap' : 'shot', mp.x, mp.y - 7, { delay: 0.17, sc: gs, flip: fl }); }
-        else sfx(u.fam === 'storm' ? 'zap' : 'hit', mp.x, mp.y - 7, { delay: 0.08, sc: gs, flip: fl });
+        const ft = u.g + (u.star - 1) * 0.5, fs = e.m * 7 + u.id * 13 + Math.floor(S.t * 10), lite = S.speed >= 4, hd = u.rng >= 100 ? 0.17 : 0.08;   /* v6.35 B-107 계열 고유 타격(M-16): ft = 등급 + 별 단계 → 크기 · 알 수 · 빛 */
+        if (u.rng >= 100) { if (!lite) fx({ type: 'fam', k: 'muzz', f: u.fam, x: p.x, y: p.y - 8, d: 0.12, g: ft, delay: 0.04 }); fx({ type: 'fam', k: 'proj', f: u.fam, x0: p.x, y0: p.y - 8, x1: mp.x, y1: mp.y - 6, d: 0.13, g: ft, s: fs, delay: 0.06 }); sfx(u.fam === 'storm' ? 'zap' : 'shot', mp.x, mp.y - 7, { delay: 0.17, sc: gs, flip: fl }); }
+        else { if (!lite) fx({ type: 'fam', k: 'slash', f: u.fam, x: mp.x, y: mp.y - 8, d: 0.2, g: ft, fl, delay: 0.05 }); sfx(u.fam === 'storm' ? 'zap' : 'hit', mp.x, mp.y - 7, { delay: 0.08, sc: gs, flip: fl }); }
+        fx({ type: 'fam', k: 'burst', f: u.fam, x: mp.x, y: mp.y - 7, d: 0.4 + ft * 0.04, g: lite ? 0 : ft, s: fs, delay: hd });
+        if (!lite && (u.g >= 2 || u.star >= 3 || e.big)) fx({ type: 'fam', k: 'halo', f: u.fam, x: mp.x, y: mp.y - 7, d: 0.3, g: ft + (e.big ? 1 : 0), s: fs, delay: hd });   /* 전설 이상 · 큰 한 방: 착탄 자리에 계열 색 고리 한 겹 더 */
         if (u.g >= 2 || u.star >= 3) sfx('crit', mp.x, mp.y - 7, { delay: 0.1, sc: 0.55 + u.g * 0.08, a: 0.7 });   /* 영웅 등급 이상 · 3성은 매 타격에 빛 고리가 한 겹 더 */
         if (e.big) { sfx('crit', mp.x, mp.y - 7, { delay: 0.08, sc: 1 + u.g * 0.1 }); hitStop(0.06); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
       else if (e.t === 'matk') { const m = G.mons.find(x => x.id === e.m); if (m) { (S.ma[m.id] || (S.ma[m.id] = {})).atk = S.t; const u = G.unit(e.u); if (u) { const p = uPos(u); sfx('blunt', p.x, p.y - 7, { delay: 0.14, sc: m.boss ? 1.3 : 0.8 }); if (m.boss) { S.shake = Math.max(S.shake || 0, S.t + 0.12); hitStop(0.05); } } } }
@@ -732,7 +783,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.34 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.35 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
