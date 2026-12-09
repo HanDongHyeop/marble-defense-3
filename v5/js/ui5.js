@@ -512,12 +512,14 @@
     P.iconC('gold', rx + 11, y + 20, 1, true); { const nu = S.hudNo ? S.t - S.hudNo.t0 : 9, nx = nu < 0.3 ? Math.round(Math.sin(nu * 70) * 2) : 0; P.text(cost ? String(cost) : '공짜', rx + 19 + nx, y + 12, cost ? (nu < 0.3 && (nu * 12 | 0) % 2 ? '#fff' : can ? C.y : C.r) : C.g, { f: 'big', ol: 'full' }); } if (G.ticket.up) P.icon('up', rx + rw - 11, y + 3, 1, true); if (G.freeNext) P.icon('free', rx + rw - 21, y + 4, 1, true);
     if (!can && cost) P.text('모자람', rx + rw - 4, y + 18, C.r, { a: 'r' }); y += 32;
     P.inset(rx, y, rw, 26); P.text('남은 그림', rx + 4, y + 2, C.dim); { const T = G.ticket, mx = T.max || 3, lf = mx - (T.picks || 0); for (let k = 0; k < mx; k++) { const px = rx + rw - 5 - (mx - k) * 6; P.rect(px, y + 3, 5, 5, C.line); P.rect(px + 1, y + 4, 3, 3, k < lf ? C.y : '#4a3f53'); } }   /* 이 판에서 고를 수 있는 횟수 */
-    const cnt = {}; for (const c of G.ticket.cells) if (!c.open) cnt[c.sym] = (cnt[c.sym] || 0) + 1; let ix = rx + 4; const keys = Object.keys(cnt).sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); if (dealing) keys.length = 0; if (!keys.length && !dealing) P.text('다 긁었어요', rx + 4, y + 13, C.tx);
-    for (const k of keys) { if (ix + 17 > rx + rw) break; P.icon(D.FAM[k] ? D.FAM[k].sym : k, ix, y + 13, 1, true); P.tiny(String(cnt[k]), ix + 11, y + 17, '#fff'); ix += 18; } y += 28;
+    const cnt = {}; let flipping = false; G.ticket.cells.forEach((c, i) => { let hid = !c.open; if (!hid && S.cellA[i] != null) { const p = flipPose(S.t - S.cellA[i], S.cellK[i] || {}); hid = !!(p && p.face === 'cover'); if (hid) flipping = true; } if (hid) cnt[c.sym] = (cnt[c.sym] || 0) + 1; });   /* B-096 앞면이 보인 칸만 뺀다(누르자마자 줄면 뒤집기 전에 결과가 새어 나감) */
+    { const pv = S.remPrev, tk = G.ticket; if (pv && pv.tk === tk) for (const k in pv.c) if ((cnt[k] || 0) < pv.c[k]) (S.remBump || (S.remBump = {}))[k] = S.t; S.remPrev = { tk, c: cnt }; }   /* 줄어든 그림은 한 번 튐 */
+    let ix = rx + 4; const keys = Object.keys(cnt).sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); if (dealing) keys.length = 0; if (!keys.length && !dealing) P.text('다 긁었어요', rx + 4, y + 13, C.tx);
+    for (const k of keys) { if (ix + 17 > rx + rw) break; const bu = S.remBump && S.remBump[k] != null ? S.t - S.remBump[k] : 9, bp = bu >= 0 && bu < 0.35 ? Math.sin(bu / 0.35 * Math.PI) : 0; P.icon(D.FAM[k] ? D.FAM[k].sym : k, ix, y + 13 - Math.round(bp * 3), 1, true); P.tiny(String(cnt[k]), ix + 11, y + 17, bp > 0 ? '#ffe27a' : '#fff'); if (bp > 0) { P.ctx.globalAlpha = bp * 0.7; P.frame(ix - 1, y + 12, 17, 12, '#fff3c4'); P.ctx.globalAlpha = 1; } ix += 18; } y += 28;
     const bw = (rw - 2) >> 1, ntc = G.ticket.done || G.core('freshen') ? 0 : D.NEW_TICKET, pend = G.pending.length;
     P.btn(rx, y, bw, 18, '새 판' + (ntc ? ' ' + ntc : ''), { col: 'blue', on: prep && G.gold >= ntc && !pend && !dealing, fn: () => { if (prep && !pend && !dealing) { const r = G.newTicket(); if (!r.ok) S.hudNo = { t0: S.t }; } } });
     { /* 행운: 그림 하나를 찍어 두고, 다음에 긁은 칸이 그 그림이면 2배(웨이브에 한 번). 찍어 두면 단추가 은은히 빛난다 */
-      const lx = rx + bw + 2, lw = rw - bw - 2, lon = prep && !pend && !dealing && !G.luckUsed && !G.ticket.done, armed = !!G.luck; S.luckBtn = { x: lx + lw / 2, y: y + 9, w: lw };
+      const lx = rx + bw + 2, lw = rw - bw - 2, lon = prep && !pend && !dealing && !flipping && !G.luckUsed && !G.ticket.done, armed = !!G.luck; S.luckBtn = { x: lx + lw / 2, y: y + 9, w: lw };
       P.btn(lx, y, lw, 18, armed ? '' : '행운', { col: G.luckUsed ? 'off' : 'green', on: lon, fn: () => { if (lon) { S.modal = { type: 'luck', t0: S.t }; snd('card'); } else if (G.luckUsed) toast('행운은 웨이브에 한 번'); } });
       if (S.blankHint && lon && !armed) { const ph = S.t - S.blankHint.t0; if (ph >= 0 && ph < 0.7) { const al = Math.sin(ph / 0.7 * Math.PI); P.ctx.globalAlpha = al * 0.9; P.frame(lx - 1, y - 1, lw + 2, 20, '#fff3c4'); P.ctx.globalAlpha = al * 0.5; P.frame(lx - 2, y - 2, lw + 4, 22, '#7ed06a'); P.ctx.globalAlpha = 1; } }   /* 꽝 뒤 다음 할 일: 행운이 한 번 숨 쉼 */
       if (lon && !armed && !S.blankHint) { const br = 0.5 + 0.5 * Math.sin(S.t * 5.2); P.ctx.globalAlpha = 0.12 + 0.3 * br; P.frame(lx - 1, y - 1, lw + 2, 20, '#bff0a8'); P.ctx.globalAlpha = 1; }   /* B-072 쓸 수 있으면 단추 테가 1.2초 주기로 숨 쉼 */
@@ -729,7 +731,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.31 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.32 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
