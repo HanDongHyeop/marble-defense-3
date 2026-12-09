@@ -21,7 +21,7 @@
     free: ['...n...', '...n...', '...n...', 'nnnnnnn', '...n...', '...n...', '...n...'],
     heart: ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'],
     clover: ['.nn...nn.', 'nwnn.nnwn', 'nnnn.nnnn', '.nnnennn.', '....e....', '.nnnennn.', 'nnnn.nnnn', '.nn.m.nn.', '.....m...'],
-star: ['...y...', '...y...', 'yyyyyyy', '.yyyyy.', '.yyyyy.', '.yy.yy.', '.y...y.'],
+    star: ['...y...', '...y...', 'yyyyyyy', '.yyyyy.', '.yyyyy.', '.yy.yy.', '.y...y.'],
     star0: ['...d...', '...d...', 'ddddddd', '.ddddd.', '.ddddd.', '.dd.dd.', '.d...d.'],
     lock: ['.ggg.', 'g...g', 'ggggg', 'ggkgg', 'ggggg'],
     aup: ['..n..', '.nnn.', 'nnnnn'], adn: ['rrrrr', '.rrr.', '..r..'],
