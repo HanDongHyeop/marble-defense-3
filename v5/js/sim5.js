@@ -102,11 +102,12 @@
         if (line) { this.stat.line++; if (base.g < this.maxGrade()) { base.g++; this.emit({ t: 'line', id: base.id, up: true }); } else { this.ess += 2; this.emit({ t: 'line', id: base.id, up: false }); }
           if (this.core('line')) { this.ess += 2; this.freeNext = true; } }
         base.lv = Math.max(base.lv + 1, D.STAR2[base.g]); G.cur = []; G.g = Math.max(G.g, 0);
+        for (const j of last3) if (T.cells[j]) T.cells[j].tri = 3;   /* B-083 칸 표시: 전직한 세 칸 모두 3/3 */
         this.emit({ t: 'fuse', id: base.id, from: other.id, i }); this.checkPromo(base);
         if (this.core('four')) { base.lv += 3; this.emit({ t: 'lvup', id: base.id, v: 3 }); this.checkPromo(base); }
         return;
       }
-      const u = this.addUnit(f, G.g, i); G.cur.push(u.id);
+      const u = this.addUnit(f, G.g, i); G.cur.push(u.id); if (T.cells[i]) T.cells[i].tri = G.cur.length;   /* B-083 이 복권에서 같은 그림 몇 칸째인지(1/3 · 2/3) */
       if (G.n === 2 && this.core('twin') && this.rnd() < 0.25) { this.addUnit(f, G.g, i); }
     }
     isLine(c) {
