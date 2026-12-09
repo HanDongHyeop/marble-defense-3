@@ -628,7 +628,7 @@
       P.panel(5, y, W - 10, ch, sold ? '#2e2734' : '#3b3142', sold ? '#463c4f' : C.tan); const is = ch - 10; P.inset(9, y + 5, is, is, '#1a1520'); ctx.globalAlpha = sold ? 0.35 : 1; pic(key, 9 + is / 2, y + 5 + is / 2, is >= 36 ? 32 : 22); ctx.globalAlpha = 1;
       P.text(o.name, 14 + is, y + 5, sold ? C.dim : C.y); P.wrap(o.d, 14 + is, y + 17, W - 10 - is - 76, sold ? C.dim : C.tx); const own = G.item(key); if (own && ch >= 44) P.text('가진 수 ' + own, 14 + is, y + ch - 12, '#8f869a');
       if (sold) P.text('샀음', W - 38, y + ch / 2 - 4, C.dim, { a: 'c' }); else P.btn(W - 68, y + (ch - 24) / 2, 58, 24, String(o.p), { icon: 'ess', col: ok ? 'green' : 'off', on: ok, z: Z, fn: () => { if (!G.buy(i)) toast('정수가 모자라요'); else { snd('coin'); S.dirty = true; } } }); });
-    else { P.inset(5, lt, W - 10, 60, '#241d2b'); P.text('가진 아이템 ' + G.items.length + '개', W / 2, lt + 14, C.dim, { a: 'c' }); P.text('다음 진열: ' + (G.wave % 2 === 1 ? '이번 전투 뒤' : '다음다음 전투 뒤'), W / 2, lt + 30, C.tx, { a: 'c' }); }
+    else { P.inset(5, lt, W - 10, 60, '#241d2b'); P.text('가진 아이템 ' + G.items.length + '개', W / 2, lt + 14, C.dim, { a: 'c' }); P.text('다음 진열: ' + (G.wave % 2 === 0 ? '이번 전투 뒤' : '전투 두 번 뒤'), W / 2, lt + 30, C.tx, { a: 'c' }); }
     if (Sh) P.btn(5, by, 126, 22, '다시 진열 ' + Sh.reroll, { icon: 'ess', col: 'blue', on: G.ess >= Sh.reroll, z: Z, fn: () => { G.rerollShop(); S.dirty = true; } });
     P.btn(Sh ? 137 : 5, by, Sh ? 128 : W - 10, 22, '복권 판으로', { col: 'gray', z: Z, fn: () => { setTab(null); } });
     ctx.globalAlpha = 1;
@@ -725,7 +725,7 @@
       P.panel(x, y, w, hh, '#3b3142'); P.text('행운', W / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text('그림 하나를 찍으세요', W / 2, y + 24, C.tx, { a: 'c' }); P.text('다음에 긁은 칸이 그 그림이면 2배 · 웨이브에 한 번', W / 2, y + 35, C.dim, { a: 'c' });
       const cw = Math.floor((w - 16) / 4); ks.forEach((k, i) => { const cx2 = x + 8 + (i % 4) * cw, cy2 = y + 50 + Math.floor(i / 4) * 46, n = G.ticket.cells.filter(c => !c.open && c.sym === k).length, cur = G.luck === k;
         const pq = Math.max(0, Math.min(1, (S.t - (M.t0 || 0) - i * 0.04) / 0.16)), pk = pq < 1 ? Math.max(0.01, easeB(pq)) : 1; P.ctx.save(); P.ctx.globalAlpha = Math.min(1, pq * 3); P.ctx.translate(cx2 + cw / 2, cy2 + 21); P.ctx.scale(pk, pk); P.ctx.translate(-(cx2 + cw / 2), -(cy2 + 21));   /* B-072 그림이 0.04초 간격으로 차례로 튐 */
-        P.inset(cx2 + 2, cy2, cw - 4, 42, cur ? '#5a4a22' : '#241d2b'); if (cur) P.frame(cx2 + 2, cy2, cw - 4, 42, '#f2c84b'); P.icon(D.FAM[k] ? D.FAM[k].sym : k, cx2 + (cw >> 1) - 7, cy2 + 3, 2, true); P.text(D.FAM[k] ? D.FAM[k].name : D.SPECIAL[k] ? D.SPECIAL[k].name : k, cx2 + (cw >> 1), cy2 + 20, C.tx, { a: 'c' }); P.tiny(n + '칸', cx2 + (cw >> 1) - 5, cy2 + 33, '#8f869a'); P.ctx.restore();
+        P.inset(cx2 + 2, cy2, cw - 4, 42, cur ? '#5a4a22' : '#241d2b'); if (cur) P.frame(cx2 + 2, cy2, cw - 4, 42, '#f2c84b'); P.icon(D.FAM[k] ? D.FAM[k].sym : k, cx2 + (cw >> 1) - 7, cy2 + 3, 2, true); P.text(D.FAM[k] ? D.FAM[k].name : D.SPECIAL[k] ? D.SPECIAL[k].name : k === 'gold5' ? '작은 금화' : k === 'gold' ? '금화' : k, cx2 + (cw >> 1), cy2 + 20, C.tx, { a: 'c' }); P.tiny(n + '칸', cx2 + (cw >> 1) - 5, cy2 + 33, '#8f869a'); P.ctx.restore();
         P.hit(cx2 + 2, cy2, cw - 4, 42, () => { if (G.setLuck(k)) { S.modal = null; S.luckSet = { k, t0: S.t + 0.08, x0: cx2 + cw / 2, y0: cy2 + 10 }; S.luckClose = { t0: S.t, x, y, w, h: hh, k, cx: cx2 + cw / 2, cy: cy2 + 10 }; snd('luck_set'); } }, 2, 'luck:' + k); });
       P.btn(W / 2 - 34, y + hh - 22, 68, 18, '닫기', { col: 'gray', on: true, fn: () => { S.modal = null; } });
     } else if (M.type === 'fate') { overlay(); const x = 12, y = 90, w = 246; P.panel(x, y, w, 190, '#3b3142'); P.text('운명 스톤', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('미션을 깨고 수령하면 다음에 새로 나오는 유닛의 등급이 오릅니다(열린 등급 안에서). 심판 웨이브를 이기면 새로 받고, 새 카드는 그 뒤에 만든 것만 셉니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 54;
@@ -783,7 +783,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.37 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.38 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
