@@ -247,6 +247,7 @@
       if ((v = this.tv(u, '연쇄'))) { let cur = tg; const hit = [tg]; for (let i = 0; i < v; i++) { const o = this.near(cur, 150, hit).sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0]; if (!o) break; this.hurtM(u, o, base * 0.4 * sp, 'bolt'); this.emit({ t: 'arc', a: cur.id, b: o.id }); hit.push(o); cur = o; } }
       if ((v = this.tv(u, '낙뢰')) && this.rnd() < 0.15) { const o = this.mons.filter(o => !o.dead).sort((a, b) => b.hp - a.hp)[0]; if (o) { this.hurtM(u, o, u.atk * v / 100, 'bolt'); this.emit({ t: 'strike', m: o.id }); } }
     }
+    summonGrunts(m, n) { const G0 = D.MON.grunt; for (let i = 0; i < n; i++) { const c = { id: this.mid++, k: 'grunt', art: D.monArt(this.stage, 'grunt', this.wave), hp: Math.round(G0.hp * this.curMul), mhp: Math.round(G0.hp * this.curMul), atk: G0.atk * this.curAtk, as: G0.as, rng: G0.rng, arm: 0, boss: false, x: m.x + 10, y: Math.max(-1, Math.min(1, m.y + (i ? 0.5 : -0.5))), cd: 0.5, stun: 0.4, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 0 }; this.mons.push(c); this.emit({ t: 'spawn', m: c.id }); } this.emit({ t: 'bskill', m: m.id, k: 'summon' }); }   /* 보스 졸개 소환(20웨이브 보스 기술 · 체력 단계 공통) */
     castSkill(u, live) {
       const S = D.skillOf(u.fam, u.g, u.br), k = u.star >= 3 ? 1.5 : 1, al = live.filter(m => !m.dead), near = al.slice().sort((a, b) => this.dist(u, a) - this.dist(u, b)); u.sk = S.cd; this.emit({ t: 'skill', u: u.id, name: S.name });
       const hit = (m, mul, tag) => {   /* 계열 덧효과: 불 = 화상 · 서리 = 느려짐 · 폭풍 = 피해 더 받음 · 기계 = 피해 +20% */
@@ -304,10 +305,13 @@
         if (m.burn > 0) { m.burn -= dt; m.bt = (m.bt || 0) + dt; if (m.bt >= 0.5) { m.bt = 0; this.hurtM(this.unit(m.burnU) || null, m, m.burnD * 0.5, 'burn'); if (m.dead) continue; } }
         if (m.vuln > 0) m.vuln -= dt; if (m.slow > 0) { m.slow -= dt; if (m.slow <= 0) m.slowV = 0; }
         if (m.stun > 0) { m.stun -= dt; continue; }
+        { const PH = D.MON[m.k].ph; if (PH) {   /* v6.34 보스 체력 단계(B-102 · 흐름서 M-25): 문턱을 넘으면 D.BPH_CAST초 멈춰 울부짖고(예고) → 졸개 2마리 */
+            if (m.cast > 0) { m.cast -= dt; if (m.cast <= 0) this.summonGrunts(m, 2); continue; }
+            m.phI = m.phI || 0; if (m.phI < PH.length && m.hp / m.mhp <= PH[m.phI]) { m.phI++; m.cast = D.BPH_CAST; this.emit({ t: 'bphase', m: m.id, i: m.phI }); continue; } } }
         { const sk = D.MON[m.k].sk; if (sk) { m.skT -= dt;   /* 보스 기술 */
             if (sk === 'slam' && !m.rage && m.hp < m.mhp / 2) { m.rage = true; m.as *= 1.4; this.emit({ t: 'bskill', m: m.id, k: 'rage' }); }
             if (m.skT <= 0 && al2.some(u => !u.dead)) { m.skT = sk === 'summon' ? 8 : 7;
-              if (sk === 'summon') { const G0 = D.MON.grunt; for (let i = 0; i < 2; i++) { const c = { id: this.mid++, k: 'grunt', art: D.monArt(this.stage, 'grunt', this.wave), hp: Math.round(G0.hp * this.curMul), mhp: Math.round(G0.hp * this.curMul), atk: G0.atk * this.curAtk, as: G0.as, rng: G0.rng, arm: 0, boss: false, x: m.x + 10, y: Math.max(-1, Math.min(1, m.y + (i ? 0.5 : -0.5))), cd: 0.5, stun: 0.4, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 0 }; this.mons.push(c); this.emit({ t: 'spawn', m: c.id }); } this.emit({ t: 'bskill', m: m.id, k: 'summon' }); }
+              if (sk === 'summon') this.summonGrunts(m, 2);
               else { this.emit({ t: 'bskill', m: m.id, k: 'slam' }); for (const u of al2) if (!u.dead && this.dist(u, m) <= 170) this.hurtU(m, u, m.atk * 0.6); } } } }
         const sl = m.slow > 0 ? 1 - m.slowV / 100 : 1; let tg = null, bd = 1e9;
         for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }

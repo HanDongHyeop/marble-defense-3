@@ -113,7 +113,7 @@
         if (a.hurt > S.t) { const hk = Math.min(1, (a.hurt - S.t) / 0.1); x += dx / dl * -2.5 * hk; y += dy / dl * -2.5 * hk; }
         SPR_SC = D.UNIT_SCALE; let h; if (mi && at < AT && !m.dead) { sprite(mi, Math.min(7, Math.floor(at / AT * 8)) * ma.w, 0, ma.w, ma.h, x, y, ma.ax, ma.ay, flip, dying, a.hurt > S.t ? 'flash' : null); h = an.h / 2 * SPR_SC; }
         else { const f = animFrame(an, m.stun > 0 || !m.mv ? 0.01 : S.t + m.id * 0.3); h = sprite(im, f * an.w, 0, an.w, an.h, x, y, an.ax, an.ay, flip, dying, a.hurt > S.t ? 'flash' : null); } SPR_SC = 1;
-        if (!m.dead) { const bw = m.boss ? 24 : 10; P.bar(Math.round(x - bw / 2), Math.round(y - h - 3), bw, 1, m.hp / m.mhp, '#e2574f'); let sx = x - 4; for (const [on, col] of [[m.burn > 0, '#ef8a2a'], [m.slow > 0, '#7fd6f2'], [m.stun > 0, '#f2c84b'], [m.vuln > 0, '#b98af0']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } }
+        if (!m.dead) { const bw = m.boss ? 24 : 10; P.bar(Math.round(x - bw / 2), Math.round(y - h - 3), bw, 1, m.hp / m.mhp, '#e2574f'); { const PH = D.MON[m.k] && D.MON[m.k].ph; if (PH) PH.forEach((th, i) => P.rect(Math.round(x - bw / 2) + Math.round(bw * th), Math.round(y - h - 4), 1, 3, (m.phI || 0) > i ? '#e2574f' : '#f4efe6')); }   /* v6.34 보스 체력 단계 문턱 눈금(M-25): 남은 문턱 흰색 · 지난 문턱 붉게 */ let sx = x - 4; for (const [on, col] of [[m.burn > 0, '#ef8a2a'], [m.slow > 0, '#7fd6f2'], [m.stun > 0, '#f2c84b'], [m.vuln > 0, '#b98af0']]) if (on) { P.rect(sx, y - h - 6, 2, 2, col); sx += 3; } }
       }
     }
     // 효과
@@ -306,6 +306,7 @@
       else if (e.t === 'mdie') { const m = G.mons.find(x => x.id === e.m); if (m) { const mp = pos(m.x, m.y); (S.ma[m.id] || (S.ma[m.id] = {})).die = S.t + 0.25; fx({ type: 'poof', x: mp.x, y: mp.y - 2, d: 0.35, s: m.id }); sfx('poof', mp.x, mp.y - 5, { sc: m.boss ? 2.2 : 0.9 }); if (m.boss) { hitStop(0.12); S.shake = S.t + 0.3; } } }
       else if (e.t === 'udmg') { const u = G.unit(e.u); if (u) { (S.ua[u.id] || (S.ua[u.id] = {})).hurt = S.t + 0.07; const p = uPos(u); fx({ type: 'spark', x: p.x, y: p.y - 6, d: 0.18, s: e.v, col: '#e2574f' }); } }
       else if (e.t === 'udie') { const u = G.unit(e.u); if (u) { const p = uPos(u); fx({ type: 'poof', x: p.x, y: p.y - 3, d: 0.4, s: 2, col: '#e2574f' }); } }
+      else if (e.t === 'bphase') { const m = G.mons.find(x => x.id === e.m); S.banner = { s: D.bossName(G.stage, G.wave) + ' 울부짖음!', t0: S.t, col: '#e2574f' }; S.shake = Math.max(S.shake || 0, S.t + 0.12); snd('boss'); if (m) { const mp = pos(m.x, m.y); for (let i = 0; i <= e.i; i++) fx({ type: 'ring', x: mp.x, y: mp.y - 2, col: '#e2574f', r: 16, d: 0.6, delay: i * 0.15 }); } }   /* v6.34 보스 체력 단계 예고(M-25): 멈춤은 sim이 함 · 단계 2는 고리 한 겹 더 */
       else if (e.t === 'bskill') { const m = G.mons.find(x => x.id === e.m); S.banner = { s: e.k === 'summon' ? '졸개 소환!' : e.k === 'rage' ? '격노! 공속 +40%' : '내려찍기!', t0: S.t, col: '#e2574f' }; if (m) { const mp = pos(m.x, m.y); fx({ type: 'poof', x: mp.x, y: mp.y - 2, d: 0.35, s: m.id }); if (e.k !== 'summon') { S.shake = Math.max(S.shake || 0, S.t + 0.18); hitStop(0.06); sfx('blunt', mp.x, mp.y - 10, { sc: 1.8 }); } } snd(e.k === 'summon' ? 'card' : 'boss'); }
       else if (e.t === 'arc') { const a = G.mons.find(x => x.id === e.a), b = G.mons.find(x => x.id === e.b); if (a && b) { const pa = pos(a.x, a.y), pb = pos(b.x, b.y); fx({ type: 'arc', x0: pa.x, y0: pa.y, x1: pb.x, y1: pb.y, d: 0.15 }); } }
       else if (e.t === 'esc') { snd('boom'); S.shake = S.t + 0.3; S.glow = { col: '#e2574f', t0: S.t, d: 0.6 }; if (e.loss > 0) S.banner = { s: e.end ? '관문이 뚫렸다 · 이번 판은 여기까지' : '성문이 뚫렸다! 목숨 -1', t0: S.t, col: '#e2574f' }; }
@@ -731,7 +732,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.33 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.34 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
