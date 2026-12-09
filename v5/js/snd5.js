@@ -1,7 +1,7 @@
 // 복권 바운드 — 소리. 효과음은 WebAudio(미리 풀어 둔 소리를 바로 재생 · 아이폰에서 <audio>.play() 를 자주 부르면 화면이 끊긴다), 배경음만 <audio> 하나.
 // 파일을 직접 연 경우(file://)나 WebAudio 가 없으면 예전 방식(<audio> 풀)으로 돌아간다.
 (function () {
-  const N = ['build', 'coin', 'card', 'merge', 'tierup', 'jackpot', 'thud', 'shot_bullet', 'shot_sharp', 'shot_flame', 'shot_electric', 'strike', 'win', 'lose', 'boss', 'boom'];
+  const N = ['build', 'coin', 'card', 'merge', 'tierup', 'jackpot', 'thud', 'shot_bullet', 'shot_sharp', 'shot_flame', 'shot_electric', 'strike', 'win', 'lose', 'boss', 'boom', 'luck_set', 'luck_hit', 'luck_miss'];
   const VOL = { shot_bullet: 0.25, shot_sharp: 0.3, shot_flame: 0.3, shot_electric: 0.3, strike: 0.35, thud: 0.5, build: 0.7 };
   const pool = {}, last = {}, bufs = {}; let on = true, ready = false, ac = null, winT = 0, winN = 0;
   let bg = null, want = null, cur = null, retry = 0;
