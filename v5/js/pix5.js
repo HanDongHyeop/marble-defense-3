@@ -52,7 +52,8 @@
   P.frame = (x, y, w, h, c) => { P.rect(x, y, w, 1, c); P.rect(x, y + h - 1, w, 1, c); P.rect(x, y, 1, h, c); P.rect(x + w - 1, y, 1, h, c); };
   /* 2026-12-10 톤 바꾸기(autodev/11_톤_기준서.md · 시안 art_src/tone_v1/mock_A.png → 부품 모음 kit_K.png → tools/ui_kit5.py → img/ui/): 판 · 칸 · 단추를 그림 9분할로.
      그림 1px = 캔버스 뒷면 1px = 논리 0.5px. c = 모서리(그림 px), 작은 칸에서는 모서리를 비율대로 줄임. 그림이 아직 안 왔으면 예전 코드 그리기로 */
-  P.UI = { inset: { c: 16 }, slot: { c: 16 }, chip: { c: 13 }, banner: { c: 18 }, stitch: { c: 18 }, frame: { c: 26, m: 10 }, tab_on: { c: 14 }, tab_off: { c: 14 }, btn_blue: { c: 15 }, btn_green: { c: 15 }, btn_gold: { c: 15 }, btn_red: { c: 15 }, btn_off: { c: 15 }, grade: { c: 12 }, unit: { c: 16 } };
+  P.UI = { m_inset: { c: 7 }, m_chip: { c: 6 }, m_slot: { c: 6 }, m_stitch: { c: 8 }, m_blue: { c: 8 }, m_green: { c: 8 }, m_red: { c: 8 }, m_gold: { c: 8 }, m_off: { c: 8 }, m_gray: { c: 6 },   /* 시안 A에서 직접 자른 부품(tools/ui_mock5.py, 2026-12-10 오너 '황동 · 디테일 과함' 뒤) */
+    inset: { c: 16 }, slot: { c: 16 }, chip: { c: 13 }, banner: { c: 18 }, stitch: { c: 18 }, frame: { c: 26, m: 10 }, tab_on: { c: 14 }, tab_off: { c: 14 }, btn_blue: { c: 15 }, btn_green: { c: 15 }, btn_gold: { c: 15 }, btn_red: { c: 15 }, btn_off: { c: 15 }, grade: { c: 12 }, unit: { c: 16 } };
   P.nine = function (name, x, y, w, h, a) {
     const im = P.img('img/ui/' + name + '.png'), U = P.UI[name]; if (!im || !U) return false;
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w <= 0 || h <= 0) return true;
@@ -66,13 +67,13 @@
   P.pic = function (name, x, y, w, h) { const im = P.img('img/ui/' + name + '.png'); if (!im) return false; const sm = P.ctx.imageSmoothingEnabled; P.ctx.imageSmoothingEnabled = true; P.ctx.drawImage(im, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); P.ctx.imageSmoothingEnabled = sm; return true; };
   const UI_OLD = new Set([undefined, null, '#3b3142', '#4a3f53', '#2a2330', '#241d2b', '#1b1620', '#1a1520', '#17131c', '#2e2734']);   /* 예전 기본 보라 회색 = 그림 부품으로 바꿈. 그 밖의 색(초록 안내 · 빨강 경고 등)은 그 색을 살려 그림 위에 얹음 */
   P.panel = function (x, y, w, h, fill, edge) {   /* 창: 어두운 테 + 몸 + 위 밝은 줄 + 아래 그림자 */
-    if (!P.rawPanel && P.nine(w >= 110 && h >= 56 ? 'frame' : 'inset', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(3, h / 6); ctx.globalAlpha = 0.55; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
+    if (!P.rawPanel && P.nine(w >= 110 && h >= 56 ? 'm_stitch' : 'm_inset', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(3, h / 6); ctx.globalAlpha = 0.55; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x + 1, y, w - 2, h, P.C.line); P.rect(x, y + 1, w, h - 2, P.C.line);
     P.rect(x + 1, y + 1, w - 2, h - 2, fill || P.C.pan); P.rect(x + 2, y + 1, w - 4, 1, edge || P.C.hi); P.rect(x + 2, y + h - 2, w - 4, 1, 'rgba(0,0,0,0.3)');
   };
   P.inset = function (x, y, w, h, fill) {   /* 칸: 안으로 들어간 어두운 칸 */
-    if (h < 15 && P.img('img/ui/chip.png')) { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x, y, w, h, '#140c09'); P.rect(x + 0.5, y + 0.5, w - 1, h - 1, '#b98a2e'); P.rect(x + 1, y + 1, w - 2, h - 2, '#2b1a14'); P.rect(x + 1, y + 1, w - 2, 0.5, 'rgba(255,220,150,0.35)'); if (!UI_OLD.has(fill)) { ctx.globalAlpha = 0.6; P.rect(x + 1, y + 1, w - 2, h - 2, fill); ctx.globalAlpha = 1; } return; }   /* 시안 칩과 같은 색 · 테, 작은 칸은 리벳이 뭉쳐 보여서 뺌 */
-    if (P.nine('chip', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(2.5, h / 6); ctx.globalAlpha = 0.6; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
+    if (h < 15 && P.img('img/ui/m_chip.png')) { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x, y, w, h, '#150d0b'); P.rect(x + 0.5, y + 0.5, w - 1, h - 1, '#5e4230'); P.rect(x + 1, y + 1, w - 2, h - 2, '#2a1d19'); P.rect(x + 1, y + 1, w - 2, 0.5, 'rgba(255,220,170,0.12)'); if (!UI_OLD.has(fill)) { ctx.globalAlpha = 0.6; P.rect(x + 1, y + 1, w - 2, h - 2, fill); ctx.globalAlpha = 1; } return; }   /* 시안 칩과 같은 색 · 테, 작은 칸은 리벳이 뭉쳐 보여서 뺌 */
+    if (P.nine('m_chip', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(2.5, h / 6); ctx.globalAlpha = 0.6; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x + 1, y, w - 2, h, P.C.line); P.rect(x, y + 1, w, h - 2, P.C.line); P.rect(x + 1, y + 1, w - 2, h - 2, fill || P.C.lo); P.rect(x + 1, y + 1, w - 2, 1, 'rgba(0,0,0,0.35)'); P.rect(x + 2, y + h - 1, w - 4, 1, 'rgba(255,255,255,0.08)');
   };
   P.parch = function (x, y, w, h) { P.rect(x - 1, y - 1, w + 2, h + 2, P.C.line); P.rect(x, y, w, h, P.C.tan); P.rect(x, y, w, 1, P.C.tan3); P.rect(x, y + h - 1, w, 1, P.C.tan2); P.rect(x + 3, y + 3, w - 6, h - 6, P.C.line); };
@@ -137,7 +138,7 @@
   P.hits = [];
   P.BTN = { green: ['#4f9a4a', '#8fdc7c'], red: ['#b8443a', '#f08a6a'], blue: ['#3f6aa8', '#7fb0f0'], gray: ['#51465a', '#7b6d86'], gold: ['#b98a2a', '#f2d06a'], off: ['#2e2734', '#463c4f'] };
   P.btn = function (x, y, w, h, label, o) {
-    o = o || {}; const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off'], BN = { green: 'btn_green', blue: 'btn_blue', red: 'btn_red', gold: 'btn_gold', gray: 'inset', off: 'btn_off' }[on ? (o.col || 'gray') : 'off'] || 'inset';
+    o = o || {}; const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off'], BN = { green: 'm_green', blue: 'm_blue', red: 'm_red', gold: 'm_gold', gray: 'm_gray', off: 'm_off' }[on ? (o.col || 'gray') : 'off'] || 'm_gray';
     if (!P.nine(BN, x, y, w, h)) { P.rawPanel = 1; P.panel(x, y, w, h, st[0], st[1]); P.rawPanel = 0; P.rect(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,0.22)'); }
     const tc = on ? '#fff' : '#8f869a', f = o.f || 'n', ty = y + ((h - 8) >> 1) - 1;
     if (o.icon) { const sz = P.iconSize(o.icon, 1), tw = label ? P.tw(label, f) + 3 : 0, sx0 = Math.round(x + (w - sz[0] - tw) / 2); P.icon(o.icon, sx0, y + ((h - sz[1]) >> 1) - 1, 1, true); if (label) P.text(label, sx0 + sz[0] + 3, ty, tc, { f, ol: true }); }
