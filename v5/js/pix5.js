@@ -53,7 +53,7 @@
   /* 2026-12-10 톤 바꾸기(autodev/11_톤_기준서.md · 시안 art_src/tone_v1/mock_A.png → 부품 모음 kit_K.png → tools/ui_kit5.py → img/ui/): 판 · 칸 · 단추를 그림 9분할로.
      그림 1px = 캔버스 뒷면 1px = 논리 0.5px. c = 모서리(그림 px), 작은 칸에서는 모서리를 비율대로 줄임. 그림이 아직 안 왔으면 예전 코드 그리기로 */
   P.UI = { m_inset: { c: 7 }, m_chip: { c: 6 }, m_slot: { c: 6 }, m_stitch: { c: 8 }, m_blue: { c: 8 }, m_green: { c: 8 }, m_red: { c: 8 }, m_gold: { c: 8 }, m_off: { c: 8 }, m_gray: { c: 6 },   /* 시안 A에서 직접 자른 부품(tools/ui_mock5.py, 2026-12-10 오너 '황동 · 디테일 과함' 뒤) */
-    inset: { c: 16 }, slot: { c: 16 }, chip: { c: 13 }, banner: { c: 18 }, stitch: { c: 18 }, frame: { c: 26, m: 10 }, tab_on: { c: 14 }, tab_off: { c: 14 }, btn_blue: { c: 15 }, btn_green: { c: 15 }, btn_gold: { c: 15 }, btn_red: { c: 15 }, btn_off: { c: 15 }, grade: { c: 12 }, unit: { c: 16 } };
+    inset: { c: 16 }, slot: { c: 16 }, chip: { c: 13 }, banner: { c: 18 }, stitch: { c: 18 }, frame: { c: 26, m: 10 }, tab_on: { c: 14 }, tab_off: { c: 14 }, t_on: { c: 6 }, t_off: { c: 6 }, btn_blue: { c: 15 }, btn_green: { c: 15 }, btn_gold: { c: 15 }, btn_red: { c: 15 }, btn_off: { c: 15 }, grade: { c: 12 }, unit: { c: 16 } };
   P.nine = function (name, x, y, w, h, a) {
     const im = P.img('img/ui/' + name + '.png'), U = P.UI[name]; if (!im || !U) return false;
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w <= 0 || h <= 0) return true;

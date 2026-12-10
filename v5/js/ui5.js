@@ -192,17 +192,17 @@
   function drawTabs(prep, by0, z) {
     by0 = by0 == null ? BOT : by0; z = z || 2;
     const tabs = [['복권', 'gold', null], ['상점', 'skull', 'shop']]; let x = 5; const y = by0 + 2;
+    P.rect(3, by0 + TABH - 1, W - 6, 1, '#8a6a2e');   /* 탭 줄 아래 선(탭이 그 위를 덮어 붙어 보이게) */
     for (const [name, icon, key] of tabs) { 
       const act = (S.tab || null) === key, w = 62, h = act ? 18 : 15, yy = y + (act ? 0 : 3), dis = key === 'shop' && !prep;
       const paper = act ? '#eadfc0' : '#a8966a', edge = act ? '#f6eed4' : '#bfae84', roll = act ? '#c9b684' : '#8a7850', ink = act ? '#4a3a1a' : '#f1e2c0';
-      if (P.nine(act ? 'tab_on' : 'tab_off', x, yy - 1, w, h + 2)) { } else { P.rect(x + 2, yy - 1, w - 4, h + 1, C.line); P.rect(x + 3, yy, w - 6, h, paper); P.rect(x + 3, yy, w - 6, 1, edge);                                   /* 종이 몸 */
+      if (P.nine(act ? 't_on' : 't_off', x, yy - 1, w, h + 2)) { }   /* B-119(오너 2026-12-10): 무늬 없는 단색 탭(tools/tab_plain5.py) */ else { P.rect(x + 2, yy - 1, w - 4, h + 1, C.line); P.rect(x + 3, yy, w - 6, h, paper); P.rect(x + 3, yy, w - 6, 1, edge);                                   /* 종이 몸 */
       for (const rx of [x, x + w - 5]) { P.rect(rx - 1, yy - 2, 7, h + 3, C.line); P.rect(rx, yy - 1, 5, h + 1, roll); P.rect(rx + 1, yy - 1, 1, h + 1, edge); P.rect(rx + 3, yy - 1, 1, h + 1, 'rgba(0,0,0,0.25)'); }   /* 양쪽 말린 끝 */
       if (!act) { P.rect(x + 3, yy + h - 2, w - 6, 2, 'rgba(0,0,0,0.25)'); } }
       P.ctx.globalAlpha = dis ? 0.45 : 1; P.icon(icon, x + 9, yy + (h - 7) / 2, 1, true); P.text(name, x + 20, yy + (h - 8) / 2 - 0.5, ink); P.ctx.globalAlpha = 1;
       if (key === 'shop' && prep && G.shop && G.shop.sold.some(v => !v) && !act) { P.rect(x + w - 12, yy - 3, 7, 7, C.line); P.rect(x + w - 11, yy - 2, 5, 5, C.r); }
       P.hits.push({ x, y: y - 2, w, h: 21, on: !dis, z, label: name, fn: () => { if (dis) { toast('전투 중에는 상점을 열 수 없어요'); return; } if ((S.tab || null) !== key) { setTab(key); snd('card'); } } });
       x += w + 4; }
-    P.rect(3, by0 + TABH - 1, W - 6, 1, '#8a6a2e');
   }
   const flo = (s, x, y, col, big) => { if (S.flo.length < 40) S.flo.push({ s, x, y, col: col || '#fff', t0: S.t, big: !!big }); };
   Object.assign(SFX, window.FX6 || {});   /* 2026-12-10 이펙트 시트(GPT 모델 gpt-image-2, 시안 mock_B 그림체 · tools/fx_sheet5.py) */
@@ -867,7 +867,7 @@
     const hr = hasRun(), [stw, sth] = lsize('l_start', 1), sw = stw ? Math.min(W - 40, stw) : W - 60, shh = stw ? sw / stw * sth : 40, contH = 9 + shh + 5 + (hr ? 26 : 0) + 26 + 6, by = H - 76 - contH, sH = by + 8;   /* 판 = 내용 높이, 장면 = 나머지 */
     { const im = LB('l_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, sH / ih), cw = W / k, ch = sH / k; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.45, cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }
     P.inset(5, 5, 66, 16); P.icon('orig', 9, 9, 1, true); P.text(String(META.orig), 21, 9, C.c);
-    P.text('v6.46 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.55)', { a: 'r' });
+    P.text('v6.47 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.55)', { a: 'r' });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     const bh = contH; P.nine('k_board', 4, by, W - 8, bh) || P.panel(4, by, W - 8, bh);
     let y = by + 9;
@@ -1115,7 +1115,7 @@
     if (S.banner) { const k = S.t - S.banner.t0; if (k > 1.6) S.banner = null; else { const w = P.tw(S.banner.s) + 22, y = FY + FH - 34; P.nine('r_alert', (W - w) >> 1, y - 1, w, 16) || P.panel((W - w) >> 1, y, w, 14, '#241d2b', S.banner.col); P.text(S.banner.s, W / 2, y + 3, S.banner.col, { a: 'c' }); } }
   }
   // ───── 한 바퀴
-  const UIPRE = ["banner", "btn_blue", "btn_gold", "btn_green", "btn_off", "btn_red", "card_cover", "card_open", "chip", "frame", "grade", "inset", "k_back", "k_banner", "k_board", "k_btn_blue", "k_btn_green", "k_card", "k_card_off", "k_chip", "k_d0", "k_d1", "k_d2", "k_d2_lock", "k_info", "k_lock", "k_med_b", "k_med_g", "k_med_s", "k_row", "k_sign", "k_title", "l_back", "l_go", "l_ic_codex", "l_ic_mast", "l_ic_set", "l_ic_tree", "l_scene", "l_screen", "l_sign", "l_start", "m_blue", "m_card", "m_card_open", "m_chip", "m_gold", "m_gray", "m_green", "m_inset", "m_off", "m_red", "m_slot", "m_stitch", "r_alert", "r_boss", "r_defeat", "r_luck", "r_max", "r_tag", "r_title", "r_tut", "r_victory", "r_warn", "r_wave", "r_x2", "slot", "stitch", "tab_off", "tab_on", "unit"], ICPRE = ["aup", "ban", "battle", "blank", "bolt", "bomb", "check", "clover", "ess", "feed", "flame", "free", "gear", "gold", "heart", "joker", "lock", "lunch", "orig", "peek", "s_as", "s_atk", "s_hp", "s_rng", "shield", "skull", "snow", "star", "star0", "swords", "tree", "unit", "up", "x"];
+  const UIPRE = ["banner", "btn_blue", "btn_gold", "btn_green", "btn_off", "btn_red", "card_cover", "card_open", "chip", "frame", "grade", "inset", "k_back", "k_banner", "k_board", "k_btn_blue", "k_btn_green", "k_card", "k_card_off", "k_chip", "k_d0", "k_d1", "k_d2", "k_d2_lock", "k_info", "k_lock", "k_med_b", "k_med_g", "k_med_s", "k_row", "k_sign", "k_title", "l_back", "l_go", "l_ic_codex", "l_ic_mast", "l_ic_set", "l_ic_tree", "l_scene", "l_screen", "l_sign", "l_start", "m_blue", "m_card", "m_card_open", "m_chip", "m_gold", "m_gray", "m_green", "m_inset", "m_off", "m_red", "m_slot", "m_stitch", "r_alert", "r_boss", "r_defeat", "r_luck", "r_max", "r_tag", "r_title", "r_tut", "r_victory", "r_warn", "r_wave", "r_x2", "slot", "stitch", "tab_off", "tab_on", "t_off", "t_on", "unit"], ICPRE = ["aup", "ban", "battle", "blank", "bolt", "bomb", "check", "clover", "ess", "feed", "flame", "free", "gear", "gold", "heart", "joker", "lock", "lunch", "orig", "peek", "s_as", "s_atk", "s_hp", "s_rng", "shield", "skull", "snow", "star", "star0", "swords", "tree", "unit", "up", "x"];
   function draw() {
     const ctx = P.ctx; P.hits.length = 0; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; P.rect(0, 0, W, H, '#17131c');
     if (!S.uiOK && /[?&]seed=/.test(location.search)) S.uiOK = true;   /* 시험 주소(?seed=)는 불러오는 중 화면을 건너뜀 — 기능 시험이 켜자마자 누름 */
