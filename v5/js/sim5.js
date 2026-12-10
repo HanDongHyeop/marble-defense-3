@@ -31,7 +31,7 @@
       const spW = sp.reduce((s, k) => s + D.SPECIAL[k].w, 0);
       // 판 구성: 주인공 계열 k칸(3~6 · 많을수록 드묾) + 다른 계열 + 유닛 아닌 그림. 3번 고르므로 k 가 클수록 '같은 그림 3개'가 잘 나온다(3칸 1% · 4칸 5% · 5칸 12% · 6칸 24%)
       { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } } if (this.core('feat')) k = Math.min(7, k + 1);
-        const F = Math.min(8, Math.max(k, this.rnd() < 0.5 ? 3 : 4)),   /* v6.16 유닛 그림 칸: 5~6칸 → 3~4칸(주인공 계열이 더 많으면 그만큼) — 한 번 긁어 유닛이 나올 확률 60% → 45%쯤 */ oth = fams.filter(f => f !== feat);
+        const F = D.OTHER_FAM ? Math.min(8, Math.max(k, this.rnd() < 0.5 ? 3 : 4)) : k,   /* v6.51 B-100 「세 번째 밀기」와 한 묶음: 다른 계열 유닛 칸 없앰(D.OTHER_FAM 0) — 그 자리는 유닛 아닌 그림 */   /* v6.16 유닛 그림 칸: 5~6칸 → 3~4칸(주인공 계열이 더 많으면 그만큼) — 한 번 긁어 유닛이 나올 확률 60% → 45%쯤 */ oth = fams.filter(f => f !== feat);
         for (let i = 0; i < k; i++) cells.push({ sym: feat, open: false });
         for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
         for (let i = F; i < n; i++) { let q = this.rnd() * spW, key = sp[0]; for (const x of sp) { q -= D.SPECIAL[x].w; if (q < 0) { key = x; break; } } cells.push({ sym: key, open: false }); } }
@@ -43,7 +43,22 @@
       this.emit({ t: 'ticket' }); return { ok: true, cost };
     }
     luckSyms() { const o = []; if (this.ticket) for (const c of this.ticket.cells) if (!c.open && c.sym !== 'blank' && o.indexOf(c.sym) < 0) o.push(c.sym); return o.sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); }   /* 행운 팝업에 나열할 그림: 이 복권에 깔린 것 중 안 긁은 것(꽝 제외) */
-    setLuck(sym) { if (this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
+    luckCands() {   /* v6.51 B-100 「세 번째 밀기」(흐름서 M-02b): 같은 유닛 그림 2칸을 연 뒤에만 — 그 두 칸의 상하좌우에 붙은 안 긁은 칸이 후보 [{ j, f }] */
+      const T = this.ticket; if (D.LUCK_RULE !== 'push3' || this.luckUsed || this.phase !== 'prep' || !T || T.done || this.pending.length) return [];
+      const fam = i => { const c = T.cells[i], s = c.as || c.sym; return c.open && D.FAM[s] ? s : null; }, cnt = {}, o = [], rows = T.n / 3;
+      for (let i = 0; i < T.n; i++) { const f = fam(i); if (f) cnt[f] = (cnt[f] || 0) + 1; }
+      for (let i = 0; i < T.n; i++) { const f = fam(i); if (!f || cnt[f] < 2) continue; const r = (i / 3) | 0, c = i % 3;
+        for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const rr = r + dr, cc = c + dc; if (rr < 0 || rr >= rows || cc < 0 || cc > 2) continue; const j = rr * 3 + cc; if (!T.cells[j].open && !o.some(q => q.j === j)) o.push({ j, f }); } }
+      return o;
+    }
+    pushLuck(j) {   /* 후보 칸 하나를 밀어 봄: 그 그림(또는 조커)이면 공짜로 열려 3개 맞춤(긁기 횟수 · 값 안 씀) · 아니면 그림만 보이고 덮인 채 남음(peek = 정보) · 웨이브에 한 번 */
+      const cd = this.luckCands().find(q => q.j === j); if (!cd) return { ok: false };
+      const T = this.ticket, c = T.cells[j], hit = c.sym === cd.f || c.sym === 'joker'; this.luckUsed = true;
+      if (hit) { this.stat.luck = (this.stat.luck || 0) + 1; this.emit({ t: 'luck', i: j, hit: true, sym: cd.f, push: 1 }); this.openCell(j); T.fams = (T.fams || 0) + 1; if (!T.cells.some(x => !x.open)) T.done = true; }
+      else { c.peek = true; this.emit({ t: 'luck', i: j, hit: false, sym: c.sym, push: 1 }); }
+      return { ok: true, hit, f: cd.f };
+    }
+    setLuck(sym) { if (D.LUCK_RULE === 'push3' || this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
     scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; const v = D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP; return Math.round(this.core('regular') && this.scrWave === 1 ? v * 0.5 : v); }   /* v6.50 B-099 단골: 웨이브 두 번째 긁기만 반값(원작 '양분의 잎' = 웨이브 첫 흡수 뒤 다음 스핀 −50% 조건부. 전엔 오름폭이 늘 절반) */
     canScratch(i) {
       if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
@@ -56,6 +71,7 @@
       this.scr++; this.stat.scr++;
       const T = this.ticket;
       if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }
+      if (!this.units.length && !T.cells[i].peek && !D.FAM[T.cells[i].sym] && T.cells[i].sym !== 'joker') { const j = T.cells.findIndex(c => !c.open && !c.peek && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }   /* v6.51 유닛이 하나도 없으면 이번 긁기는 반드시 유닛(유닛 칸을 줄여 첫 웨이브에 0명으로 막히는 일 방지 — 전투는 유닛이 있어야 시작) */
       { const lk = this.luck; if (lk) { const hit = T.cells[i].sym === lk; this.luck = null; this.luckUsed = true; this.dbl = hit; this.stat.luck = (this.stat.luck || 0) + (hit ? 1 : 0); this.emit({ t: 'luck', i, hit, sym: lk }); } }   /* 행운: 고른 그림이 이 칸이면 효과 2배 · 아니면 그냥 지나감(웨이브에 한 번) */
       this.openCell(i); this.dbl = false; T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
       if (T.picks >= T.max || !T.cells.some(c => !c.open)) { T.done = true; if (this.core('triple') && T.fams >= T.picks) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
