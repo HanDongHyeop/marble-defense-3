@@ -729,7 +729,7 @@
     { const overCap = prep && G.units.filter(u => !(S.hide[u.id] > S.t - 0.35)).length > G.cap;   /* 흡수 모드는 착지 '착'이 끝난 뒤(0.35초) 켜짐 — 착지 연출을 덮지 않게 */   /* 한도를 넘는 순간 흡수 단추가 저절로 켜진다(한 번만 · 꺼도 다시 켜지지 않음). 넘은 채로 전투를 시작할 수는 있다 */
       if (overCap && !S.capWas && !S.absorb && !S.modal && !G.pending.length) { S.absorb = { src: null }; S.absT = S.t; S.sel = null; toast('한도를 넘었어요 · 흡수가 켜졌습니다'); }
       if (!G.pending.length && !S.modal) S.capWas = overCap;
-      if (overCap) { P.nine('r_warn', 4, y0 + 19 + th / 2 - 10, tw, 20) || P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); S.capTw = tw; P.text(S.capMsg = ['한도 초과 · 긁기 멈춤(흡수하거나 전투)', '한도 초과 · 흡수하거나 전투', '한도 초과 · 흡수나 전투'].find(m => P.tw(m) <= tw - 8) || '한도 초과', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); } }
+      if (overCap) { /* B-122: r_warn 양 끝 줄무늬(약 11px)에 글자가 걸리지 않게 = 글 폭은 띠 폭 − 26 */ P.nine('r_warn', 4, y0 + 19 + th / 2 - 10, tw, 20) || P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); S.capTw = tw - 26; P.text(S.capMsg = ['한도 초과 · 긁기 멈춤(흡수하거나 전투)', '한도 초과 · 흡수하거나 전투', '한도 초과 · 흡수나 전투'].find(m => P.tw(m) <= tw - 26) || '한도 초과', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); } }
   }
   // 코어 · 아이템 설명(누른 그림 위에 뜨는 반투명 창 · 1.4초 뒤 흐려지며 사라짐 · 코어와 아이템은 따로 뜸)
   const MT_HOLD = 1.4, MT_FADE = 0.4;
@@ -909,7 +909,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.53 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.35)', { a: 'r' });
+    P.text('v6.54 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.35)', { a: 'r' });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
