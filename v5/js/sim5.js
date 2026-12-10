@@ -5,7 +5,7 @@
   const DT = 1 / 30;
   class Game {
     constructor(o) {
-      o = o || {}; this.meta = o.meta || {}; this.rs = o.seed == null ? (Math.random() * 1e9) | 0 : o.seed; this.rnd = mulberry(this); this.headless = !!o.headless; this.stage = o.stage || 0; this.diff = o.diff || 0; this.waves = D.DIFF[this.diff].waves;
+      o = o || {}; this.meta = o.meta || {}; this.rs = o.seed == null ? (Math.random() * 1e9) | 0 : o.seed; this.rnd = mulberry(this); this.headless = !!o.headless; this.stage = o.stage || 0; this.diff = o.diff || 0; this.reach = o.reach || 0; this.origFirst = 0; this.waves = D.DIFF[this.diff].waves;
       this.gold = D.GOLD0 + (this.has('gold1') ? 5 : 0) + (this.has('gold2') ? 5 : 0) + (this.has('gold3') ? 10 : 0); this.ess = (this.has('ess') ? 2 : 0) + (this.has('ess2') ? 2 : 0); this.lives = D.LIVES0 + (this.has('life1') ? 1 : 0) + (this.has('life2') ? 1 : 0) + (this.has('life3') ? 1 : 0); this.shieldUsed = false;
       this.wave = 1; this.phase = 'prep'; this.units = []; this.uid = 1; this.cores = []; this.items = [];
       this.scr = 0; this.scrWave = 0; this.freeNext = false; this.pending = []; this.ev = []; this.orig = 0; this.picky = null;
@@ -333,17 +333,17 @@
       if (this.has('int')) { it = Math.min((5 + (this.has('int2') ? 3 : 0)) * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
       const K = this.kind(w); this.gold += g + it; const e = 2 + (K.judge || K.boss ? 2 : 0); this.ess += e;
       if (this.has('gate') && (K.judge || K.boss)) this.lives += 1;   /* 트리 '관문 회복' */
-      const o = (1 + (K.judge ? 3 : 0) + (K.boss ? 6 : 0)) * (D.ORIG_MUL[this.stage] || 1) * D.DIFF[this.diff].orig; this.orig += o;
+      const o1 = D.waveOrig(K, this.stage, this.diff), fr = o1 > 0 && w > (this.reach || 0), o = fr ? o1 * 2 : o1; this.orig += o; if (fr) this.origFirst = (this.origFirst || 0) + o1;   /* v6.49 B-127: 일반 웨이브 0 · 처음 닿은 심판 · 보스는 두 배(최초 도달) */
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
-      this.reward = { gold: g, int: it, ess: e, orig: o, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
+      this.reward = { gold: g, int: it, ess: e, orig: o, first: fr ? o1 : 0, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
       this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.mons = [];
       if (this.wave > this.waves) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();
       if (K.judge) this.fate = D.FATE.map(F => ({ base: this.stat.absorb, sb: this.stat[F.key] || 0, re: true, done: false }));
       this.emit({ t: 'wavewin' });
     }
-    finish(win) { this.result = { win, wave: this.wave, orig: this.orig, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
+    finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat']) o[k] = this[k]; return JSON.stringify(o); }
     static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }

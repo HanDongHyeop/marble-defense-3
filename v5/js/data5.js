@@ -163,6 +163,7 @@
     etc:    { name: '기타', col: '#b8c0c8' }, research: { name: '연구', col: '#b070ff' }, supply: { name: '보급', col: '#e2574f' }, unit: { name: '유닛', col: '#62b0f0' },
     shop:   { name: '상점', col: '#d0b0ff' }, core: { name: '코어', col: '#f2c84b' }, lot: { name: '복권', col: '#7ed06a' },
   };
+  D.TREE_COST_MUL = 1.5;
   D.TREE = (() => {
     const T = [], N = (id, sec, name, d, c, req, x, y, ic, o) => T.push(Object.assign({ id, sec, name, d, c, req, x, y, ic }, o || {}));
     N('seal', 'etc', '봉인 해제', '성장 트리의 봉인이 풀린다', 1, null, 0, 0, { bm: 'lock' });
@@ -234,13 +235,17 @@
     (() => { const by = {}; for (const n of T) by[n.id] = n; by.stand.gate = 12; if (by.c_triple) by.c_triple.gate = 9; if (by.i_reserve) by.i_reserve.gate = 9;
       const dp = n => n.dp != null ? n.dp : (n.dp = n.req ? dp(by[n.req]) + 1 : 0); T.forEach(dp); })();
     for (const n of T) { if (n.core) D.CORE[n.core].node = n.id; if (n.item) D.ITEM[n.item].node = n.id; }
+    /* v6.49 B-127(오너 2026-12-10 "너무 금방 다 열었어"): 칸 값 ×1.5(봉인 해제 1은 그대로) — 합 3,166 → 약 4,750. 위 조건(cond)은 옛 값 기준 그대로. 되돌리기 = D.TREE_COST_MUL 1. 근거 autodev/log/tree_balance_20261210.md 4-3절 C7 */
+    for (const n of T) if (n.id !== 'seal') n.c = Math.max(1, Math.round(n.c * D.TREE_COST_MUL));
     return T;
   })();
   D.FATE_NODE = ['fC', 'fB', 'fA']; D.FACTION_NODE = { guard: 'crest', charge: 'crest', hunt: 'f_hunt', blast: 'f_blast' };
-  D.ORIG_MUL = [1, 2, 3, 4, 5, 6];
+  D.ORIG_MUL = [1, 2, 4, 6, 9, 13];   /* v6.49 B-127: Slotbound 스테이지 기준값 그대로(전엔 1 · 2 · 3 · 4 · 5 · 6) */
+  D.ORIG_WAVE = { normal: 0, judge: 4, boss: 7 };   /* v6.49 B-127: 웨이브 기원석 — 일반 웨이브 0(Slotbound처럼 심판 · 보스만). 전엔 일반 1 · 심판 4 · 보스 7 */
   // ── v6.11 난이도(슬롯바운드처럼): 스테이지마다 쉬움 10 · 보통 20 · 어려움 30웨이브. 몬스터 능력치는 같고 웨이브 수 · 마릿수 · 기원석 배수만 다르다. 앞 난이도를 깨야 다음 난이도, 보통을 깨야 다음 스테이지
   D.DIFF = [{ id: 'easy', name: '쉬움', waves: 10, orig: 1, cnt: 1 }, { id: 'normal', name: '보통', waves: 20, orig: 2, cnt: 1.1 }, { id: 'hard', name: '어려움', waves: 30, orig: 3, cnt: 1.2 }];
-  D.FIRST_ORIG = (stage, diff) => 30 * (D.ORIG_MUL[stage] || 1) * D.DIFF[diff].orig;   /* 그 스테이지 · 난이도를 처음 깼을 때 한 번 더 주는 기원석 */
+  /* v6.49 B-127: '첫 클리어 보너스'(30 × 배율 × 난이도)를 없애고 Slotbound식 '최초 도달' — 그 스테이지 · 난이도에서 처음 닿은 심판 · 보스 웨이브를 이기면 같은 값을 한 번 더(sim5 winWave · this.reach) */
+  D.waveOrig = (K, stage, diff) => (K.boss ? D.ORIG_WAVE.boss : K.judge ? D.ORIG_WAVE.judge : D.ORIG_WAVE.normal) * (D.ORIG_MUL[stage] || 1) * D.DIFF[diff].orig;
   D.condOf = c => ({ s: Math.floor(c / 3), d: c % 3 });
   D.condName = c => { const o = D.condOf(c); return D.STAGES[o.s].name + ' ' + D.DIFF[o.d].name; };
   // 계열 숙련(기원석을 되풀이해 쓰는 곳): 계열마다 Lv10까지, Lv당 그 계열 생명력 · 공격력 +2%. 한도 = 1 + 깬 스테이지 · 난이도 수(9개를 다 깨면 10)
