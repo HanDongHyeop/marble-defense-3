@@ -36,7 +36,7 @@
         for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
         for (let i = F; i < n; i++) { let q = this.rnd() * spW, key = sp[0]; for (const x of sp) { q -= D.SPECIAL[x].w; if (q < 0) { key = x; break; } } cells.push({ sym: key, open: false }); } }
       if (this.core('joker') && !cells.some(c => c.sym === 'joker')) { const b = cells.filter(c => !D.FAM[c.sym]); (b.length ? this.pick(b) : this.pick(cells)).sym = 'joker'; }
-      if (this.core('noblank')) for (const c of cells) if (c.sym === 'blank') { c.sym = 'gold5'; c.was = 'blank'; }   /* was = 꽝에서 바뀐 칸(뒤집을 때 꽝 → 금화 연출) */
+      if (this.core('noblank')) { const bl = cells.filter(c => c.sym === 'blank'); if (bl.length) { const c = this.pick(bl); c.sym = 'gold5'; c.was = 'blank'; } }   /* was = 꽝에서 바뀐 칸(뒤집을 때 꽝 → 금화 연출) · v6.50 B-099 복권마다 한 칸만(원작엔 꽝 → 금화 직접 코어가 없음 — 오너가 좋다고 한 연출은 남기고 양만 줄임) */
       for (let i = n - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
       this.ticket = { cells, n, grp: {}, up: false, opened: 0, picks: 0, max: D.PICKS + (this.core('big') ? 1 : 0), done: false, fams: 0, no: (this.ticket ? this.ticket.no || 0 : 0) + 1 };
       if (this.core('peekone')) this.pick(cells).peek = true;
@@ -44,7 +44,7 @@
     }
     luckSyms() { const o = []; if (this.ticket) for (const c of this.ticket.cells) if (!c.open && c.sym !== 'blank' && o.indexOf(c.sym) < 0) o.push(c.sym); return o.sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); }   /* 행운 팝업에 나열할 그림: 이 복권에 깔린 것 중 안 긁은 것(꽝 제외) */
     setLuck(sym) { if (this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
-    scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; return Math.round(D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP * (this.core('regular') ? 0.5 : 1)); }
+    scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; const v = D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP; return Math.round(this.core('regular') && this.scrWave === 1 ? v * 0.5 : v); }   /* v6.50 B-099 단골: 웨이브 두 번째 긁기만 반값(원작 '양분의 잎' = 웨이브 첫 흡수 뒤 다음 스핀 −50% 조건부. 전엔 오름폭이 늘 절반) */
     canScratch(i) {
       if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
       if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= D.SCRATCH_MAX) return 'max';   /* 웨이브마다 6번(공짜 긁기는 세지 않음) */ if (this.gold < this.scratchCost()) return 'gold'; return '';

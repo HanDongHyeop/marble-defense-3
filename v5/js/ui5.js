@@ -870,7 +870,7 @@
     const hr = hasRun(), [stw, sth] = lsize('l_start', 1), sw = stw ? Math.min(W - 40, stw) : W - 60, shh = stw ? sw / stw * sth : 40, contH = 9 + shh + 5 + (hr ? 26 : 0) + 26 + 6, by = H - 76 - contH, sH = by + 8;   /* 판 = 내용 높이, 장면 = 나머지 */
     { const im = LB('l_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, sH / ih), cw = W / k, ch = sH / k; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.45, cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }
     P.inset(5, 5, 66, 16); P.icon('orig', 9, 9, 1, true); P.text(String(META.orig), 21, 9, C.c);
-    P.text('v6.49 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.55)', { a: 'r' });
+    P.text('v6.50 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.55)', { a: 'r' });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     const bh = contH; P.nine('k_board', 4, by, W - 8, bh) || P.panel(4, by, W - 8, bh);
     let y = by + 9;
