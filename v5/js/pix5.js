@@ -1,7 +1,7 @@
 // 복권 바운드 — 그리기 도구 v2(슬롯바운드 풍). 화면 = 가로 540칸. 좌표는 270칸 단위로 쓰고 2배로 찍는다(UI · 배경 = 2칸 픽셀, 캐릭터 · 글자 = 1칸 픽셀)
 (function (root) {
   const P = {}; P.W = 270; P.H = 540;
-  P.C = { bg: '#17131c', pan: '#3b3142', pan2: '#4a3f53', lo: '#241d2b', line: '#0f0b13', hi: '#63566d', tx: '#f3ead6', dim: '#a89fb2', y: '#f2c84b', o: '#ef9a3c', r: '#e2574f', g: '#7ed06a', b: '#62b0f0', p: '#b98af0', c: '#7fd6f2', tan: '#d8c59b', tan2: '#9a845a', tan3: '#f1e6c6', paper: '#eadfc0', paper2: '#cdbd94', silver: '#aeb2c2', silver2: '#7d8296', silver3: '#d6d9e4' };
+  P.C = { bg: '#17131c', pan: '#3b3142', pan2: '#4a3f53', lo: '#241d2b', line: '#0f0b13', hi: '#63566d', tx: '#f3ead6', dim: '#cdbb98', y: '#f2c84b', o: '#ef9a3c', r: '#e2574f', g: '#7ed06a', b: '#62b0f0', p: '#b98af0', c: '#7fd6f2', tan: '#d8c59b', tan2: '#9a845a', tan3: '#f1e6c6', paper: '#eadfc0', paper2: '#cdbd94', silver: '#aeb2c2', silver2: '#7d8296', silver3: '#d6d9e4' };
   const PAL = { k: '#120e16', w: '#ffffff', y: '#f2c84b', o: '#ef8a2a', r: '#e2474a', b: '#3f7fdc', c: '#7fd6f2', g: '#b9c0cc', d: '#5c6076', n: '#6fcf5f', p: '#b98af0', q: '#6a3ab0', m: '#9a6a3a', t: '#d8c59b', e: '#f3ead6' };
   const BM = {
     shield: ['yyyyyyyyy', 'ywyyoyyym', 'yyyoooyym', 'yyyyoyyym', 'yyyyoyymm', 'yyyyoyymm', '.yyyyymm.', '.yyyyymm.', '..yyymm..', '...ymm...'],
@@ -50,11 +50,29 @@
   P.init = function (canvas) { ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false; P.ctx = ctx; };
   P.rect = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
   P.frame = (x, y, w, h, c) => { P.rect(x, y, w, 1, c); P.rect(x, y + h - 1, w, 1, c); P.rect(x, y, 1, h, c); P.rect(x + w - 1, y, 1, h, c); };
+  /* 2026-12-10 톤 바꾸기(autodev/11_톤_기준서.md · 시안 art_src/tone_v1/mock_A.png → 부품 모음 kit_K.png → tools/ui_kit5.py → img/ui/): 판 · 칸 · 단추를 그림 9분할로.
+     그림 1px = 캔버스 뒷면 1px = 논리 0.5px. c = 모서리(그림 px), 작은 칸에서는 모서리를 비율대로 줄임. 그림이 아직 안 왔으면 예전 코드 그리기로 */
+  P.UI = { inset: { c: 16 }, slot: { c: 16 }, chip: { c: 13 }, banner: { c: 18 }, stitch: { c: 18 }, frame: { c: 26, m: 10 }, tab_on: { c: 14 }, tab_off: { c: 14 }, btn_blue: { c: 15 }, btn_green: { c: 15 }, btn_gold: { c: 15 }, btn_red: { c: 15 }, btn_off: { c: 15 }, grade: { c: 12 }, unit: { c: 16 } };
+  P.nine = function (name, x, y, w, h, a) {
+    const im = P.img('img/ui/' + name + '.png'), U = P.UI[name]; if (!im || !U) return false;
+    x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w <= 0 || h <= 0) return true;
+    const iw = im.naturalWidth, ih = im.naturalHeight, c = U.c, cl = Math.min(c / 2, w / 2, h / 2), ctx2 = P.ctx;   /* cl = 그릴 모서리(논리 px) */
+    const m = U.m, sx = [0, c, m ? c + m : iw - c, iw], sy = [0, c, m ? c + m : ih - c, ih], sx2 = m ? iw - c : sx[2], sy2 = m ? ih - c : sy[2], dx = [x, x + cl, x + w - cl, x + w], dy = [y, y + cl, y + h - cl, y + h];
+    const sm = ctx2.imageSmoothingEnabled; ctx2.imageSmoothingEnabled = cl < c / 2;   /* 줄여 그릴 때만 부드럽게 */
+    if (a != null) ctx2.globalAlpha = a;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const s0x = i === 2 ? sx2 : sx[i], s0y = j === 2 ? sy2 : sy[j], sw = i === 2 ? iw - sx2 : sx[i + 1] - sx[i], sh = j === 2 ? ih - sy2 : sy[j + 1] - sy[j], dw = dx[i + 1] - dx[i], dh = dy[j + 1] - dy[j]; if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx2.drawImage(im, s0x, s0y, sw, sh, dx[i], dy[j], dw + (i < 2 ? 0.5 : 0), dh + (j < 2 ? 0.5 : 0)); }   /* 이음매 0.5px 겹침(세로 선 방지) */
+    if (a != null) ctx2.globalAlpha = 1; ctx2.imageSmoothingEnabled = sm; return true;
+  };
+  P.pic = function (name, x, y, w, h) { const im = P.img('img/ui/' + name + '.png'); if (!im) return false; const sm = P.ctx.imageSmoothingEnabled; P.ctx.imageSmoothingEnabled = true; P.ctx.drawImage(im, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); P.ctx.imageSmoothingEnabled = sm; return true; };
+  const UI_OLD = new Set([undefined, null, '#3b3142', '#4a3f53', '#2a2330', '#241d2b', '#1b1620', '#1a1520', '#17131c', '#2e2734']);   /* 예전 기본 보라 회색 = 그림 부품으로 바꿈. 그 밖의 색(초록 안내 · 빨강 경고 등)은 그 색을 살려 그림 위에 얹음 */
   P.panel = function (x, y, w, h, fill, edge) {   /* 창: 어두운 테 + 몸 + 위 밝은 줄 + 아래 그림자 */
+    if (!P.rawPanel && P.nine(w >= 110 && h >= 56 ? 'frame' : 'inset', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(3, h / 6); ctx.globalAlpha = 0.55; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x + 1, y, w - 2, h, P.C.line); P.rect(x, y + 1, w, h - 2, P.C.line);
     P.rect(x + 1, y + 1, w - 2, h - 2, fill || P.C.pan); P.rect(x + 2, y + 1, w - 4, 1, edge || P.C.hi); P.rect(x + 2, y + h - 2, w - 4, 1, 'rgba(0,0,0,0.3)');
   };
   P.inset = function (x, y, w, h, fill) {   /* 칸: 안으로 들어간 어두운 칸 */
+    if (h < 15 && P.img('img/ui/chip.png')) { x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x, y, w, h, '#140c09'); P.rect(x + 0.5, y + 0.5, w - 1, h - 1, '#b98a2e'); P.rect(x + 1, y + 1, w - 2, h - 2, '#2b1a14'); P.rect(x + 1, y + 1, w - 2, 0.5, 'rgba(255,220,150,0.35)'); if (!UI_OLD.has(fill)) { ctx.globalAlpha = 0.6; P.rect(x + 1, y + 1, w - 2, h - 2, fill); ctx.globalAlpha = 1; } return; }   /* 시안 칩과 같은 색 · 테, 작은 칸은 리벳이 뭉쳐 보여서 뺌 */
+    if (P.nine('chip', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(2.5, h / 6); ctx.globalAlpha = 0.6; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x + 1, y, w - 2, h, P.C.line); P.rect(x, y + 1, w, h - 2, P.C.line); P.rect(x + 1, y + 1, w - 2, h - 2, fill || P.C.lo); P.rect(x + 1, y + 1, w - 2, 1, 'rgba(0,0,0,0.35)'); P.rect(x + 2, y + h - 1, w - 4, 1, 'rgba(255,255,255,0.08)');
   };
   P.parch = function (x, y, w, h) { P.rect(x - 1, y - 1, w + 2, h + 2, P.C.line); P.rect(x, y, w, h, P.C.tan); P.rect(x, y, w, 1, P.C.tan3); P.rect(x, y + h - 1, w, 1, P.C.tan2); P.rect(x + 3, y + 3, w - 6, h - 6, P.C.line); };
@@ -119,7 +137,8 @@
   P.hits = [];
   P.BTN = { green: ['#4f9a4a', '#8fdc7c'], red: ['#b8443a', '#f08a6a'], blue: ['#3f6aa8', '#7fb0f0'], gray: ['#51465a', '#7b6d86'], gold: ['#b98a2a', '#f2d06a'], off: ['#2e2734', '#463c4f'] };
   P.btn = function (x, y, w, h, label, o) {
-    o = o || {}; const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off']; P.panel(x, y, w, h, st[0], st[1]); P.rect(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,0.22)');
+    o = o || {}; const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off'], BN = { green: 'btn_green', blue: 'btn_blue', red: 'btn_red', gold: 'btn_gold', gray: 'inset', off: 'btn_off' }[on ? (o.col || 'gray') : 'off'] || 'inset';
+    if (!P.nine(BN, x, y, w, h)) { P.rawPanel = 1; P.panel(x, y, w, h, st[0], st[1]); P.rawPanel = 0; P.rect(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,0.22)'); }
     const tc = on ? '#fff' : '#8f869a', f = o.f || 'n', ty = y + ((h - 8) >> 1) - 1;
     if (o.icon) { const sz = P.iconSize(o.icon, 1), tw = label ? P.tw(label, f) + 3 : 0, sx0 = Math.round(x + (w - sz[0] - tw) / 2); P.icon(o.icon, sx0, y + ((h - sz[1]) >> 1) - 1, 1, true); if (label) P.text(label, sx0 + sz[0] + 3, ty, tc, { f, ol: true }); }
     else P.text(label, x + w / 2, ty, tc, { a: 'c', f, ol: true });

@@ -79,6 +79,7 @@
     // 배치할 수 있는 곳(끌고 있을 때만)
     if (prep && S.drag && S.drag.moved) { ctx.fillStyle = 'rgba(255,255,255,0.16)'; for (let a = D.PLACE_MIN; a <= D.PLACE_MAX; a += 18) for (let l = -1; l <= 1.01; l += 0.4) { const p = pos(a, l); ctx.fillRect(Math.round(p.x) - 0.5, Math.round(p.y) - 0.5, 1, 1); } const e1 = pos(D.PLACE_MAX, -1), e2 = pos(D.PLACE_MAX, 1); for (let i = 0; i <= 10; i++) P.rect(e1.x + (e2.x - e1.x) * i / 10, e1.y + (e2.y - e1.y) * i / 10, 1, 1, i % 2 ? '#fff' : '#e2574f'); }
     if (S.absorb) P.rect(FX, FY, FW, FH, 'rgba(10,6,14,0.5)');
+    for (const f of S.fx) if (f.type === 'rune') { const k = (S.t - f.t0) / f.d; if (k >= 0 && k < 1) runeFx(ctx, f, k); }   /* 톤 2026-12-10: 마법진은 발밑 = 바닥 층(지침 사례 24) */
     const list = [];
     for (const u of G.units) { if (S.hide[u.id] > S.t) continue; if (S.drag && S.drag.id === u.id && S.drag.moved) continue; const p = uPos(u); list.push({ y: p.y, u, p }); }
     for (const m of G.mons) { if (m.dead && !(S.ma[m.id] && S.ma[m.id].die > S.t)) continue; const p = pos(m.x, m.y); list.push({ y: p.y, m, p }); }
@@ -121,6 +122,7 @@
     // 효과
     for (const f of S.fx) { const k = (S.t - f.t0) / f.d; if (k < 0 || k >= 1) continue;   /* k ≥ 1(끝난 프레임)에서 1−k가 음수면 globalAlpha가 무시돼 불투명하게 그려짐 */
       if (f.type === 'fam') famFx(ctx, f, k);
+      else if (f.type === 'rune') { } else if (f.type === 'bolt2') boltFx(ctx, f, k); else if (f.type === 'fire') fireFx(ctx, f, k); else if (f.type === 'smoke') smokeFx(ctx, f, k);
       else if (f.type === 'mon') monFx(ctx, f, k);
       else if (f.type === 'shot') { const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k; P.rect(x - 1, y - 1, 2, 2, C.line); ctx.fillStyle = f.col; ctx.fillRect(x - 0.5, y - 0.5, 1, 1); const k2 = Math.max(0, k - 0.25); ctx.fillRect(f.x0 + (f.x1 - f.x0) * k2, f.y0 + (f.y1 - f.y0) * k2, 0.5, 0.5); }
       else if (f.type === 'slash') { ctx.fillStyle = '#fff'; const n = Math.floor(k * 3); for (let i = 0; i < 5; i++) ctx.fillRect(f.x - 3 + i * 1.5 + n, f.y - 6 + i * 1.5, 1.5, 1); }
@@ -138,6 +140,7 @@
     // [pixelfx 가져옴] impacts/hit-spark · bullet-impact · crit-hit · blunt-hit, lightning/zap-hit · lightning-strike, explosions/small-explosion, ice/frost-nova, spawn/poof · summon-rise · 4배 매끄럽게 구운 것을 줄여 씀 · MIT (pixelfx_가져온목록.md)
     if (S.sfx && S.sfx.length) { ctx.imageSmoothingEnabled = true;
       for (const f of S.sfx) { const F = SFX[f.k], im = P.img(F.src), i = Math.floor((S.t - f.t0) * F.fps); if (i < 0 || !im || i >= F.n) continue; const w = F.w / 2 * f.sc, h = F.h / 2 * f.sc;
+        { const bk = i / F.n; if (BLOOM[f.k] && bk < 0.6) bloom(ctx, f.x, f.y - h * 0.15, Math.max(w, h) * 0.55, BLOOM[f.k], (1 - bk / 0.6) * 0.55 * f.a); }   /* 톤 2026-12-10: 이펙트 뒤 더하기 빛 번짐 */
         ctx.globalAlpha = f.a; ctx.globalCompositeOperation = SFX_ADD[f.k] ? 'lighter' : 'source-over'; if (f.flip) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(-1, 1); ctx.drawImage(im, i * F.w, 0, F.w, F.h, -F.ax / 2 * f.sc, f.y - F.ay / 2 * f.sc, w, h); ctx.restore(); } else ctx.drawImage(im, i * F.w, 0, F.w, F.h, f.x - F.ax / 2 * f.sc, f.y - F.ay / 2 * f.sc, w, h); }
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; S.sfx = S.sfx.filter(f => (S.t - f.t0) * SFX[f.k].fps < SFX[f.k].n); }
     if (S.bsk) { const k = S.t - S.bsk.t0, m = G.mons.find(x => x.id === S.bsk.id), a = m && S.ma[m.id]; if (k > 1.7 || !a || a.hx == null) S.bsk = null; else { const pk = Math.min(1, k / 0.15), up = easeB(pk), hx = Math.round(a.hx), hy = Math.max(FY + 22, Math.round(a.hy - 9 - up * 7 - k * 3)); ctx.globalAlpha = k > 1.35 ? Math.max(0, (1.7 - k) / 0.35) : 1; const w = P.tw(S.bsk.s, 'big') + 10; P.rect(hx - w / 2, hy - 3, w, 17, 'rgba(18,12,22,0.82)'); P.text(S.bsk.s, hx, hy, (k < 0.12 && (S.t * 20 | 0) % 2) ? '#fff' : S.bsk.col, { a: 'c', f: 'big', ol: true }); ctx.globalAlpha = 1; } }   /* v6.41 B-115 보스 기술 이름 = 머리 위 큰 글씨, 0.15초에 튀어 오르고 1.7초 동안 따라다님(흐름서 M-25 · M-28) */
@@ -147,11 +150,11 @@
     // 웨이브 띠(전장 위)
     const w = Math.min(G.wave, G.waves), cx = W / 2; P.rect(cx - 46, FY, 92, 13, 'rgba(18,12,22,0.8)'); for (let i = 0; i < 5; i++) { P.rect(cx - 46 - i - 1, FY + i, 1, 13 - i * 2, 'rgba(18,12,22,0.8)'); P.rect(cx + 46 + i, FY + i, 1, 13 - i * 2, 'rgba(18,12,22,0.8)'); }
     P.icon('swords', cx - 42, FY + 3, 1, true);
-    for (let i = -1; i <= 2; i++) { const n = w + i; if (n < 1 || n > G.waves) continue; const Wv = D.waveKind(n), col = Wv.boss ? '#e2574f' : Wv.judge ? '#ef9a3c' : i === 0 ? '#fff' : '#9a90a6'; if (i === 0) P.text(String(n), cx - 3, FY - 1, col, { a: 'c', f: 'big', ol: 'full' }); else P.text(String(n), cx - 3 + i * 17 + (i > 0 ? 3 : -3), FY + 3, col, { a: 'c', ol: true }); }
-    const Wn = D.waveKind(w); if (Wn.boss || Wn.judge) P.text(Wn.boss ? '보스 · ' + D.bossName(G.stage, w) : '심판', cx, FY + 15, Wn.boss ? '#e2574f' : '#ef9a3c', { a: 'c', ol: 'full' }); else if (G.phase === 'prep') P.text(D.DIFF[G.diff].name + ' ' + w + '/' + G.waves, cx, FY + 15, '#9a90a6', { a: 'c', ol: 'full' });
-    { const F = G.factions(); let fy = FY + 4; for (const k in D.FACTION) { const f = F[k], Fd = D.FACTION[k]; if (!f.n) continue; P.rect(FX + 2, fy, 30, 10, 'rgba(18,12,22,0.8)'); P.rect(FX + 2, fy, 2, 10, f.lv ? Fd.col : '#5c5266'); P.text(Fd.name, FX + 6, fy + 1, f.lv ? Fd.col : '#8f869a'); P.tiny(f.n + '/' + (f.n >= 2 ? 4 : 2), FX + 21, fy + 3, f.lv ? '#fff' : '#8f869a'); fy += 11; } P.hit(FX + 2, FY + 4, 30, 44, () => { S.modal = { type: 'faction' }; }, 1, '진영'); }
+    for (let i = -1; i <= 2; i++) { const n = w + i; if (n < 1 || n > G.waves) continue; const Wv = D.waveKind(n), col = Wv.boss ? '#e2574f' : Wv.judge ? '#ef9a3c' : i === 0 ? '#fff' : '#bfae8c'; if (i === 0) P.text(String(n), cx - 3, FY - 1, col, { a: 'c', f: 'big', ol: 'full' }); else P.text(String(n), cx - 3 + i * 17 + (i > 0 ? 3 : -3), FY + 3, col, { a: 'c', ol: true }); }
+    const Wn = D.waveKind(w); if (Wn.boss || Wn.judge) P.text(Wn.boss ? '보스 · ' + D.bossName(G.stage, w) : '심판', cx, FY + 15, Wn.boss ? '#e2574f' : '#ef9a3c', { a: 'c', ol: 'full' }); else if (G.phase === 'prep') P.text(D.DIFF[G.diff].name + ' ' + w + '/' + G.waves, cx, FY + 15, '#bfae8c', { a: 'c', ol: 'full' });
+    { const F = G.factions(); let fy = FY + 4; for (const k in D.FACTION) { const f = F[k], Fd = D.FACTION[k]; if (!f.n) continue; P.rect(FX + 2, fy, 30, 10, 'rgba(18,12,22,0.8)'); P.rect(FX + 2, fy, 2, 10, f.lv ? Fd.col : '#8f7a5c'); P.text(Fd.name, FX + 6, fy + 1, f.lv ? Fd.col : '#cdbb98'); P.tiny(f.n + '/' + (f.n >= 2 ? 4 : 2), FX + 21, fy + 3, f.lv ? '#fff' : '#cdbb98'); fy += 11; } P.hit(FX + 2, FY + 4, 30, 44, () => { S.modal = { type: 'faction' }; }, 1, '진영'); }
     drawFieldButtons(prep);
-    { let fx0 = FX + FW - 2; for (let i = 2; i >= 0; i--) { if (!G.fateOn(i)) continue; const F = D.FATE[i], f = G.fate[i], pr = G.fateProg(i), ok = !f.done && pr >= F.need; fx0 -= 21; P.rect(fx0, FY + 2, 20, 12, 'rgba(18,12,22,0.8)'); P.frame(fx0, FY + 2, 20, 12, f.done ? '#463c4f' : ok ? (Math.floor(S.t * 3) % 2 ? '#fff' : C.y) : '#63566d'); P.text(F.tier, fx0 + 3, FY + 4, f.done ? '#5c5266' : ok ? C.y : C.tx); P.tiny(f.done ? '-' : pr + '/' + F.need, fx0 + 9, FY + 6, f.done ? '#5c5266' : '#fff'); } P.hit(fx0, FY + 2, 64, 13, () => { S.modal = { type: 'fate' }; }, 1, '운명'); }
+    { let fx0 = FX + FW - 2; for (let i = 2; i >= 0; i--) { if (!G.fateOn(i)) continue; const F = D.FATE[i], f = G.fate[i], pr = G.fateProg(i), ok = !f.done && pr >= F.need; fx0 -= 21; P.rect(fx0, FY + 2, 20, 12, 'rgba(18,12,22,0.8)'); P.frame(fx0, FY + 2, 20, 12, f.done ? '#463c4f' : ok ? (Math.floor(S.t * 3) % 2 ? '#fff' : C.y) : '#8a6a2e'); P.text(F.tier, fx0 + 3, FY + 4, f.done ? '#8f7a5c' : ok ? C.y : C.tx); P.tiny(f.done ? '-' : pr + '/' + F.need, fx0 + 9, FY + 6, f.done ? '#8f7a5c' : '#fff'); } P.hit(fx0, FY + 2, 64, 13, () => { S.modal = { type: 'fate' }; }, 1, '운명'); }
     if (S.absorb) { const s = S.drag && S.drag.moved ? '받을 유닛 위에 놓으세요' : '먹일 유닛을 끌어 옮기세요'; P.panel(cx - 58, FY + FH - 17, 116, 14, '#241d2b', '#7ed06a'); P.text(s, cx, FY + FH - 14, '#b8f0a8', { a: 'c' }); }
     if (S.glow && S.t >= S.glow.t0 && S.t - S.glow.t0 < S.glow.d) { const k = 1 - (S.t - S.glow.t0) / S.glow.d; ctx.globalAlpha = k * 0.9; for (let i = 0; i < 3; i++) P.frame(FX - 3 + i, FY - 3 + i, FW + 6 - i * 2, FH + 6 - i * 2, i === 1 ? '#fff' : S.glow.col); ctx.globalAlpha = 1; }
     P.hit(FX, FY, FW, FH, { field: 1 }, -1);
@@ -174,7 +177,7 @@
     // ── 전투 시작: 강철 메달 + 금테 + 맞댄 칼(2026-12-02: 절반 크기 — 지름 46 → 24, 누르는 범위는 손가락에 맞게 40). 시작할 수 있으면 금테가 숨 쉬듯 밝아지고 빛 점이 돈다
     const cx = FX + FW - 17, cy = FY + FH - 17;
     if (prep) { const why = G.canStart(), ok = !why, dn = pressedOn('전투 시작') ? 1 : 0, br = ok ? 0.5 + 0.5 * Math.sin(S.t * 4) : 0;
-      disc(cx + 1, cy + 2, 12, 'rgba(0,0,0,0.4)'); disc(cx, cy + dn, 12, C.line); disc(cx, cy + dn, 11, ok ? (br > 0.6 ? '#fff0b0' : '#f2c84b') : '#5c5266'); disc(cx, cy + dn, 10, C.line); disc(cx, cy + dn, 9, ok ? '#2c3350' : '#2b2431'); disc(cx, cy - 1 + dn, 7, ok ? '#3a4470' : '#342b3c');
+      disc(cx + 1, cy + 2, 12, 'rgba(0,0,0,0.4)'); disc(cx, cy + dn, 12, C.line); disc(cx, cy + dn, 11, ok ? (br > 0.6 ? '#fff0b0' : '#f2c84b') : '#8f7a5c'); disc(cx, cy + dn, 10, C.line); disc(cx, cy + dn, 9, ok ? '#2c3350' : '#2b2431'); disc(cx, cy - 1 + dn, 7, ok ? '#3a4470' : '#342b3c');
       if (ok) for (let i = 0; i < 6; i++) { const a = -S.t * 1.6 + i * 1.047, px = cx + Math.cos(a) * 15, py = cy + Math.sin(a) * 15; P.rect(px, py, 1, 1, i % 2 ? '#fff' : '#f2c84b'); }
       if (ok && tutGo()) { const pr = 17 + 2 * Math.abs(Math.sin(S.t * 3.2)); for (let i = 0; i < 12; i++) { const a = S.t * 0.8 + i * 0.5236; P.rect(Math.round(cx + Math.cos(a) * pr) - 1, Math.round(cy + Math.sin(a) * pr) - 1, 2, 2, i % 3 ? '#7ed06a' : '#d8ffd0'); } }   /* B-003: 첫 판 안내가 가리키는 단추 — 안내 띠와 같은 초록 고리가 숨 쉬듯 */
       ctx.globalAlpha = ok ? 1 : 0.45; P.iconC('battle', cx, cy + dn, 1, true); ctx.globalAlpha = 1;
@@ -190,19 +193,20 @@
     const tabs = [['복권', 'gold', null], ['상점', 'skull', 'shop']]; let x = 5; const y = by0 + 2;
     for (const [name, icon, key] of tabs) { 
       const act = (S.tab || null) === key, w = 62, h = act ? 18 : 15, yy = y + (act ? 0 : 3), dis = key === 'shop' && !prep;
-      const paper = act ? '#eadfc0' : '#a8966a', edge = act ? '#f6eed4' : '#bfae84', roll = act ? '#c9b684' : '#8a7850', ink = act ? '#4a3a1a' : '#3a2e16';
-      P.rect(x + 2, yy - 1, w - 4, h + 1, C.line); P.rect(x + 3, yy, w - 6, h, paper); P.rect(x + 3, yy, w - 6, 1, edge);                                   /* 종이 몸 */
+      const paper = act ? '#eadfc0' : '#a8966a', edge = act ? '#f6eed4' : '#bfae84', roll = act ? '#c9b684' : '#8a7850', ink = act ? '#4a3a1a' : '#f1e2c0';
+      if (P.nine(act ? 'tab_on' : 'tab_off', x, yy - 1, w, h + 2)) { } else { P.rect(x + 2, yy - 1, w - 4, h + 1, C.line); P.rect(x + 3, yy, w - 6, h, paper); P.rect(x + 3, yy, w - 6, 1, edge);                                   /* 종이 몸 */
       for (const rx of [x, x + w - 5]) { P.rect(rx - 1, yy - 2, 7, h + 3, C.line); P.rect(rx, yy - 1, 5, h + 1, roll); P.rect(rx + 1, yy - 1, 1, h + 1, edge); P.rect(rx + 3, yy - 1, 1, h + 1, 'rgba(0,0,0,0.25)'); }   /* 양쪽 말린 끝 */
-      if (!act) { P.rect(x + 3, yy + h - 2, w - 6, 2, 'rgba(0,0,0,0.25)'); }
+      if (!act) { P.rect(x + 3, yy + h - 2, w - 6, 2, 'rgba(0,0,0,0.25)'); } }
       P.ctx.globalAlpha = dis ? 0.45 : 1; P.icon(icon, x + 9, yy + (h - 7) / 2, 1, true); P.text(name, x + 20, yy + (h - 8) / 2 - 0.5, ink); P.ctx.globalAlpha = 1;
       if (key === 'shop' && prep && G.shop && G.shop.sold.some(v => !v) && !act) { P.rect(x + w - 12, yy - 3, 7, 7, C.line); P.rect(x + w - 11, yy - 2, 5, 5, C.r); }
       P.hits.push({ x, y: y - 2, w, h: 21, on: !dis, z, label: name, fn: () => { if (dis) { toast('전투 중에는 상점을 열 수 없어요'); return; } if ((S.tab || null) !== key) { setTab(key); snd('card'); } } });
       x += w + 4; }
-    P.rect(3, by0 + TABH - 1, W - 6, 1, '#63566d');
+    P.rect(3, by0 + TABH - 1, W - 6, 1, '#8a6a2e');
   }
   const flo = (s, x, y, col, big) => { if (S.flo.length < 40) S.flo.push({ s, x, y, col: col || '#fff', t0: S.t, big: !!big }); };
+  const SFX_BIG = { crit: 1.25, zap: 1.2, bolt: 1.6, boom: 1.6, nova: 1.45, rise: 1.2 };   /* 톤 2026-12-10: 큰 이펙트는 크게(시안 B) */
   const SFX_ADD = { hit: 1, shot: 1, zap: 1, crit: 1, bolt: 1, nova: 1, rise: 1 };   /* 빛나는 이펙트는 밝게 더해 그림 */
-  const sfx = (k, x, y, o) => { if (!SFX[k]) return; if (!S.sfx) S.sfx = []; if (S.sfx.length >= 18) return; o = o || {}; S.sfx.push({ k, x, y, t0: S.t + (o.delay || 0), sc: o.sc || 1, flip: !!o.flip, a: o.a || 1 }); };
+  const sfx = (k, x, y, o) => { if (!SFX[k]) return; if (!S.sfx) S.sfx = []; if (S.sfx.length >= 18) return; o = o || {}; S.sfx.push({ k, x, y, t0: S.t + (o.delay || 0), sc: (o.sc || 1) * (SFX_BIG[k] || 1), flip: !!o.flip, a: o.a || 1 }); };
   /* 타격 멈춤: 큰 한 방이 들어간 순간 전투를 아주 잠깐 세운다(0.35초에 한 번까지 · 4배속에서는 안 함) */
   const hitStop = d => { if (S.speed >= 4 || S.t - (S.hsLast || -9) < 0.35) return; S.hstop = S.t + d; S.hsLast = S.t; };
   const fx = o => { if ((o.type === 'fam' || o.type === 'mon') && S.fx.length > 320) return; o.t0 = S.t + (o.delay || 0); S.fx.push(o); };   /* 계열 타격 이펙트는 화면에 320개가 넘으면 건너뜀(성능) */
@@ -211,6 +215,38 @@
   const FAMFX = { knight: ['#fffbe8', '#f2c84b'], fire: ['#ffe680', '#ff5a24'], frost: ['#ffffff', '#5cc8ff'], mech: ['#fff6b8', '#ffa82a'], storm: ['#ffffff', '#ffe04a'] };
   const FXW0 = new Set(Object.values(FAMFX).map(v => v[0]));   /* 흰 속빛만 밝게 더하고, 계열 색 빛은 그대로 칠함(밝은 길 위에서 하얗게 날아가지 않게) */
   const fxGlow = (ctx, x, y, r, col, a) => { if (r <= 0 || a <= 0) return; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = FXW0.has(col) ? 'lighter' : 'source-over'; if (!FXW0.has(col)) a *= 0.75; ctx.globalAlpha = Math.min(1, a); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.globalCompositeOperation = op; };   /* 빛은 밝게 더하고, 알 · 줄은 그대로 칠해 밝은 길 위에서도 색이 보이게 */
+  /* 2026-12-10 톤 바꾸기(autodev/11_톤_기준서.md 2절 · 시안 art_src/tone_v1/mock_B.png): 흰 심 + 더하기 빛 번짐 + 겹. 그라데이션 객체만 쓰고 오프스크린 캔버스는 안 씀(아이폰) */
+  const bloom = (ctx, x, y, r, col, a, sy) => { if (r <= 0 || a <= 0) return; const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, a); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.save(); ctx.translate(x, y); if (sy && sy !== 1) ctx.scale(1, sy); ctx.fillStyle = g; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = op; };
+  const BLOOM = { hit: '#ffe9b0', shot: '#ffe9b0', zap: '#bfe0ff', crit: '#ffcf60', bolt: '#c9b8ff', boom: '#ff9a40', nova: '#a8e8ff', rise: '#fff0b0' };
+  /* 마법진(스킬 시전): 발밑 타원 고리 두 겹 + 도는 룬 눈금 8개 + 팔각 선 + 떠오르는 불씨, 안쪽이 하얗게 숨 쉼 */
+  const runeFx = (ctx, f, k) => { const R = f.r || 16, gr = k < 0.15 ? 0.5 + 0.5 * easeO(k / 0.15) : 1, al = k < 0.75 ? 1 : 1 - (k - 0.75) / 0.25, r = R * gr, rot = k * 2.4, SY = 0.38, gold = '#ffd36a';
+    bloom(ctx, f.x, f.y, r * 1.6, f.col, 0.8 * al, SY); bloom(ctx, f.x, f.y, r * 1.1, '#ffcf60', 0.55 * al, SY); bloom(ctx, f.x, f.y, r * 0.7, '#fff6d8', (0.6 + 0.3 * Math.sin(k * 25)) * al, SY);
+    ctx.globalAlpha = al; ctx.fillStyle = gold;
+    for (let i = 0; i < 72; i++) { const t = i / 72 * Math.PI * 2; ctx.fillRect(f.x + Math.cos(t) * r - 0.75, f.y + Math.sin(t) * r * SY - 0.75, 1.5, 1.5); ctx.fillRect(f.x + Math.cos(t) * r * 1.06 - 0.5, f.y + Math.sin(t) * r * 1.06 * SY - 0.5, 1, 1); }   /* 바깥 고리 두 줄(굵게) */
+    ctx.fillStyle = '#fff6d8'; for (let i = 0; i < 36; i++) { const t = i / 36 * Math.PI * 2 - rot; ctx.fillRect(f.x + Math.cos(t) * r * 0.72 - 0.5, f.y + Math.sin(t) * r * 0.72 * SY - 0.5, 1, 1); }
+    ctx.fillStyle = gold; for (let i = 0; i < 8; i++) { const t = i / 8 * Math.PI * 2 + rot, cx = f.x + Math.cos(t) * r * 0.86, cy = f.y + Math.sin(t) * r * 0.86 * SY; ctx.fillRect(cx - 1, cy - 1.5, 2, 3); }
+    ctx.strokeStyle = 'rgba(255,214,120,0.8)'; ctx.lineWidth = 0.75; ctx.beginPath(); for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI * 2 - rot * 0.5, x = f.x + Math.cos(t) * r * 0.5, y = f.y + Math.sin(t) * r * 0.5 * SY; if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+    for (let i = 0; i < 10; i++) { const q = (k * 1.6 + rr(f.s + i)) % 1, x = f.x + (rr(f.s + i * 3) - 0.5) * r * 1.6, y = f.y - q * (14 + r * 0.6); ctx.globalAlpha = al * (1 - q); ctx.fillStyle = i % 3 ? gold : '#fff'; ctx.fillRect(x, y, 1, 1.5); }
+    ctx.globalAlpha = 1; };
+  /* 번개 기둥: 넓은 보라 번짐 → 하늘색 몸 → 흰 심, 갈래 번개, 바닥 섬광. 0.06초 안에 내리꽂고 깜빡이며 빠짐 */
+  const boltFx = (ctx, f, k) => { const al = k < 0.06 ? k / 0.06 : 1 - Math.max(0, k - 0.45) / 0.55, fl = 0.75 + 0.25 * Math.sin(k * 60), bot = f.y, top = FY, W0 = f.w || 10;
+    const band = (bw, col, a) => { const g = ctx.createLinearGradient(f.x - bw, 0, f.x + bw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = a; ctx.fillStyle = g; ctx.fillRect(f.x - bw, top, bw * 2, bot - top); };
+    const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    band(W0 * 3, '#7a4cff', 0.7 * al * fl); band(W0 * 1.4, '#a8c8ff', 0.95 * al * fl); ctx.globalAlpha = al * 0.9; ctx.fillStyle = '#c9b0ff'; ctx.fillRect(f.x - W0 * 0.45, top, W0 * 0.9, bot - top); ctx.globalAlpha = al; ctx.fillStyle = '#ffffff'; ctx.fillRect(f.x - W0 * 0.25, top, W0 * 0.5, bot - top);
+    ctx.strokeStyle = '#e6dcff'; ctx.lineWidth = 1.5; for (let b = 0; b < 7; b++) { let x = f.x, y = top + (bot - top) * (0.25 + 0.15 * b); const d = rr(f.s + b + Math.floor(k * 12)) < 0.5 ? -1 : 1; ctx.globalAlpha = al * 0.9; ctx.beginPath(); ctx.moveTo(x, y); for (let j = 0; j < 4; j++) { x += d * (3 + rr(f.s + b * 7 + j) * 5); y += 1 + rr(f.s + j * 11 + b) * 4; ctx.lineTo(x, y); } ctx.stroke(); }
+    ctx.globalCompositeOperation = op; bloom(ctx, f.x, bot, W0 * 3.2, '#d6c8ff', 0.9 * al, 0.4); bloom(ctx, f.x, bot, W0 * 1.4, '#ffffff', al, 0.45); };
+  /* 화염 폭발: 흰 심 → 노랑 → 주황 빛 번짐 + 위로 솟는 불 혀 + 불씨 */
+  const fireFx = (ctx, f, k) => { const R = f.r || 14, e = easeO(Math.min(1, k / 0.25)), al = k < 0.25 ? 1 : 1 - (k - 0.25) / 0.75, r = R * (0.5 + 0.5 * e);
+    bloom(ctx, f.x, f.y, r * 2.0, '#ff6a20', 0.7 * al); bloom(ctx, f.x, f.y, r * 1.2, '#ffc040', 0.9 * al); bloom(ctx, f.x, f.y, r * 0.55, '#fffbe8', al);
+    for (let i = 0; i < 6; i++) { const a2 = (i / 6) * Math.PI * 2 + rr(f.s + i), d = r * 0.45 * e, bx = f.x + Math.cos(a2) * d, by = f.y + Math.sin(a2) * d * 0.6 - k * r * 0.8, br = r * (0.42 + rr(f.s + i * 7) * 0.2) * (1 - k * 0.35);   /* 둥근 불 덩어리(시안 B 화염) */
+      for (const [q, col] of [[1, '#b8361e'], [0.82, '#f07a28'], [0.58, '#ffc845'], [0.3, '#fff8dc']]) { ctx.globalAlpha = al * (q === 1 ? 0.95 : 1); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bx, by - (1 - q) * br * 0.3, br * q, 0, Math.PI * 2); ctx.fill(); } }
+    const op = ctx.globalCompositeOperation; ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) { const t = -Math.PI / 2 + (i - 3) * 0.32, L = r * (0.9 + rr(f.s + i) * 0.7) * (1 - k * 0.5), bx = f.x + Math.cos(t) * r * 0.3, by = f.y + Math.sin(t) * r * 0.3; ctx.globalAlpha = al * 0.85; ctx.fillStyle = i % 2 ? '#ffb030' : '#ffe070'; ctx.beginPath(); ctx.moveTo(bx - 2, by); ctx.lineTo(bx + Math.cos(t) * L, by + Math.sin(t) * L); ctx.lineTo(bx + 2, by); ctx.closePath(); ctx.fill(); }
+    ctx.globalCompositeOperation = op; ctx.fillStyle = '#ffd060'; for (let i = 0; i < 9; i++) { const a2 = rr(f.s + i * 5) * Math.PI * 2, d = (6 + rr(f.s + i) * R) * easeO(k); ctx.globalAlpha = al; ctx.fillRect(f.x + Math.cos(a2) * d, f.y + Math.sin(a2) * d * 0.6 - k * 8, 1, 1); } ctx.globalAlpha = 1; };
+  /* 연기: 짙은 갈색 덩어리가 부풀며 떠오르고 옅어짐(빛 다음에 식는 단계) */
+  const smokeFx = (ctx, f, k) => { const R = f.r || 10; for (let i = 0; i < 6; i++) { const e = easeO(k), a2 = (i / 6) * Math.PI * 2 + rr(f.s + i), d = R * 0.5 * e, x = f.x + Math.cos(a2) * d, y = f.y - e * (6 + R * 0.6) + Math.sin(a2) * d * 0.5, rad = R * (0.35 + 0.45 * e) * (0.8 + rr(f.s + i * 3) * 0.4);
+      ctx.globalAlpha = (1 - k) * 0.75; ctx.fillStyle = i % 2 ? '#3b2b27' : '#55403a'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = (1 - k) * 0.35; ctx.fillStyle = '#7a5a4a'; ctx.beginPath(); ctx.arc(x - rad * 0.3, y - rad * 0.3, rad * 0.45, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1; };
   const fxLine = (ctx, x0, y0, x1, y1, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
   /* v6.40 B-107 조각 ③ 몬스터 이펙트(흐름서 M-27 · 검증표 F0-2): 등장 흙먼지 · 근접 할퀴기 · 투석 탄 · 맞음 파편 · 방패 막음 · 쓰러짐 연기 덩어리 · 보스 쓰러짐 섬광.
      b = 크기(일반 1 · 큰 몬스터 1.4 · 보스 2~2.2). 모두 그 자리에서 그림(오프스크린 캔버스 안 씀 — 아이폰) */
@@ -335,7 +371,7 @@
     S.deal = { t0: S.t, show, rounds, snd: -1 };
   }
   function drawFace(sym, r, col) { const fam = D.FAM[sym]; P.rect(r.x, r.y, r.s, r.s, col || C.paper); P.rect(r.x, r.y, r.s, 1, '#fff8e0'); P.iconC(fam ? fam.sym : sym, r.x + r.s / 2, r.y + r.s / 2 - 3, 2, true); P.text(fam ? fam.name : D.SPECIAL[sym] ? D.SPECIAL[sym].name : '금화', r.x + r.s / 2, r.y + r.s - 10, '#5a4a2a', { a: 'c' }); }
-  function drawCk(x, y, s) { const ck = P.checker(s); if (ck) { P.ctx.drawImage(ck, x, y, s, s); return; } const n = 8, bs = s / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; P.rect(x + Math.round(bx * bs), y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); } P.rect(x, y + s - 2, s, 2, C.silver2); P.rect(x, y, s, 1, '#fff'); }   /* 은박 무늬: 그 크기 그림이 아직 안 만들어졌으면(화면 크기가 바뀐 첫 프레임) 칸으로 그린다 — 빈 그림을 drawImage 하면 그리기 고리가 멈춰 화면이 까매진다(2026-12-09 QA) */
+  function drawCk(x, y, s) { if (P.pic('card_cover', x - 1, y - 1, s + 2, s + 2)) return; const ck = P.checker(s); if (ck) { P.ctx.drawImage(ck, x, y, s, s); return; } const n = 8, bs = s / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; P.rect(x + Math.round(bx * bs), y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); } P.rect(x, y + s - 2, s, 2, C.silver2); P.rect(x, y, s, 1, '#fff'); }   /* 은박 무늬: 그 크기 그림이 아직 안 만들어졌으면(화면 크기가 바뀐 첫 프레임) 칸으로 그린다 — 빈 그림을 drawImage 하면 그리기 고리가 멈춰 화면이 까매진다(2026-12-09 QA) */
   function drawCover(x, y, s) { x = Math.round(x); y = Math.round(y); P.rect(x - 1, y - 1, s + 2, s + 2, C.line); drawCk(x, y, s); P.text('?', x + s / 2, y + s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
   function drawDeal() {
     const d = S.deal, t = S.t - d.t0, n = G.ticket.n;
@@ -410,11 +446,11 @@
       else if (e.t === 'bskill') { const m = G.mons.find(x => x.id === e.m); S.bsk = { id: e.m, s: e.k === 'summon' ? '졸개 소환!' : e.k === 'rage' ? '격노! 공속 +40%' : '내려찍기!', t0: S.t, col: '#ff6a5e' };   /* v6.41 B-115 기술 이름은 보스 머리 위에서 떠오름(전엔 전장 아래 띠 — 오너 2026-12-09 22:45) */ if (m) { const mp = pos(m.x, m.y); fx({ type: 'poof', x: mp.x, y: mp.y - 2, d: 0.35, s: m.id }); if (e.k === 'summon') for (const c of G.mons) if (!c.dead && !c.boss && c.stun > 0.3 && c.summ === m.id) { const cp = pos(c.x, c.y); for (let j = 0; j < 3; j++) fx({ type: 'poof', x: cp.x + (j - 1) * 3, y: cp.y - 1 - j, d: 0.5, s: c.id + j, col: '#6a5a6e' }); fx({ type: 'ring', x: cp.x, y: cp.y - 2, col: '#e2574f', r: 10, d: 0.4 }); }   /* v6.34 졸개가 나온 자리마다 연기 + 고리(M-25 ②) */ if (e.k !== 'summon') { S.shake = Math.max(S.shake || 0, S.t + 0.18); hitStop(0.06); sfx('blunt', mp.x, mp.y - 10, { sc: 1.8 }); } } snd(e.k === 'summon' ? 'card' : 'boss'); }
       else if (e.t === 'arc') { const a = G.mons.find(x => x.id === e.a), b = G.mons.find(x => x.id === e.b); if (a && b) { const pa = pos(a.x, a.y), pb = pos(b.x, b.y); fx({ type: 'arc', x0: pa.x, y0: pa.y, x1: pb.x, y1: pb.y, d: 0.15 }); } }
       else if (e.t === 'esc') { snd('boom'); S.shake = S.t + 0.3; S.glow = { col: '#e2574f', t0: S.t, d: 0.6 }; if (e.loss > 0) S.banner = { s: e.end ? '관문이 뚫렸다 · 이번 판은 여기까지' : (e.n > 1 ? '또 뚫렸다! 목숨 -1 · ' + e.n + '마리째' : '성문이 뚫렸다! 목숨 -1'), t0: S.t, col: '#e2574f' }; }
-      else if (e.t === 'quake' || e.t === 'boom') { const p = pos(e.x, e.y || 0); fx({ type: 'ring', x: p.x, y: p.y, d: 0.4, col: '#ffb070', r: 18 }); if (e.t === 'boom') sfx('boom', p.x, p.y - 2, { sc: 0.9 }); S.shake = S.t + 0.18; hitStop(0.05); }
-      else if (e.t === 'meteor' || e.t === 'bliz' || e.t === 'stop') { S.banner = { s: e.t === 'meteor' ? '메테오!' : e.t === 'bliz' ? '눈보라!' : '시간 정지!', t0: S.t, col: e.t === 'meteor' ? '#ef9a3c' : '#7fd6f2' }; S.glow = { col: e.t === 'meteor' ? '#ef9a3c' : '#7fd6f2', t0: S.t, d: 0.5 }; if (e.t === 'bliz') { const ms = G.mons.filter(m => !m.dead); if (ms.length) { const c = pos(ms.reduce((a, m) => a + m.x, 0) / ms.length, ms.reduce((a, m) => a + m.y, 0) / ms.length); sfx('nova', c.x, c.y, { sc: 1 }); } } else if (e.t === 'meteor') { const ms = G.mons.filter(m => !m.dead); if (ms.length) { const c = pos(ms[0].x, ms[0].y); sfx('boom', c.x, c.y - 2, { sc: 1.3 }); } S.shake = S.t + 0.25; hitStop(0.08); } }
-      else if (e.t === 'strike') { const m = G.mons.find(x => x.id === e.m); if (m) { const mp = pos(m.x, m.y); fx({ type: 'pillar', x: mp.x, y: mp.y, w: 3, col: '#ffe04a', d: 0.3 }); sfx('bolt', mp.x, mp.y, { sc: 0.9 }); hitStop(0.07); S.shake = Math.max(S.shake || 0, S.t + 0.12); } }
+      else if (e.t === 'quake' || e.t === 'boom') { const p = pos(e.x, e.y || 0); fx({ type: 'ring', x: p.x, y: p.y, d: 0.4, col: '#ffb070', r: 18 }); if (e.t === 'boom') { sfx('boom', p.x, p.y - 2, { sc: 0.9 }); fx({ type: 'fire', x: p.x, y: p.y - 4, r: 17, d: 0.6, s: S.t * 11 }); fx({ type: 'smoke', x: p.x, y: p.y - 4, r: 10, d: 1.2, delay: 0.25, s: S.t * 5 }); } S.shake = S.t + 0.18; hitStop(0.05); }
+      else if (e.t === 'meteor' || e.t === 'bliz' || e.t === 'stop') { S.banner = { s: e.t === 'meteor' ? '메테오!' : e.t === 'bliz' ? '눈보라!' : '시간 정지!', t0: S.t, col: e.t === 'meteor' ? '#ef9a3c' : '#7fd6f2' }; S.glow = { col: e.t === 'meteor' ? '#ef9a3c' : '#7fd6f2', t0: S.t, d: 0.5 }; if (e.t === 'bliz') { const ms = G.mons.filter(m => !m.dead); if (ms.length) { const c = pos(ms.reduce((a, m) => a + m.x, 0) / ms.length, ms.reduce((a, m) => a + m.y, 0) / ms.length); sfx('nova', c.x, c.y, { sc: 1 }); } } else if (e.t === 'meteor') { const ms = G.mons.filter(m => !m.dead); if (ms.length) { const c = pos(ms[0].x, ms[0].y); sfx('boom', c.x, c.y - 2, { sc: 1.3 }); ms.slice(0, 6).forEach((m, j) => { const q = pos(m.x, m.y); fx({ type: 'fire', x: q.x, y: q.y - 4, r: 16, d: 0.65, delay: j * 0.06, s: j * 9 + S.t }); fx({ type: 'smoke', x: q.x, y: q.y - 4, r: 9, d: 1.2, delay: 0.3 + j * 0.06, s: j * 4 + S.t }); }); fx({ type: 'flash', d: 0.15 }); } S.shake = S.t + 0.25; hitStop(0.08); } }
+      else if (e.t === 'strike') { const m = G.mons.find(x => x.id === e.m); if (m) { const mp = pos(m.x, m.y); fx({ type: 'bolt2', x: mp.x, y: mp.y, w: 9, d: 0.5, s: S.t * 13 + e.m }); fx({ type: 'flash', d: 0.12 }); sfx('bolt', mp.x, mp.y, { sc: 0.9 }); hitStop(0.07); S.shake = Math.max(S.shake || 0, S.t + 0.12); } }
       else if (e.t === 'heal' || e.t === 'revive') { const u = G.unit(e.u); if (u) { const p = uPos(u); flo(e.t === 'heal' ? '+' : '부활!', p.x, p.y - 22, '#7ed06a'); } }
-      else if (e.t === 'skill') { const u = G.unit(e.u); if (u) { const p = uPos(u); snd('tierup', 300); flo(e.name, p.x, p.y - 24, D.FAM[u.fam].col); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: D.FAM[u.fam].col, r: 14 }); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
+      else if (e.t === 'skill') { const u = G.unit(e.u); if (u) { const p = uPos(u); snd('tierup', 300); flo(e.name, p.x, p.y - 24, D.FAM[u.fam].col); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: D.FAM[u.fam].col, r: 14 }); fx({ type: 'rune', x: p.x, y: p.y + 1, d: 1.0, col: D.FAM[u.fam].col, r: 20 + u.g * 3, s: S.t * 7 + u.id }); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
       else if (e.t === 'core') { snd('card'); S.banner = { s: '코어: ' + D.CORE[e.k].name, t0: S.t, col: '#b98af0' }; }
       else if (e.t === 'item') S.banner = { s: D.ITEM[e.k].name + ' 구입', t0: S.t, col: '#b98af0' };
       else if (e.t === 'wavewin') { if (!META.tut) { META.tut = 1; } snd('win'); META.orig += G.reward.orig; save(); S.modal = { type: 'reward', t0: S.t }; }
@@ -449,7 +485,7 @@
   // ───── 위쪽 띠(재화 · 목숨 · 인원)
   function drawTop() {
     hudStep(); const ctx = P.ctx;
-    P.panel(1, 1, W - 2, TOP - 2, '#3b3142', '#63566d'); P.rect(3, TOP - 4, W - 6, 1, '#241d2b');
+    P.panel(1, 1, W - 2, TOP - 2, '#3b3142', '#8a6a2e'); P.rect(3, TOP - 4, W - 6, 1, '#241d2b');
     const cell = (k, x, w, icon, s, col, strong) => {
       let sc = 1, flash = 0, sx = 0, fr = strong ? '#8a6a22' : null, tint = col || C.tx;
       for (const f of (S.hudFx || [])) { if (f.k !== k) continue; const u = S.t - f.t0; if (u < 0) continue; const e = u - f.dur;
@@ -569,9 +605,9 @@
   function drawMachine() {
     if (G.phase !== 'prep' && S.tab) setTab(null);
     const y0 = BOT + TABH, prep = G.phase === 'prep';
-    P.panel(1, BOT, W - 2, H - BOT - 1, '#3b3142', '#63566d'); drawTabs(prep);
+    P.panel(1, BOT, W - 2, H - BOT - 1, '#3b3142', '#8a6a2e'); drawTabs(prep);
     // 확률 띠(복권 위)
-    let ox = 5; for (let g = 0; g < 5; g++) { const open = g === 0 || G.has('g' + g), s = open ? gradeOdds(g).toFixed(g >= 3 ? 2 : g ? 1 : 0) + '%' : '-', w = P.tw(D.GRADES[g] + s) + 8; P.inset(ox, y0 + 4, w, 12, '#241d2b'); P.rect(ox + 1, y0 + 5, 2, 10, D.GCOL[g]); P.text(D.GRADES[g], ox + 5, y0 + 6, open ? D.GCOL[g] : '#5c5266'); P.text(s, ox + 5 + P.tw(D.GRADES[g]) + 1, y0 + 6, open ? C.tx : '#5c5266'); ox += w + 1; }
+    let ox = 5; for (let g = 0; g < 5; g++) { const open = g === 0 || G.has('g' + g), s = open ? gradeOdds(g).toFixed(g >= 3 ? 2 : g ? 1 : 0) + '%' : '-', w = P.tw(D.GRADES[g] + s) + 8; P.inset(ox, y0 + 4, w, 12, '#241d2b'); P.rect(ox + 1, y0 + 5, 2, 10, D.GCOL[g]); P.text(D.GRADES[g], ox + 5, y0 + 6, open ? D.GCOL[g] : '#8f7a5c'); P.text(s, ox + 5 + P.tw(D.GRADES[g]) + 1, y0 + 6, open ? C.tx : '#8f7a5c'); ox += w + 1; }
     P.hit(4, y0 + 3, ox, 14, () => { S.modal = { type: 'odds' }; }, 1, '확률');
     // 복권
     const c0 = cellRect(0), rows = G.ticket.n / 3, tw = 3 * (c0.s + 2) + 6, th = rows * (c0.s + 2) + 6;
@@ -595,7 +631,7 @@
         if (c.open && c.tri && !K.conv) { const fa = S.cellA[i] != null ? S.t - S.cellA[i] - (K.hold || 0) - 0.19 : 9; if (fa >= 0.2) { const ta = (S.triA || (S.triA = {}))[i]; if (!ta || ta.n !== c.tri) S.triA[i] = { n: c.tri, t: S.t }; const k = Math.min(1, Math.min(fa - 0.2, S.t - S.triA[i].t) / 0.18), sc = k < 1 ? 0.4 + 0.6 * easeO(k) + 0.25 * Math.sin(k * Math.PI) : 1, n = c.tri, live = n === 2 && !G.ticket.done && G.ticket.cells.some(x => !x.open && (x.sym === (c.as || c.sym) || x.sym === 'joker')), sm = r.s < 40, bw = sm ? 15 : 17, bh = sm ? 9 : 11, bx = r.x + r.s - bw - 1, by = r.y + 1, ctx = P.ctx, pu = live ? 0.5 + 0.5 * Math.sin(S.t * 6) : 0;   /* B-083 같은 그림 몇 칸째(1/3 · 2/3 · 3/3) — 앞면이 보인 뒤 톡 튀어나옴. 2/3이고 고를 기회가 남았으면 칸이 숨 쉼(하나 더면 전직) */
           if (live) { ctx.globalAlpha = 0.5 + 0.5 * pu; P.frame(r.x - 2, r.y - 2, r.s + 4, r.s + 4, '#f2c84b'); P.frame(r.x - 3, r.y - 3, r.s + 6, r.s + 6, '#f2c84b'); P.frame(r.x - 1, r.y - 1, r.s + 2, r.s + 2, '#fff3c4'); ctx.globalAlpha = 1; }
           ctx.save(); ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(sc, sc); ctx.translate(-(bx + bw / 2), -(by + bh / 2));
-          P.rect(bx, by, bw, bh, n >= 3 ? '#8a6a22' : n === 2 ? '#5a3d12' : '#3b3142'); P.frame(bx, by, bw, bh, n >= 3 ? '#fff3c4' : n === 2 ? '#f2c84b' : '#8f869a'); if (live) { ctx.globalAlpha = 0.3 * pu; P.rect(bx + 1, by + 1, bw - 2, bh - 2, '#fff3c4'); ctx.globalAlpha = 1; }
+          P.rect(bx, by, bw, bh, n >= 3 ? '#8a6a22' : n === 2 ? '#5a3d12' : '#3b3142'); P.frame(bx, by, bw, bh, n >= 3 ? '#fff3c4' : n === 2 ? '#f2c84b' : '#cdbb98'); if (live) { ctx.globalAlpha = 0.3 * pu; P.rect(bx + 1, by + 1, bw - 2, bh - 2, '#fff3c4'); ctx.globalAlpha = 1; }
           { const tc = n >= 2 ? '#fff3c4' : '#d9cfe0'; if (sm) { P.tiny(String(Math.min(3, n)), bx + 2, by + 2, tc); P.rect(bx + 6, by + 5, 1, 2, tc); P.rect(bx + 7, by + 4, 1, 1, tc); P.rect(bx + 8, by + 2, 1, 2, tc); P.tiny('3', bx + 10, by + 2, tc); } else P.text(Math.min(3, n) + '/3', bx + bw / 2, by + 1, tc, { a: 'c' }); } ctx.restore(); } }   /* 작은 화면(칸 40 미만)은 작은 숫자 글꼴로 아이콘을 덜 가림 */
         if (c.peek && !c.open) { P.frame(r.x, r.y, r.s, r.s, '#3f7fdc'); P.icon('peek', r.x + r.s - 10, r.y + 2, 1, true); } }
       else { drawCk(r.x, r.y, r.s); P.text('?', r.x + r.s / 2, r.y + r.s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' });
@@ -635,18 +671,18 @@
       if (S.blankHint && lon && !armed) { const ph = S.t - S.blankHint.t0; if (ph >= 0 && ph < 0.7) { const al = Math.sin(ph / 0.7 * Math.PI); P.ctx.globalAlpha = al * 0.9; P.frame(lx - 1, y - 1, lw + 2, 20, '#fff3c4'); P.ctx.globalAlpha = al * 0.5; P.frame(lx - 2, y - 2, lw + 4, 22, '#7ed06a'); P.ctx.globalAlpha = 1; } }   /* 꽝 뒤 다음 할 일: 행운이 한 번 숨 쉼 */
       if (lon && !armed && !S.blankHint) { const br = 0.5 + 0.5 * Math.sin(S.t * 5.2); P.ctx.globalAlpha = 0.12 + 0.3 * br; P.frame(lx - 1, y - 1, lw + 2, 20, '#bff0a8'); P.ctx.globalAlpha = 1; }   /* B-072 쓸 수 있으면 단추 테가 1.2초 주기로 숨 쉼 */
       if (armed) { const k = G.luck, gl = 0.55 + 0.45 * Math.sin(S.t * 4), ls = S.luckSet && S.luckSet.k === k ? S.t - S.luckSet.t0 : 9; if (ls >= LK_FLY) { const pk = ls < LK_FLY + 0.2 ? 1 + 0.5 * Math.sin((ls - LK_FLY) / 0.2 * Math.PI) : 1, ix = lx + 9, iy = y + 8; P.ctx.save(); P.ctx.translate(ix, iy); P.ctx.scale(pk, pk); P.ctx.translate(-ix, -iy); P.icon(D.FAM[k] ? D.FAM[k].sym : k, lx + 5, y + 4, 1, true); P.ctx.restore(); } P.text('x2', lx + lw - 4, y + 5, '#fff3c4', { a: 'r', ol: 'full' }); P.ctx.globalAlpha = gl; P.frame(lx - 1, y - 1, lw + 2, 20, '#fff3c4'); P.ctx.globalAlpha = gl * 0.5; P.frame(lx - 2, y - 2, lw + 4, 22, '#f2c84b'); P.ctx.globalAlpha = 1; }
-      if (G.luckUsed) P.tiny('사용함', lx + 4, y + 7, '#8f869a'); }
+      if (G.luckUsed) P.tiny('사용함', lx + 4, y + 7, '#cdbb98'); }
     y += 21;
        /* 희귀도 올리기는 판 밖 트리의 연구로 옮김(2026-12-02) */
     // 코어 4칸(오른쪽 칸에 자리가 있으면 여기, 없으면 아이템 줄 앞에)
     const coreSlot = (x, yy, sz, i) => { const k = G.cores[i]; P.inset(x, yy, sz, sz, k ? '#3f2d5a' : '#1b1620'); if (k) { pic('c_' + k, x + sz / 2, yy + sz / 2, sz >= 24 ? 22 : 16); if (S.ctip && S.ctip.k === k) P.frame(x, yy, sz, sz, C.p); if (S.coreBlink && S.coreBlink.k === k) { const u = S.t - S.coreBlink.t0; if (u >= 0 && u < 0.5) { P.ctx.globalAlpha = (1 - u / 0.5) * 0.4; P.rect(x, yy, sz, sz, '#fff3c4'); P.ctx.globalAlpha = 1 - u / 0.5; P.frame(x - 1, yy - 1, sz + 2, sz + 2, '#f2c84b'); P.ctx.globalAlpha = 1; } }   /* 어디서 온 효과인지 */ P.hit(x, yy, sz, sz, () => { S.ctip = { k, x: x + sz / 2, y: yy, t0: S.t }; }, 1); } };
     const csz = Math.min(26, Math.floor(rw / 4) - 1), coreRight = y + 12 + csz <= bot + 1;
-    if (coreRight) { P.text('코어', rx + 2, y + 2, C.dim); P.tiny(G.cores.length + '/4', rx + 24, y + 4, '#8f869a'); for (let i = 0; i < 4; i++) coreSlot(rx + i * (csz + 1), y + 12, csz, i); }
+    if (coreRight) { P.text('코어', rx + 2, y + 2, C.dim); P.tiny(G.cores.length + '/4', rx + 24, y + 4, '#cdbb98'); for (let i = 0; i < 4; i++) coreSlot(rx + i * (csz + 1), y + 12, csz, i); }
     if (!prep) { P.rect(rx, y0 + 19, rw, 30, 'rgba(15,11,19,0.45)'); }
     // 아이템 줄(누르면 그 자리에서 설명이 뜸 · 창을 열지 않음)
     const by = bot + 3, ih = IH; { P.inset(4, by, W - 8, ih); let x = 8; const sz = ih - 2;
       if (!coreRight) { P.text('코어', x, by + (ih - 8) / 2, C.dim); x += 20; for (let i = 0; i < 4; i++) { coreSlot(x, by + 1, sz, i); x += sz + 1; } x += 5; }
-      P.text('아이템', x, by + (ih - 8) / 2, C.dim); x += 28; const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; if (!G.items.length) P.text('상점에서 정수로 삼', x, by + (ih - 8) / 2, '#5c5266');
+      P.text('아이템', x, by + (ih - 8) / 2, C.dim); x += 28; const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; if (!G.items.length) P.text('상점에서 정수로 삼', x, by + (ih - 8) / 2, '#8f7a5c');
       for (const k in ic) { if (x + sz > W - 6) break; const xx = x; P.inset(xx, by + 1, sz, sz, '#2d4a3a'); pic(k, xx + sz / 2, by + 1 + sz / 2, sz >= 24 ? 22 : 16); if (ic[k] > 1) P.tiny(String(ic[k]), xx + sz - 5, by + sz - 5, '#fff'); if (S.itip && S.itip.k === k) P.frame(xx, by + 1, sz, sz, C.g); P.hit(xx, by + 1, sz, sz, () => { S.itip = { k, x: xx + sz / 2, y: by + 1, t0: S.t }; }, 1); x += sz + 1; } }
     // 부대 한눈에(작은 유닛을 고르기 쉽게 · 누르면 정보, 끌면 전장으로)
     const ry = by + ih + 3; { const us = landed().sort((a, b) => b.g - a.g || b.star - a.star || b.lv - a.lv), hh = H - ry - 3, big = false, cw = Math.min(32, Math.floor((W - 8) / Math.max(8, us.length)));   /* 부대 칸: 높이 40(작은 화면 36) · 캐릭터는 전장과 같은 크기 · 화면 맨 아래에 딱 맞음 */
@@ -675,17 +711,17 @@
   function drawShopTab(k) {
     const rise = Math.max(0, Math.min(FH - 46, SHOP_NEED - (H - BOT - TABH))), top = BOT - Math.round(rise * k) + Math.round((1 - k) * (rise ? 0 : 8)), y0 = top + TABH, Sh = G.shop, ctx = P.ctx, Z = 5;
     ctx.globalAlpha = rise ? 1 : Math.min(1, k * 1.5);
-    P.rect(0, top - 2, W, 2, 'rgba(0,0,0,0.35)'); P.panel(1, top, W - 2, H - top - 1, '#2a2132', '#63566d'); P.hits.push({ x: 0, y: top - 2, w: W, h: H - top + 2, fn: () => { }, on: true, z: 4 });   /* 올라온 판 아래의 전장 · 복권은 눌리지 않게 */
+    P.rect(0, top - 2, W, 2, 'rgba(0,0,0,0.35)'); P.panel(1, top, W - 2, H - top - 1, '#2a2132', '#8a6a2e'); P.hits.push({ x: 0, y: top - 2, w: W, h: H - top + 2, fn: () => { }, on: true, z: 4 });   /* 올라온 판 아래의 전장 · 복권은 눌리지 않게 */
     drawTabs(true, top, Z);
     for (let i = 0; i < 12; i++) P.rect(3 + i * 22, y0 + 2, 22, 7, i % 2 ? '#5a3f7a' : '#3a2a4e'); P.rect(3, y0 + 9, W - 6, 1, C.line); for (let i = 0; i < 12; i++) P.rect(3 + i * 22 + 9, y0 + 9, 4, 2, i % 2 ? '#5a3f7a' : '#3a2a4e');
     const mi = P.img('img/i/merchant.png'); P.inset(5, y0 + 14, 70, 70, '#1a1520'); if (mi) ctx.drawImage(mi, 8, y0 + 17 + Math.round(Math.sin(S.t * 2) * 0.5 + 0.5), 64, 64);
     P.text('해골 상점', 82, y0 + 15, C.p, { f: 'big', ol: 'full' }); P.inset(82, y0 + 36, 52, 14, '#241d2b'); P.icon('ess', 86, y0 + 39, 1, true); P.text(String(G.ess), 97, y0 + 39, '#d0b0ff'); P.text('정수', 112, y0 + 39, C.dim);
-    P.rect(82, y0 + 54, 180, 28, '#3a2e44'); P.frame(82, y0 + 54, 180, 28, '#63566d'); P.rect(78, y0 + 64, 4, 4, '#3a2e44');
+    P.rect(82, y0 + 54, 180, 28, '#3a2e44'); P.frame(82, y0 + 54, 180, 28, '#8a6a2e'); P.rect(78, y0 + 64, 4, 4, '#3a2e44');
     P.wrap(Sh ? (Sh.sold.every(x => x) ? '오늘 건 다 팔렸어… 새로 깔아 줄까?' : '어서 와. 정수만 있으면 뭐든 내주지.') : '아직 물건이 안 왔어. 2웨이브마다 들르라고.', 87, y0 + 58, 170, C.tx);
     const lt = y0 + 90, by = H - 27, ch = Math.max(30, Math.min(54, Math.floor((by - 4 - lt) / 3) - 3));   /* 목록은 단추 줄(by) 위에서 끝난다 — 겹치지 않음 */
     if (Sh) Sh.items.forEach((key, i) => { const o = D.ITEM[key], y = lt + i * (ch + 3), sold = Sh.sold[i], ok = G.ess >= o.p;
       P.panel(5, y, W - 10, ch, sold ? '#2e2734' : '#3b3142', sold ? '#463c4f' : C.tan); const is = ch - 10; P.inset(9, y + 5, is, is, '#1a1520'); ctx.globalAlpha = sold ? 0.35 : 1; pic(key, 9 + is / 2, y + 5 + is / 2, is >= 36 ? 32 : 22); ctx.globalAlpha = 1;
-      P.text(o.name, 14 + is, y + 5, sold ? C.dim : C.y); P.wrap(o.d, 14 + is, y + 17, W - 10 - is - 76, sold ? C.dim : C.tx); const own = G.item(key); if (own && ch >= 44) P.text('가진 수 ' + own, 14 + is, y + ch - 12, '#8f869a');
+      P.text(o.name, 14 + is, y + 5, sold ? C.dim : C.y); P.wrap(o.d, 14 + is, y + 17, W - 10 - is - 76, sold ? C.dim : C.tx); const own = G.item(key); if (own && ch >= 44) P.text('가진 수 ' + own, 14 + is, y + ch - 12, '#cdbb98');
       if (sold) P.text('샀음', W - 38, y + ch / 2 - 4, C.dim, { a: 'c' }); else P.btn(W - 68, y + (ch - 24) / 2, 58, 24, String(o.p), { icon: 'ess', col: ok ? 'green' : 'off', on: ok, z: Z, fn: () => { if (!G.buy(i)) toast('정수가 모자라요'); else { snd('coin'); S.dirty = true; } } }); });
     else { P.inset(5, lt, W - 10, 60, '#241d2b'); P.text('가진 아이템 ' + G.items.length + '개', W / 2, lt + 14, C.dim, { a: 'c' }); P.text('다음 진열: ' + (G.wave % 2 === 0 ? '이번 전투 뒤' : '전투 두 번 뒤'), W / 2, lt + 30, C.tx, { a: 'c' }); }
     if (Sh) P.btn(5, by, 126, 22, '다시 진열 ' + Sh.reroll, { icon: 'ess', col: 'blue', on: G.ess >= Sh.reroll, z: Z, fn: () => { G.rerollShop(); S.dirty = true; } });
@@ -718,12 +754,12 @@
     const rh = Math.max(10, Math.min(15, Math.floor((H - y - 66) / 5)));
     for (let i = 0; i < 5; i++) { const t = u.traces[i], open = i < D.TRACE_SLOTS[u.g], yy = y + i * (rh + 1); P.inset(4, yy, W - 8, rh, open ? '#241d2b' : '#1b1620');
       if (t) { const T = D.TRACE[t.k], fc = D.FAM[TF[t.k]]; P.rect(5, yy + 1, 3, rh - 2, fc.col); P.icon(fc.sym, 11, yy + (rh - 10) / 2, 1, true); P.text(t.k + ' ' + ROM[t.lv - 1], 24, yy + (rh - 8) / 2 - 1, C.y); P.text(T.d.replace('{v}', T.v[t.lv - 1]).slice(0, 24), 24 + P.tw(t.k + ' ' + ROM[t.lv - 1]) + 5, yy + (rh - 8) / 2 - 1, C.tx); }
-      else if (open) P.text('빈 칸', 12, yy + (rh - 8) / 2 - 1, '#6a5f76'); else { P.icon('lock', 10, yy + (rh - 5) / 2, 1, true); P.text('잠김', 20, yy + (rh - 8) / 2 - 1, '#5c5266'); } }
+      else if (open) P.text('빈 칸', 12, yy + (rh - 8) / 2 - 1, '#6a5f76'); else { P.icon('lock', 10, yy + (rh - 5) / 2, 1, true); P.text('잠김', 20, yy + (rh - 8) / 2 - 1, '#8f7a5c'); } }
     y += 5 * (rh + 1) + 2;
     // 전직 특성(2칸 · 없으면 금지 표시)
-    { const fk = D.factionOf(u.fam, u.g, u.star, u.br), Sk = D.skillOf(u.fam, u.g, u.br); P.text('스킬', 6, y + 3, C.o); P.inset(28, y, 158, 13, u.star >= 2 ? '#1f2a3a' : '#1b1620'); if (u.star >= 2) { P.text(Sk.name, 32, y + 2, C.c); P.text(Sk.d.slice(0, 18), 34 + P.tw(Sk.name), y + 2, C.tx); } else { P.iconC('ban', 36, y + 6.5, 1, false); P.text('2성부터 · ' + Sk.name, 43, y + 2, '#5c5266'); }
-      P.inset(188, y, W - 192, 13, fk ? '#241d2b' : '#1b1620'); if (fk) { P.rect(189, y + 1, 2, 11, D.FACTION[fk].col); P.text('진영 ' + D.FACTION[fk].name, 194, y + 2, D.FACTION[fk].col); } else { P.iconC('ban', 196, y + 6.5, 1, false); P.text('진영', 203, y + 2, '#5c5266'); } y += 15; }
-    P.text('특성', 6, y + 3, C.o); for (let i = 0; i < 2; i++) { const t = u.traits[i], x = 28 + i * 119, ww = 117; P.inset(x, y, ww, 13, t ? '#2d2a1a' : '#1b1620'); if (t) { P.text(t, x + 4, y + 2, C.y); P.text(D.TRAIT[t].slice(0, 15), x + 6 + P.tw(t), y + 2, C.tx); } else { P.iconC('ban', x + 8, y + 6.5, 1, false); P.text((i + 2) + '성 전직 때', x + 15, y + 2, '#5c5266'); } }
+    { const fk = D.factionOf(u.fam, u.g, u.star, u.br), Sk = D.skillOf(u.fam, u.g, u.br); P.text('스킬', 6, y + 3, C.o); P.inset(28, y, 158, 13, u.star >= 2 ? '#1f2a3a' : '#1b1620'); if (u.star >= 2) { P.text(Sk.name, 32, y + 2, C.c); P.text(Sk.d.slice(0, 18), 34 + P.tw(Sk.name), y + 2, C.tx); } else { P.iconC('ban', 36, y + 6.5, 1, false); P.text('2성부터 · ' + Sk.name, 43, y + 2, '#8f7a5c'); }
+      P.inset(188, y, W - 192, 13, fk ? '#241d2b' : '#1b1620'); if (fk) { P.rect(189, y + 1, 2, 11, D.FACTION[fk].col); P.text('진영 ' + D.FACTION[fk].name, 194, y + 2, D.FACTION[fk].col); } else { P.iconC('ban', 196, y + 6.5, 1, false); P.text('진영', 203, y + 2, '#8f7a5c'); } y += 15; }
+    P.text('특성', 6, y + 3, C.o); for (let i = 0; i < 2; i++) { const t = u.traits[i], x = 28 + i * 119, ww = 117; P.inset(x, y, ww, 13, t ? '#2d2a1a' : '#1b1620'); if (t) { P.text(t, x + 4, y + 2, C.y); P.text(D.TRAIT[t].slice(0, 15), x + 6 + P.tw(t), y + 2, C.tx); } else { P.iconC('ban', x + 8, y + 6.5, 1, false); P.text((i + 2) + '성 전직 때', x + 15, y + 2, '#8f7a5c'); } }
     y += 16; const bw = (W - 12) / 3; P.btn(4, y, bw, 18, '흡수', { icon: 'feed', col: 'green', on: prep && G.units.length > 1, fn: () => { if (prep) { S.absorb = { src: null }; S.sel = null; } }, z: 3 }); P.btn(6 + bw, y, bw, 18, u.lock ? '잠금 풀기' : '잠금', { icon: 'lock', col: 'gray', fn: () => { u.lock = !u.lock; }, z: 3 }); P.btn(8 + bw * 2, y, bw, 18, '닫기', { col: 'gray', fn: () => { S.sel = null; }, z: 3 });
     P.hit(1, y0, w, H - y0, () => { }, 2); return true;
   }
@@ -733,7 +769,7 @@
   function arrows(x, y, a, b) { const r = b / a; let n = 0; if (r > 1.01) n = r > 1.6 ? 3 : r > 1.25 ? 2 : 1; else if (r < 0.99) n = r < 0.8 ? -2 : -1; for (let i = 0; i < Math.abs(n); i++) P.icon(n > 0 ? 'aup' : 'adn', x + i * 6, y, 1, true); if (!n) P.rect(x, y + 1, 5, 1, C.dim); }
   function promoCard(u, to, br, x, y, w, h, fn, sel) {
     const B = D.LINE[u.fam][u.g].br[br], name = to === 2 ? B.n2 : B.n3, trait = to === 2 ? B.t2 : B.t3, art = D.unitArt(u.fam, u.g, to, br), gc = D.GCOL[u.g];
-    P.panel(x, y, w, h, sel ? '#4a3f53' : '#3b3142', sel ? C.y : '#63566d'); if (sel) { P.frame(x, y, w, h, C.y); P.frame(x + 1, y + 1, w - 2, h - 2, C.y); }
+    P.panel(x, y, w, h, sel ? '#4a3f53' : '#3b3142', sel ? C.y : '#8a6a2e'); if (sel) { P.frame(x, y, w, h, C.y); P.frame(x + 1, y + 1, w - 2, h - 2, C.y); }
     P.inset(x + 4, y + 4, w - 8, 52, '#1a1520'); P.rect(x + 5, y + 5, w - 10, 2, gc); P.stars(x + w / 2 - 11, y + 9, to, 3, 1); drawUnitArt(art.art, x + w / 2, y + 52, 'front', { t: S.t, big: true });
     P.text(name, x + w / 2, y + 59, '#fff', { a: 'c' }); P.text(B.role, x + w / 2, y + 69, gc, { a: 'c' });
     const cur = statsAt(u, u.star, u.br), nx = statsAt(u, to, br); let yy = y + 81;
@@ -778,13 +814,13 @@
       P.text('복권 그림', x + 10, yy, C.y); yy += 12; for (const k in D.SPECIAL) { const o = D.SPECIAL[k], open = o.open || G.has(o.node); if (k === 'blank' || !open) continue; P.icon(k, x + 10, yy, 1, true); yy += P.wrap(o.name + ': ' + o.d, x + 24, yy, w - 34, C.tx) + 2; }
       P.btn(x + 83, y + 274, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'faction') { overlay(); const x = 12, y = 90, w = 246, F = G.factions(); P.panel(x, y, w, 200, '#3b3142'); P.text('진영', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('2성부터 갈래의 역할에 따라 진영이 붙습니다. 같은 진영의 서로 다른 유닛이 2명 · 4명이면 켜집니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 52;
-      for (const k in D.FACTION) { const Fd = D.FACTION[k], f = F[k]; P.inset(x + 8, yy, w - 16, 26, '#241d2b'); P.rect(x + 9, yy + 1, 3, 24, f.lv ? Fd.col : '#5c5266'); P.text(Fd.name + '  ' + f.n + '명', x + 16, yy + 3, f.lv ? Fd.col : C.dim); P.text(Fd.roles.join(' · '), x + w - 12, yy + 3, C.dim, { a: 'r' }); P.text('2명: ' + Fd.d.replace('{v}', Fd.v[0]) + '   4명: ' + Fd.v[1] + '%', x + 16, yy + 14, f.lv ? C.tx : '#6a5f76'); yy += 28; }
+      for (const k in D.FACTION) { const Fd = D.FACTION[k], f = F[k]; P.inset(x + 8, yy, w - 16, 26, '#241d2b'); P.rect(x + 9, yy + 1, 3, 24, f.lv ? Fd.col : '#8f7a5c'); P.text(Fd.name + '  ' + f.n + '명', x + 16, yy + 3, f.lv ? Fd.col : C.dim); P.text(Fd.roles.join(' · '), x + w - 12, yy + 3, C.dim, { a: 'r' }); P.text('2명: ' + Fd.d.replace('{v}', Fd.v[0]) + '   4명: ' + Fd.v[1] + '%', x + 16, yy + 14, f.lv ? C.tx : '#6a5f76'); yy += 28; }
       P.btn(x + 83, y + 172, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'luck') { overlay(); const ks = G.luckSyms(), x = 20, w = W - 40, rows = Math.ceil(ks.length / 4), hh = 66 + rows * 46, y = Math.round((H - hh) / 2) - 20;   /* 행운: 이 복권에 깔린 그림(꽝 제외)을 늘어놓고 하나를 찍는다 → 찍으면 창이 닫힌다 · 그냥 닫으면 안 찍힘 */
       P.panel(x, y, w, hh, '#3b3142'); P.text('행운', W / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text('그림 하나를 찍으세요', W / 2, y + 24, C.tx, { a: 'c' }); P.text('다음에 긁은 칸이 그 그림이면 2배 · 웨이브에 한 번', W / 2, y + 35, C.dim, { a: 'c' });
       const cw = Math.floor((w - 16) / 4); ks.forEach((k, i) => { const cx2 = x + 8 + (i % 4) * cw, cy2 = y + 50 + Math.floor(i / 4) * 46, n = G.ticket.cells.filter(c => !c.open && c.sym === k).length, cur = G.luck === k;
         const pq = Math.max(0, Math.min(1, (S.t - (M.t0 || 0) - i * 0.04) / 0.16)), pk = pq < 1 ? Math.max(0.01, easeB(pq)) : 1; P.ctx.save(); P.ctx.globalAlpha = Math.min(1, pq * 3); P.ctx.translate(cx2 + cw / 2, cy2 + 21); P.ctx.scale(pk, pk); P.ctx.translate(-(cx2 + cw / 2), -(cy2 + 21));   /* B-072 그림이 0.04초 간격으로 차례로 튐 */
-        P.inset(cx2 + 2, cy2, cw - 4, 42, cur ? '#5a4a22' : '#241d2b'); if (cur) P.frame(cx2 + 2, cy2, cw - 4, 42, '#f2c84b'); P.icon(D.FAM[k] ? D.FAM[k].sym : k, cx2 + (cw >> 1) - 7, cy2 + 3, 2, true); P.text(D.FAM[k] ? D.FAM[k].name : D.SPECIAL[k] ? D.SPECIAL[k].name : k === 'gold5' ? '작은 금화' : k === 'gold' ? '금화' : k, cx2 + (cw >> 1), cy2 + 20, C.tx, { a: 'c' }); P.tiny(n + '칸', cx2 + (cw >> 1) - 5, cy2 + 33, '#8f869a'); P.ctx.restore();
+        P.inset(cx2 + 2, cy2, cw - 4, 42, cur ? '#5a4a22' : '#241d2b'); if (cur) P.frame(cx2 + 2, cy2, cw - 4, 42, '#f2c84b'); P.icon(D.FAM[k] ? D.FAM[k].sym : k, cx2 + (cw >> 1) - 7, cy2 + 3, 2, true); P.text(D.FAM[k] ? D.FAM[k].name : D.SPECIAL[k] ? D.SPECIAL[k].name : k === 'gold5' ? '작은 금화' : k === 'gold' ? '금화' : k, cx2 + (cw >> 1), cy2 + 20, C.tx, { a: 'c' }); P.tiny(n + '칸', cx2 + (cw >> 1) - 5, cy2 + 33, '#cdbb98'); P.ctx.restore();
         P.hit(cx2 + 2, cy2, cw - 4, 42, () => { if (G.setLuck(k)) { S.modal = null; S.luckSet = { k, t0: S.t + 0.08, x0: cx2 + cw / 2, y0: cy2 + 10 }; S.luckClose = { t0: S.t, x, y, w, h: hh, k, cx: cx2 + cw / 2, cy: cy2 + 10 }; snd('luck_set'); } }, 2, 'luck:' + k); });
       P.btn(W / 2 - 34, y + hh - 22, 68, 18, '닫기', { col: 'gray', on: true, fn: () => { S.modal = null; } });
     } else if (M.type === 'fate') { overlay(); const x = 12, y = 90, w = 246; P.panel(x, y, w, 190, '#3b3142'); P.text('운명 스톤', x + w / 2, y + 6, C.y, { a: 'c', f: 'big', ol: 'full' }); P.wrap('미션을 깨고 수령하면 다음에 새로 나오는 유닛의 등급이 오릅니다(열린 등급 안에서). 심판 웨이브를 이기면 새로 받고, 새 카드는 그 뒤에 만든 것만 셉니다.', x + 10, y + 26, w - 20, C.dim); let yy = y + 54;
@@ -814,9 +850,9 @@
     P.inset(4, 4, 58, 14, '#241d2b'); P.icon('orig', 8, 7, 1, true); P.text(String(META.orig), 19, 7, C.c);
     P.btn(W - 58, 4, 54, 14, META.mute ? '소리 꺼짐' : '소리 켜짐', { col: 'gray', fn: () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); } });
     // 스테이지 탭(이름 + 깬 난이도 별 3개)
-    const ty = 42; D.STAGES.forEach((T2, i) => { const open = stageOpen(i), on = si === i, x = 5 + i * 87, pr = progOf(i); P.panel(x, ty, 86, 26, on ? '#4a3f53' : '#2f2736', on ? C.y : open ? '#63566d' : '#3d3446');
-      P.text((i + 1) + '. ' + T2.name, x + 43, ty + 3, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' });
-      if (open) for (let q = 0; q < 3; q++) P.icon(q < pr ? 'star' : 'star0', x + 28 + q * 11, ty + 15, 1, true); else { P.icon('lock', x + 26, ty + 15, 1, true); P.text('잠김', x + 46, ty + 14, '#5c5266', { a: 'c' }); }
+    const ty = 42; D.STAGES.forEach((T2, i) => { const open = stageOpen(i), on = si === i, x = 5 + i * 87, pr = progOf(i); P.panel(x, ty, 86, 26, on ? '#4a3f53' : '#2f2736', on ? C.y : open ? '#8a6a2e' : '#3d3446');
+      P.text((i + 1) + '. ' + T2.name, x + 43, ty + 3, open ? (on ? C.y : C.tx) : '#8f7a5c', { a: 'c' });
+      if (open) for (let q = 0; q < 3; q++) P.icon(q < pr ? 'star' : 'star0', x + 28 + q * 11, ty + 15, 1, true); else { P.icon('lock', x + 26, ty + 15, 1, true); P.text('잠김', x + 46, ty + 14, '#8f7a5c', { a: 'c' }); }
       P.hit(x, ty, 86, 26, () => { if (open) { S.stage = i; S.diff = Math.min(2, progOf(i)); snd('card'); } else toast(D.STAGES[i - 1].name + ' 보통을 깨면 열립니다'); }); });
     // 미리보기: 그 스테이지 · 난이도의 배경 + 만날 보스(난이도만큼) + 우리 부대
     const low = 176 + (hasRun() ? 28 : 0), py = ty + 30, ph = Math.max(120, Math.min(BG.h, H - py - low)), ex = Math.max(0, H - py - ph - low), gp = Math.min(10, Math.floor(ex / 5)), sb = Math.min(14, Math.floor(ex / 3));   /* ex = 남는 높이 → 틈(gp) · 시작 단추 키(sb) */ const bg = P.img(D.bgOf(si, di)) || P.img(St.bg);
@@ -826,8 +862,8 @@
     ctx.restore(); P.rect(0, py - 1, W, 1, C.line); P.rect(0, py + ph, W, 1, C.line);
     if (St.abil) { const s2 = St.abil.name + ': ' + St.abil.d, tw = P.tw(s2) + 8; P.rect(W / 2 - tw / 2, py + 3, tw, 12, 'rgba(18,12,22,0.8)'); P.text(s2, W / 2, py + 5, C.o, { a: 'c' }); }
     // 난이도
-    let y = py + ph + 5 + gp; D.DIFF.forEach((Dd, d) => { const open = diffOpen(si, d), on = di === d, done = progOf(si) > d, x = 5 + d * 87; P.panel(x, y, 86, 28, on ? '#4a3f53' : '#2f2736', on ? C.y : open ? '#63566d' : '#3d3446');
-      P.text(Dd.name, x + 43, y + 3, open ? (on ? C.y : C.tx) : '#5c5266', { a: 'c' }); if (open) { P.text(Dd.waves + '웨이브', x + 43 + (done ? 5 : 0), y + 15, done ? '#7ed06a' : C.dim, { a: 'c' }); if (done) P.icon('star', x + 14, y + 16, 1, true); } else { P.icon('lock', x + 24, y + 17, 1, true); P.text(Dd.waves + '웨이브', x + 48, y + 15, '#5c5266', { a: 'c' }); }
+    let y = py + ph + 5 + gp; D.DIFF.forEach((Dd, d) => { const open = diffOpen(si, d), on = di === d, done = progOf(si) > d, x = 5 + d * 87; P.panel(x, y, 86, 28, on ? '#4a3f53' : '#2f2736', on ? C.y : open ? '#8a6a2e' : '#3d3446');
+      P.text(Dd.name, x + 43, y + 3, open ? (on ? C.y : C.tx) : '#8f7a5c', { a: 'c' }); if (open) { P.text(Dd.waves + '웨이브', x + 43 + (done ? 5 : 0), y + 15, done ? '#7ed06a' : C.dim, { a: 'c' }); if (done) P.icon('star', x + 14, y + 16, 1, true); } else { P.icon('lock', x + 24, y + 17, 1, true); P.text(Dd.waves + '웨이브', x + 48, y + 15, '#8f7a5c', { a: 'c' }); }
       P.hit(x, y, 86, 28, () => { if (open) { S.diff = d; snd('card'); } else toast(stageOpen(si) ? D.DIFF[d - 1].name + '을 먼저 깨야 합니다' : '잠긴 스테이지입니다'); }); });
     // 보상 · 다음에 열리는 것
     y += 32 + gp; P.inset(5, y, W - 10, 26, '#241d2b'); { const done = progOf(si) > di, mul = (D.ORIG_MUL[si] || 1) * Dn.orig; P.icon('orig', 10, y + 4, 1, true); P.text('기원석 ×' + mul, 21, y + 3, C.c);
@@ -842,7 +878,7 @@
     P.btn(5, y, 86, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { S.screen = 'tree'; } }); dot(80, nb);
     P.btn(92, y, 86, 24, '계열 숙련', { icon: META.nodes.mast ? 'swords' : 'lock', col: META.nodes.mast ? 'green' : 'gray', fn: () => { if (!META.nodes.mast) { toast('성장 트리에서 계열 숙련을 열어야 합니다'); return; } S.screen = 'mast'; } }); dot(167, nm2);
     P.btn(179, y, 86, 24, '도감', { icon: META.nodes.codex ? 'unit' : 'lock', col: META.nodes.codex ? 'gold' : 'gray', fn: () => { if (!META.nodes.codex) { toast('성장 트리에서 도감을 열어야 합니다'); return; } S.screen = 'codex'; S.cxSel = null; } });
-    P.text('v6.41 · 2026-12-09', W / 2, H - 11, '#5c5266', { a: 'c' });
+    P.text('v6.42 · 2026-12-10', W / 2, H - 11, '#8f7a5c', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.6) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, py + ph / 2 - 8, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, py + ph / 2 - 4, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 계열 숙련: 기원석을 되풀이해 쓰는 곳. 계열마다 Lv10 · Lv당 생명력 · 공격력 +2% · 한도는 깬 스테이지 · 난이도 수에 따라
@@ -851,13 +887,13 @@
     P.btn(W - 50, 6, 44, 18, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } });
     const cap = D.mastCap(clears()), pct = Math.round(D.MAST.v * 100); P.wrap('Lv마다 그 계열 유닛의 생명력 · 공격력 +' + pct + '%. 지금 한도 Lv' + cap + ' — 스테이지 난이도를 하나 깰 때마다 한도 +1(최대 ' + D.MAST.max + ').', 8, 38, W - 16, C.tx);
     let y = 70; for (const f of D.FAMS) { const F = D.FAM[f], lv = mastLv(f), max = lv >= D.MAST.max, lim = !max && lv >= cap, c = D.MAST.cost[lv];
-      P.panel(5, y, W - 10, 58, '#2a2132', '#63566d'); P.rect(6, y + 1, 3, 56, F.col); drawUnitArt(f + '_1', 30, y + 48, 'front', { t: S.t + y });
+      P.panel(5, y, W - 10, 58, '#2a2132', '#8a6a2e'); P.rect(6, y + 1, 3, 56, F.col); drawUnitArt(f + '_1', 30, y + 48, 'front', { t: S.t + y });
       P.text(F.name, 56, y + 5, F.col, { f: 'big', ol: 'full' }); P.text('Lv ' + lv + ' / ' + D.MAST.max, 104, y + 9, C.tx); P.text('생명력 · 공격력 +' + lv * pct + '%', 56, y + 25, lv ? '#7ed06a' : C.dim);
       for (let q = 0; q < D.MAST.max; q++) P.rect(56 + q * 11, y + 40, 9, 6, q < lv ? F.col : q < cap ? '#4a3f53' : '#241d2b');
-      if (max) P.text('MAX', W - 44, y + 22, C.y, { a: 'c', f: 'big', ol: 'full' }); else if (lim) { P.icon('lock', W - 60, y + 18, 1, true); P.text('한도', W - 40, y + 17, C.dim, { a: 'c' }); P.text('난이도를 더 깨기', W - 44, y + 30, '#8f869a', { a: 'c' }); }
+      if (max) P.text('MAX', W - 44, y + 22, C.y, { a: 'c', f: 'big', ol: 'full' }); else if (lim) { P.icon('lock', W - 60, y + 18, 1, true); P.text('한도', W - 40, y + 17, C.dim, { a: 'c' }); P.text('난이도를 더 깨기', W - 44, y + 30, '#cdbb98', { a: 'c' }); }
       else P.btn(W - 82, y + 14, 72, 26, '+' + pct + '%  ' + c, { icon: 'orig', col: META.orig >= c ? 'green' : 'off', on: true, fn: () => { if (META.orig < c) { toast('기원석이 모자라요'); return; } META.orig -= c; META.nodes['m_' + f] = lv + 1; save(); snd('tierup'); S.banner = { s: F.name + ' 숙련 Lv' + (lv + 1), t0: S.t, col: F.col }; } });
       y += 62; }
-    const left = D.FAMS.reduce((s2, f) => { let t = 0; for (let l = mastLv(f); l < D.MAST.max; l++) t += D.MAST.cost[l]; return s2 + t; }, 0); P.text('끝까지 올리는 데 남은 기원석 ' + left, W / 2, y + 4, '#8f869a', { a: 'c' });
+    const left = D.FAMS.reduce((s2, f) => { let t = 0; for (let l = mastLv(f); l < D.MAST.max; l++) t += D.MAST.cost[l]; return s2 + t; }, 0); P.text('끝까지 올리는 데 남은 기원석 ' + left, W / 2, y + 4, '#cdbb98', { a: 'c' });
     if (S.banner && S.t - S.banner.t0 < 1.4) { const s2 = S.banner.s, tw = P.tw(s2) + 14; P.rect(W / 2 - tw / 2, H - 34, tw, 16, 'rgba(18,12,22,0.9)'); P.text(s2, W / 2, H - 30, S.banner.col || '#fff', { a: 'c' }); }
   }
   // ───── 도감: 계열 5개 탭 × (등급 5줄 × [1성 · 갈래 A 2성 · A 3성 · 갈래 B 2성 · B 3성]) = 125종. 한 번이라도 가져 본 유닛만 보임(META.seen)
@@ -866,29 +902,29 @@
   function drawCodex() {
     const seen = META.seen || {}, fam = S.cxFam || D.FAMS[0], tot = Object.keys(seen).length;
     P.rect(0, 0, W, H, '#17131c'); P.panel(1, 1, W - 2, 30, '#3b3142'); P.text('도감', 8, 6, C.y, { f: 'big', ol: 'full' }); P.inset(150, 8, 68, 14, '#241d2b'); P.text('모은 유닛 ' + tot + '/125', 184, 11, C.tx, { a: 'c' }); P.btn(W - 44, 7, 40, 16, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } });
-    const tw = (W - 8) / 5; D.FAMS.forEach((f, i) => { const on = f === fam, x = 4 + i * tw, n = Object.keys(seen).filter(k => k.startsWith(f + '_')).length; P.panel(x, 34, tw - 1, 22, on ? '#4a3f53' : '#2b2431', on ? D.FAM[f].col : '#463c4f'); P.icon(D.FAM[f].sym, x + 4, 39, 1, true); P.text(D.FAM[f].name, x + 16, 37, on ? '#fff' : C.dim); P.text(n + '/25', x + 16, 46, on ? C.y : '#8f869a'); P.hit(x, 34, tw - 1, 22, () => { S.cxFam = f; S.cxSel = null; }, 1); });
+    const tw = (W - 8) / 5; D.FAMS.forEach((f, i) => { const on = f === fam, x = 4 + i * tw, n = Object.keys(seen).filter(k => k.startsWith(f + '_')).length; P.panel(x, 34, tw - 1, 22, on ? '#4a3f53' : '#2b2431', on ? D.FAM[f].col : '#463c4f'); P.icon(D.FAM[f].sym, x + 4, 39, 1, true); P.text(D.FAM[f].name, x + 16, 37, on ? '#fff' : C.dim); P.text(n + '/25', x + 16, 46, on ? C.y : '#cdbb98'); P.hit(x, 34, tw - 1, 22, () => { S.cxFam = f; S.cxSel = null; }, 1); });
     const dH = 118, gy = 60, cw = (W - 8) / 5, ch = Math.min(64, Math.floor((H - gy - dH - 6) / 5));
     const cols = [[1, 0], [2, 0], [3, 0], [2, 1], [3, 1]], head = ['1성', 'A 2성', 'A 3성', 'B 2성', 'B 3성'];
     for (let g = 0; g < 5; g++) cols.forEach(([star, br], c) => {
       const x = 4 + c * cw, y = gy + g * ch, k = seenKey(fam, g, star, br), has = !!seen[k], sel = S.cxSel === k;
       P.inset(x, y, cw - 1, ch - 1, sel ? '#4a3f53' : has ? '#2b2431' : '#1b1620'); P.rect(x + 1, y + 1, cw - 3, 2, has ? D.GCOL[g] : '#3a3142'); if (sel) P.frame(x, y, cw - 1, ch - 1, C.y);
-      if (g === 0) P.text(head[c], x + 3, y + 4, '#8f869a');
+      if (g === 0) P.text(head[c], x + 3, y + 4, '#cdbb98');
       if (has) { drawUnitArt(D.unitArt(fam, g, star, br).art, x + cw / 2 - 0.5, y + ch - 12, 'front', { t: S.t + g + c * 0.4, big: ch >= 56 }); for (let s2 = 0; s2 < star; s2++) P.rect(x + cw / 2 - star * 2 + s2 * 4, y + ch - 7, 3, 3, C.y); }
       else { P.text('?', x + cw / 2, y + ch / 2 - 9, '#4a3f53', { a: 'c', f: 'big' }); }
       P.hit(x, y, cw - 1, ch - 1, () => { S.cxSel = k; }, 1);
     });
     // 아래 정보
     const y0 = gy + 5 * ch + 3; P.panel(1, y0, W - 2, H - y0 - 1, '#3b3142');
-    const sk = S.cxSel; if (!sk || !sk.startsWith(fam + '_')) { P.text('유닛을 누르면 정보가 나와요', W / 2, y0 + 20, C.dim, { a: 'c' }); P.text('전투에서 한 번 가져 보면 도감에 기록됩니다', W / 2, y0 + 34, '#8f869a', { a: 'c' }); return; }
+    const sk = S.cxSel; if (!sk || !sk.startsWith(fam + '_')) { P.text('유닛을 누르면 정보가 나와요', W / 2, y0 + 20, C.dim, { a: 'c' }); P.text('전투에서 한 번 가져 보면 도감에 기록됩니다', W / 2, y0 + 34, '#cdbb98', { a: 'c' }); return; }
     const pr = sk.split('_'), g = +pr[1], star = +pr[2], br = +pr[3], has = !!seen[sk], L = D.LINE[fam][g], B = L.br[br];
     P.inset(5, y0 + 5, 46, 52, '#241d2b'); P.rect(6, y0 + 6, 44, 3, D.GCOL[g]); P.text(D.GRADES[g], 28, y0 + 11, D.GCOL[g], { a: 'c' });
     if (has) drawUnitArt(D.unitArt(fam, g, star, br).art, 28, y0 + 52, 'front', { t: S.t, big: true }); else P.text('?', 28, y0 + 26, '#4a3f53', { a: 'c', f: 'big' });
     P.text(has ? D.unitName(fam, g, star, br) : '아직 못 만난 유닛', 56, y0 + 6, has ? '#fff' : C.dim); P.stars(56, y0 + 19, star, 3, 1); if (star >= 2) P.text(B.role, 84, y0 + 18, C.c);
-    if (!has) { P.wrap(star === 1 ? D.FAM[fam].name + ' 그림을 긁으면 나와요(' + D.GRADES[g] + ' 등급)' : star === 2 ? L.n + ' 을(를) ' + D.STAR2[g] + '레벨까지 키우거나 한 복권에서 같은 그림 3칸으로 전직' : '2성을 ' + D.STAR3[g] + '레벨까지 키워 전직', 56, y0 + 32, W - 62, '#8f869a'); return; }
+    if (!has) { P.wrap(star === 1 ? D.FAM[fam].name + ' 그림을 긁으면 나와요(' + D.GRADES[g] + ' 등급)' : star === 2 ? L.n + ' 을(를) ' + D.STAR2[g] + '레벨까지 키우거나 한 복권에서 같은 그림 3칸으로 전직' : '2성을 ' + D.STAR3[g] + '레벨까지 키워 전직', 56, y0 + 32, W - 62, '#cdbb98'); return; }
     const bs = D.baseStats(fam, g, star, br), sn = ['s_hp', 's_atk', 's_as', 's_rng']; for (let i = 0; i < 4; i++) { const x = 56 + i * 52; P.inset(x, y0 + 30, 50, 13, '#241d2b'); P.icon(sn[i], x + 3, y0 + 33, 1, true); P.text(String(Math.round(bs[i])), x + 14, y0 + 32, C.tx); }
     let y = y0 + 46; P.text('흔적', 56, y + 2, C.o); P.inset(80, y, W - 85, 13, '#241d2b'); P.text(L.tr, 84, y + 2, C.y); { const T = D.TRACE[L.tr]; if (T) P.text(T.d.replace('{v}', T.v[0]), 86 + P.tw(L.tr), y + 2, C.dim); }
-    y = y0 + 62; P.text('특성', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const t = star === 2 ? B.t2 : B.t3; P.text(t, 34, y + 2, C.g); P.text((D.TRAIT[t] || '').slice(0, 26), 36 + P.tw(t), y + 2, C.dim); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
-    y += 16; P.text('스킬', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const K = D.skillOf(fam, g, br); P.text(K.name, 34, y + 2, C.c); P.text(K.d.slice(0, 24), 36 + P.tw(K.name), y + 2, C.dim); y += 14; P.text('+ ' + K.r, 34, y + 2, '#8f869a'); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#5c5266'); }
+    y = y0 + 62; P.text('특성', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const t = star === 2 ? B.t2 : B.t3; P.text(t, 34, y + 2, C.g); P.text((D.TRAIT[t] || '').slice(0, 26), 36 + P.tw(t), y + 2, C.dim); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#8f7a5c'); }
+    y += 16; P.text('스킬', 6, y + 2, C.o); P.inset(30, y, W - 35, 13, '#241d2b'); if (star >= 2) { const K = D.skillOf(fam, g, br); P.text(K.name, 34, y + 2, C.c); P.text(K.d.slice(0, 24), 36 + P.tw(K.name), y + 2, C.dim); y += 14; P.text('+ ' + K.r, 34, y + 2, '#cdbb98'); } else { P.iconC('ban', 38, y + 6.5, 1, false); P.text('전직(2성)부터', 45, y + 2, '#8f7a5c'); }
   }
   /* 성장 트리(v6.15 · 2026-12-04 — 슬롯바운드 트리 영상대로 단순하게):
      · 공개: 연 마디 + 그 다음 마디만 보인다. 새 계정은 '봉인 해제' 하나. 마디를 열면 다음 마디가 선과 함께 나타난다.
@@ -989,7 +1025,7 @@
     P.btn(W - 78, VB - 22, 22, 18, '-', { col: 'gray', on: true, fn: () => treeZoom(1 / 1.35) }); P.btn(W - 54, VB - 22, 22, 18, '+', { col: 'gray', on: true, fn: () => treeZoom(1.35) }); P.btn(W - 30, VB - 22, 28, 18, '전체', { col: 'gray', on: true, fn: () => { const f = treeFit(); cam.tx = f.x; cam.ty = f.y; cam.tz = f.z; } });
     P.btn(4, VB - 22, 40, 18, '초기화', { col: 'gray', on: true, fn: treeReset });
     // ── 아래 설명 판: 고른 마디가 바뀌면 아래에서 올라온다
-    const n = byId[S.treeSel], y0 = VB; P.panel(1, y0, W - 2, H - y0 - 1, '#2a2132', '#63566d');
+    const n = byId[S.treeSel], y0 = VB; P.panel(1, y0, W - 2, H - y0 - 1, '#2a2132', '#8a6a2e');
     if (n && treeVis(n)) { const own = treeOwn(n.id), can = treeCan(n), sc = D.TREE_SEC[n.sec], k = easeO((S.t - (S.tselT || 0)) / 0.2), oy = Math.round((1 - k) * 10), st = stateOf(n);
       ctx.save(); ctx.beginPath(); ctx.rect(2, y0 + 2, W - 4, H - y0 - 4); ctx.clip(); ctx.globalAlpha = k;
       P.rect(8, y0 + 7 + oy, 30, 30, TC[st]); P.rect(9, y0 + 8 + oy, 28, 28, '#0c0e1a'); P.rect(10, y0 + 9 + oy, 26, 26, TC.tile); treeIcon(n, 23, y0 + 22 + oy, true, 24);
@@ -1002,7 +1038,7 @@
       else if (can) P.btn(8 + sh, by, 150, 24, '열기  ' + n.c, { icon: 'orig', col: META.orig >= n.c ? 'green' : 'off', on: true, fn: () => treeBuy(n) });
       else { P.text('조건을 채우면 열 수 있습니다', 10, by + 6, C.dim); P.icon('orig', W - 44, by + 6, 1, true); P.text(String(n.c), W - 32, by + 6, C.dim); }
       ctx.restore(); ctx.globalAlpha = 1;
-    } else { P.text('마디를 누르면 설명이 나옵니다', 10, y0 + 10, C.dim); P.text('끌어서 둘러보고, 두 손가락으로 확대 · 축소', 10, y0 + 24, C.dim); P.text('기원석: 웨이브 +1 · 심판 +3 · 보스 +6', 10, y0 + 40, '#8f869a'); P.text('× 스테이지(1 · 2 · 3) × 난이도(1 · 2 · 3) + 첫 클리어 보너스', 10, y0 + 51, '#8f869a'); }
+    } else { P.text('마디를 누르면 설명이 나옵니다', 10, y0 + 10, C.dim); P.text('끌어서 둘러보고, 두 손가락으로 확대 · 축소', 10, y0 + 24, C.dim); P.text('기원석: 웨이브 +1 · 심판 +3 · 보스 +6', 10, y0 + 40, '#cdbb98'); P.text('× 스테이지(1 · 2 · 3) × 난이도(1 · 2 · 3) + 첫 클리어 보너스', 10, y0 + 51, '#cdbb98'); }
     if (q.get('dev')) { P.btn(W - 106, H - 30, 48, 24, '전부', { col: 'gray', fn: () => { for (const t of D.TREE) META.nodes[t.id] = 1; for (const St of D.STAGES) META.prog[St.id] = 3; save(); S.tLast = null; } }); P.btn(W - 56, H - 30, 24, 24, '+50', { col: 'gray', fn: () => { META.orig += 50; save(); } }); P.btn(W - 30, H - 30, 26, 24, '0', { col: 'gray', fn: () => { META.nodes = {}; META.orig = 0; META.won = {}; META.prog = {}; META.legacy = 0; save(); S.tLast = null; S.treeSel = null; } }); }   /* 시험용 단추는 주소 뒤 ?dev=1 일 때만 */
   }
   /* 트리 입력: 한 손가락 = 옮기기 · 두 손가락 = 확대/축소 · 휠 = 확대/축소 */
@@ -1074,7 +1110,7 @@
     ctx.save(); ctx.translate(0, off); if (pick || done) { /* 고르는 동안은 아래 단추들을 가린다 */ }
     P.panel(1, y0, w, h, '#2f2738', '#7ed06a'); P.rect(2, y0 + 1, w - 2, 15, '#24402c'); P.icon('feed', 6, y0 + 4, 1, true); P.text(done ? '흡수 완료' : pick ? '흡수 — 어디에 넣을지 고르세요' : '흡수 미리보기 — 손을 떼면 고릅니다', 19, y0 + 4, '#b8f0a8');
     // 먹히는 쪽 → 받는 쪽
-    let y = y0 + 20; P.inset(4, y, 40, 40, '#1a1520'); if (!done) { drawUnitArt(A.sArt, 24, y + 37, 'front', { t: S.t }); } else { const k = Math.min(1, age / 0.25); if (k < 1) drawUnitArt(A.sArt, 24 + k * 40, y + 37, 'front', { t: S.t, alpha: 1 - k }); else P.text('—', 24, y + 15, '#5c5266', { a: 'c' }); }
+    let y = y0 + 20; P.inset(4, y, 40, 40, '#1a1520'); if (!done) { drawUnitArt(A.sArt, 24, y + 37, 'front', { t: S.t }); } else { const k = Math.min(1, age / 0.25); if (k < 1) drawUnitArt(A.sArt, 24 + k * 40, y + 37, 'front', { t: S.t, alpha: 1 - k }); else P.text('—', 24, y + 15, '#8f7a5c', { a: 'c' }); }
     P.text(done ? '' : '사라짐', 24, y + 42, C.r, { a: 'c' });
     for (let i = 0; i < 3; i++) { const ph = (S.t * 3 + i * 0.33) % 1, ax = 50 + i * 7; ctx.globalAlpha = done ? 0.2 : 0.3 + 0.7 * (1 - ph); P.text('›', ax, y + 13, '#7ed06a', { f: 'big' }); } ctx.globalAlpha = 1;
     P.inset(74, y, 40, 40, '#1a1520'); P.frame(74, y, 40, 40, gc); { const pop = done && age < 0.3 ? -Math.sin(age / 0.3 * Math.PI) * 3 : 0; drawUnitArt(artOf(d), 94, y + 37 + pop, 'front', { t: S.t }); }
@@ -1096,7 +1132,7 @@
         if (pick && A.kind === 'full') P.btn(w - 48, yy + 1, 44, rh - 2, '바꾸기', { col: 'gold', fn: () => abDo('swap', i), z: 6 }); }
       else if (open) { if (!done && tgt) { const a2 = 0.5 + 0.5 * Math.sin(S.t * 8); ctx.globalAlpha = 0.3 + 0.5 * a2; P.rect(5, yy + 1, 3, rh - 2, fc.col); P.icon(fc.sym, 11, yy + ((rh - 10) >> 1), 1, true); P.text('+ ' + A.k + ' Ⅰ', 24, ty, C.y); ctx.globalAlpha = 0.4 + 0.6 * a2; P.frame(4, yy, w - 6, rh, '#7ed06a'); ctx.globalAlpha = 1;
           if (pick) P.btn(w - 30, yy + 1, 26, rh - 2, '', { icon: 'check', col: 'green', fn: () => abDo('take'), z: 6 }); } else P.text('빈 칸', 12, ty, '#6a5f76'); }
-      else { P.icon('lock', 10, yy + ((rh - 5) >> 1), 1, true); P.text('잠김', 20, ty, '#5c5266'); }
+      else { P.icon('lock', 10, yy + ((rh - 5) >> 1), 1, true); P.text('잠김', 20, ty, '#8f7a5c'); }
       if (done && tgt && A.choice !== 'conv') {   /* 강조: 흰 번쩍 → 테두리가 퍼지며 사라짐 → 반짝이 */
         if (age < 0.4) { ctx.globalAlpha = Math.max(0, 0.75 * (1 - age / 0.4)); P.rect(4, yy, w - 6, rh, '#ffffff'); ctx.globalAlpha = 1; }
         if (age < 0.6) { const e = Math.round(easeO(age / 0.6) * 5); ctx.globalAlpha = Math.max(0, 1 - age / 0.6); P.frame(4 - e, yy - e, w - 6 + e * 2, rh + e * 2, '#ffffff'); P.frame(3 - e, yy - 1 - e, w - 4 + e * 2, rh + 2 + e * 2, '#7ed06a'); ctx.globalAlpha = 1; }
