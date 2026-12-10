@@ -80,8 +80,11 @@
   /* 아이콘: 점마다 색을 바꿔 칠하지 않고, (이름 · 배율)마다 색별 경로를 한 번 만들어 두고 색 수만큼만 칠한다 */
   const IC = {};
   function iconPaths(name, s) { const key = name + '|' + s; let o = IC[key]; if (!o) { const b = BM[name], ol = new Path2D(), by = {}; for (let r = 0; r < b.length; r++) for (let c = 0; c < b[r].length; c++) { const ch = b[r][c]; if (ch === '.') continue; ol.rect(c * s - 1, r * s - 1, s + 2, s + 2); (by[ch] || (by[ch] = new Path2D())).rect(c * s, r * s, s, s); } o = IC[key] = { ol, cols: Object.keys(by).map(ch => [PAL[ch], by[ch]]) }; } return o; }
+  const ICIMG = {}; P.iconImg = name => { if (!(name in ICIMG)) { const im = new Image(); im.src = 'img/icon/' + name + '.png'; im.onerror = () => { ICIMG[name] = null; }; ICIMG[name] = im; } const im = ICIMG[name]; return im && im.complete && im.naturalWidth ? im : null; };   /* 2026-12-10 코드 비트맵(BM) 대신 그린 아이콘(img/icon/, tools/icon_sheet5.py) — 없으면 예전 비트맵 */
   P.icon = function (name, x, y, s, outline) {
-    if (!BM[name]) return; s = s || 1; x = Math.round(x); y = Math.round(y); const o = iconPaths(name, s);
+    if (!BM[name]) return; s = s || 1; x = Math.round(x); y = Math.round(y);
+    { const im = P.iconImg(name === 'gold5' ? 'gold' : name); if (im) { const b = BM[name], w = b[0].length * s, h = b.length * s, z = Math.max(w, h) * 1.3, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, x + w / 2 - z / 2, y + h / 2 - z / 2, z, z); ctx.imageSmoothingEnabled = sm; return; } }   /* 같은 자리 · 조금 크게(그림 아이콘은 가장자리 여백이 있음) */
+    const o = iconPaths(name, s);
     ctx.translate(x, y); if (outline) { ctx.fillStyle = PAL.k; ctx.fill(o.ol, 'nonzero'); } for (const [col, p] of o.cols) { ctx.fillStyle = col; ctx.fill(p); } ctx.translate(-x, -y);
   };
   P.iconSize = (name, s) => { const b = BM[name]; return b ? [b[0].length * (s || 1), b.length * (s || 1)] : [0, 0]; };
