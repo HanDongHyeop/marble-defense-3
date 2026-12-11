@@ -448,8 +448,8 @@
       else if (e.t === 'luck') { const b = S.luckBtn || { x: W - 40, y: H - 40 }; S.luckFx = { i: e.i, hit: e.hit, t0: S.t, sym: e.sym, bx: b.x, by: b.y, push: e.push }; S.luckSet = null; S.luckPick = null; S.sq.push(e.hit ? { n: 'luck_hit', at: S.t + 0.02 } : { n: 'luck_miss', at: S.t + (e.push ? 0.36 : 0.42) }); }   /* B-072 소리: 적중 = 뜸 동안 오르다 앞면에서 '팡' · 빗나감 = 앞면 뒤 낮은 두 음 */
       else if (e.t === 'gain' && e.k === 'gold' && S.cellK[e.i] && S.cellK[e.i].bl) { if (!S.cellK[e.i].conv) { S.cellK[e.i].conv = true; S.blankHint = null; S.sq = S.sq.filter(q => q.n !== 'thud' || q.at > S.t + 0.25); S.sq.push({ n: 'thud', at: S.t + 0.2 }); cellConv(e.i, 'refund', e.v); } else S.cellK[e.i].v = e.v; hudHold('gold', e.v, S.t + 1.16); }   /* 꽝 → 금화(꽝 환불 · 꽝 없는 복권): 숫자는 금화가 HUD에 닿을 때 */
       else if (e.t === 'gain' && e.k === 'gold' && S.cellK[e.i] && S.cellK[e.i].gold) { const K = S.cellK[e.i], dl = K.hold || 0; goldFly(e.i, e.v, (K.big ? 3 : 1) * (K.lk ? 2 : 1), dl, K.lk); hudHold('gold', e.v, S.t + 0.92 + dl + (K.lk ? 0.1 : 0)); if (K.lk) S.hudLuck = { t0: S.t + 0.92 + dl, v: e.v }; }   /* 숫자는 HUD에 닿을 때 */
-      else if (e.t === 'gain') { const c = cellRect(e.i), f = () => flo('+' + e.v, c.x + c.s / 2, c.y + 4, e.k === 'gold' ? '#f2c84b' : '#b98af0'); if (roulNow()) S.dly.push({ at: S.roul.end + 0.25, fn: f }); else f(); }
-      else if (e.t === 'lvup') { const f = () => { const u = G.unit(e.id); if (u) { const p = uPos(u); flo('Lv +' + e.v, p.x, p.y - 26, '#7ed06a'); } }; if (roulNow()) S.dly.push({ at: S.roul.end + (e.lunch ? 0.3 : 0.9), fn: f }); else f(); }
+      else if (e.t === 'gain') { const c = cellRect(e.i), f = () => flo('+' + e.v, c.x + c.s / 2, c.y + 4, e.k === 'gold' ? '#f2c84b' : '#b98af0'); if (roulNow()) { S.dly.push({ at: S.roul.end + 0.25, fn: f }); if (e.k === 'gold') { const n = (S.roul.same || 0) >= 3 ? 9 : 5, dl = S.roul.end + 0.2 - S.t - 0.42; goldFly(e.i, e.v, n, dl); hudHold('gold', e.v, S.t + 0.92 + dl + n * 0.05); } } else f(); }   /* v6.66 같은 그림 코인 = 그린 금화 5개(같은 3 = 9개)가 HUD로 · 숫자는 닿을 때 */
+      else if (e.t === 'lvup') { const f = () => { const u = G.unit(e.id); if (u) { const p = uPos(u); if (D.DRAW3 && window.FX6B) (S.lvb || (S.lvb = [])).push({ id: u.id, v: Math.min(3, e.v), t0: S.t }); else flo('Lv +' + e.v, p.x, p.y - 26, '#7ed06a', !!e.lunch); } }; if (roulNow()) S.dly.push({ at: S.roul.end + (e.lunch ? 0.62 : 0.9), fn: f }); else f(); }
       else if (e.t === 'roulette') roulFix();
       else if (e.t === 'again') { const c = cellRect(e.i); flo(e.more ? '한 장 더!' : '최대 4장', c.x + c.s / 2, c.y + 4, '#7ed06a'); }
       else if (e.t === 'absorb') { snd('merge'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: '#7ed06a', r: 12 }); flo(e.choice === 'conv' ? '레벨로!' : e.k, p.x, p.y - 26, '#7ed06a'); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
@@ -772,7 +772,7 @@
     else if (on) { P.text('고르는 중 ' + T.picks + '/' + T.max, cx, y + 5, '#fff', { a: 'c', ol: 'full' }); P.text(T.picks ? (T.max > D.DRAW_PICKS ? '한 번 더 · +1장' : '다 고르면 룰렛') : '누르면 끄기(환불)', cx, y + 17, '#e8ffd8', { a: 'c', ol: true }); }
     else { P.text('카드 ' + D.DRAW_PICKS + '장 뽑기', cx, y + 5, can ? '#fff' : '#b8aec2', { a: 'c', ol: 'full' }); if (why && why !== 'phase' && DWHY[why] && why !== 'gold') P.text(DWHY[why], cx, y + 17, '#ff9c8c', { a: 'c', ol: true }); else { const s = val ? String(val) : '공짜', tw2 = P.tw(s) + 11, ix = Math.round(cx - tw2 / 2); P.iconC('gold', ix + 4, y + 21, 1, true); P.text(s, ix + 11, y + 17, val ? (nd < 0.3 && (nd * 12 | 0) % 2 ? '#fff' : why === 'gold' ? C.r : C.y) : C.g, { ol: 'full' }); if (why === 'gold') P.text('모자람', x + w - 4, y + 17, C.r, { a: 'r' }); } }   /* 골드 부족 = 값 숫자 빨강 + '모자람'(값은 그대로 보임) */
     ctx.restore();
-    if (pf >= 0.45 && pf < 0.75) { const k = (pf - 0.45) / 0.3; ctx.globalAlpha = 1 - k; P.frame(x - 2 - Math.round(k * 6), y - 2 - Math.round(k * 6), w + 4 + Math.round(k * 12), 34 + Math.round(k * 12), '#fff3c4'); ctx.globalAlpha = 1; }   /* 켜짐 번쩍(프로토타입) */
+    if (pf >= 0.4 && pf < 0.85) { const k = (pf - 0.4) / 0.45; if (!DFX('burst', cx, y + 15, 56 + k * 60, 56 + k * 60, (1 - k) * 1.0, k * 0.8, 1)) { ctx.globalAlpha = 1 - k; P.frame(x - 2 - Math.round(k * 6), y - 2 - Math.round(k * 6), w + 4 + Math.round(k * 12), 34 + Math.round(k * 12), '#fff3c4'); ctx.globalAlpha = 1; } }   /* v6.66 켜짐 '팡' = 그린 빛살(GPT 시트) */
     P.hit(x, y, w, 30, () => {
       if (!prep || dealing || roulBusy(0)) return;
       if (on) { const r = G.drawOff(); if (r.ok) { saveT = -9; snd('card'); S.drawOnFx = null; } else toast('카드를 마저 고르세요'); return; }
@@ -789,11 +789,42 @@
     else if (ro.win >= 0) steps.push({ i: ro.win, t: t0 });
     const last = steps.length ? steps[steps.length - 1].t : t0;
     S.roul = { at: S.t, t0, steps, end: last + 0.22, win: ro.win, cand, none: ro.win < 0, jok: ro.jok, unit: ro.unit, picked: G.ticket.cells.map((c, j) => c.pick ? j : -1).filter(j => j >= 0) };
+    { const R = S.roul, Tc = G.ticket.cells; R.tk = G.ticket; R.same = ro.same || 0; R.lv = ro.lv || 0; R.kind = ro.win < 0 ? 'none' : ro.sym === 'lunch' ? 'lunch' : R.same >= 3 ? 'jack' : R.same >= 2 ? 'two' : 'solo'; R.mates = R.same >= 2 ? R.picked.filter(j => j !== ro.win && (Tc[j].sym === ro.sym || Tc[j].sym === 'joker')) : []; }   /* B-135 ③ 결과별 반응(drawRoulFx): 다 다름 · 같은 2 · 같은 3(잭팟) · 도시락 · 전부 꽝 */
     for (const s of steps) S.sq.push({ n: 'card', at: s.t });   /* 소리는 B-135 ③에서 룰렛 전용 소리로 */
     S.sq.push({ n: ro.win < 0 ? 'thud' : 'build', at: S.roul.end });
     S.dly = S.dly || [];
   }
   function roulFix() { { const R = S.roul; if (!R || R.unit == null) return; S.sumq.forEach(q => { if (q.id === R.unit) { q.at = Math.max(q.at, R.end + 0.05); S.hide[q.id] = Math.max(S.hide[q.id] || 0, q.at + 0.6); } }); S.conf.forEach(c => { if (c.cell === R.win && c.t0 >= R.at) c.t0 = Math.max(c.t0, R.end); }); } }   /* 이 묶음 소환은 룰렛이 멈춘 뒤('roulette' 사건 — 같은 묶음의 'unit' 사건 바로 뒤에 옴) */
+  const DFX = (n, cx, cy, w, h, al, rot, add) => { const F = window.FX6D, im = F && P.img(F.src); if (!im || !im.width) return false; if (al <= 0) return true; const ctx = P.ctx, b = F.box[n], i = F.k[n]; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.translate(cx, cy); if (rot) ctx.rotate(rot); ctx.globalAlpha = Math.min(1, al); if (add) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(im, i * F.w + b[0], b[1], b[2], b[3], -w / 2, -h / 2, w, h); ctx.restore(); return true; };   /* v6.66 B-135 ③ 룰렛 그린 이펙트 한 칸 그리기(FX6D — 0 테 · 1 띠 · 2 빛살 · 3 잭팟 · 4 먹는 반짝 · 5 색종이) */
+  const BDG = (n, cx, cy, h) => { const B = window.FX6B, im = B && P.img(B.src), b = B && B.box[n]; if (!im || !im.width || !b) return false; const w = h * b[2] / b[3], ctx = P.ctx; ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, b[0], b[1], b[2], b[3], Math.round(cx - w / 2), Math.round(cy - h / 2), Math.round(w), h); ctx.restore(); return true; };   /* v6.66 그린 배지(×2 · ×3 · Lv+n, GPT 모델 gpt-image-2 · tools/draw_sheet5.py) */
+  function drawLvB() {
+    if (S.lvb) { S.lvb = S.lvb.filter(q => S.t - q.t0 < 1.3); for (const q of S.lvb) { const u = G.unit(q.id); if (!u) continue; const p = uPos(u), k = S.t - q.t0, sc = k < 0.12 ? 0.5 + 0.7 * k / 0.12 : k < 0.3 ? 1.2 - 0.2 * (k - 0.12) / 0.18 : 1; P.ctx.save(); P.ctx.globalAlpha = k < 1.0 ? 1 : 1 - (k - 1.0) / 0.3; BDG('lv' + q.v, Math.min(W - 30, p.x + 30), p.y - 14 - Math.min(1, k / 0.3) * 6, Math.round(18 * sc));   /* 머리 오른쪽(위쪽 소환 알림과 안 겹치게) */ P.ctx.restore(); } }   /* v6.66 머리 위 그린 'Lv+n' 표 — 팡 하고 떠올라 1.3초(이름표보다 위) */
+  }
+  function drawRoulFx() {   /* v6.66 B-135 ③ 결과별 반응 — 멈춘 순간(sT)부터. 흐름서 M-30 '결과별 ④ 반응' */
+    const R = S.roul; if (!R || !R.kind) return; const sT = R.end - 0.22, a = S.t - sT; if (a < 0 || a > 2.2) return;
+    if (R.kind === 'none') { const Sm = (window.FX6 || {}).smoke, im = Sm && P.img(Sm.src); if (G.ticket !== R.tk || a > 1.0) return; const ctx = P.ctx;   /* v6.66 전부 꽝: 고른 칸이 같이 가라앉고 그린 연기 한 번(세 칸 합쳐 한 번 — E5) */
+      for (const j of R.picked) { const rc = cellRect(j); ctx.globalAlpha = 0.45 * Math.min(1, a / 0.15) * (a < 0.7 ? 1 : 1 - (a - 0.7) / 0.3); P.rect(rc.x, rc.y, rc.s, rc.s, '#0c0810'); }
+      if (im && im.width) { const fi = Math.min(Sm.n - 1, Math.floor(a * Sm.fps * 1.3)), c0 = cellRect(R.picked[0]), c1 = cellRect(R.picked[R.picked.length - 1]), cx = (c0.x + c1.x + c1.s) / 2, cy = (c0.y + c1.y + c1.s) / 2 + 8, w = Sm.w * 0.62, h = Sm.h * 0.62; ctx.globalAlpha = a < 0.75 ? 0.9 : 0.9 * (1 - (a - 0.75) / 0.25); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, fi * Sm.w, 0, Sm.w, Sm.h, cx - w / 2, cy - h, w, h); ctx.imageSmoothingEnabled = false; }
+      ctx.globalAlpha = 1; return; }
+    const ctx = P.ctx, wr = cellRect(R.win), wx = wr.x + wr.s / 2, wy = wr.y + wr.s / 2, b0 = cellRect(0), b8 = cellRect(8), bx = b0.x - 3, by = b0.y - 3, bw = b8.x + b8.s - b0.x + 6, bh = b8.y + b8.s - b0.y + 6, bcx = bx + bw / 2, bcy = by + bh / 2;
+    const big = R.kind === 'jack' || (R.kind === 'lunch' && R.same >= 3), two = R.same >= 2;
+    const onB = G.ticket === R.tk; ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();   /* 판 안에서만(E10) · 새 판이 깔리면 판 위 반응은 끝 */
+    if (onB) {
+    if (big && a < 1.1) { const e = Math.min(1, a / 0.35), al = a < 0.5 ? 1 : 1 - (a - 0.5) / 0.6, sz = Math.max(bw, bh) * (0.7 + 0.55 * e); DFX('jack', bcx, bcy, sz, sz, al * 0.8, a * 0.5, 1); DFX('frame', bcx, bcy, bw * 1.16, bh * 1.16, (a < 0.15 ? a / 0.15 : al) * 0.9, 0, 1); }   /* 같은 3 = 판 가운데 잭팟 폭발 + 판 테 금 번쩍 */
+    if (two && a < 1.3) for (const [q, j] of R.mates.entries()) { const r2 = cellRect(j), x2 = r2.x + r2.s / 2, y2 = r2.y + r2.s / 2, L = Math.hypot(x2 - wx, y2 - wy), g = Math.min(1, a / 0.25), al = a < 0.9 ? 1 : 1 - (a - 0.9) / 0.4, ex = wx + (x2 - wx) * g, ey = wy + (y2 - wy) * g;
+      DFX('beam', (wx + ex) / 2, (wy + ey) / 2, Math.max(8, L * g + 14), 22, al, Math.atan2(y2 - wy, x2 - wx), 1);   /* 같은 그림 칸을 잇는 그린 금빛 띠 — 0.25초에 뻗음 */
+      const d2 = a - 0.25 - q * 0.08; if (d2 > 0 && d2 < 0.9) { const pp = d2 < 0.22 ? 1 + 0.25 * Math.sin(d2 / 0.22 * Math.PI) : 1; DFX('frame', x2, y2, r2.s * 1.18 * pp, r2.s * 1.18 * pp, (d2 < 0.6 ? 1 : 1 - (d2 - 0.6) / 0.3), 0, 0); DFX('burst', x2, y2, r2.s * 1.6, r2.s * 1.6, (1 - d2 / 0.9) * 0.7, d2, 1); } }   /* 짝 칸도 같이 튐 + 그린 테 */
+    if (a < 0.7) { const k = a / 0.7, sz = wr.s * (two ? 1.9 + k * 1.6 : 1.4 + k * 1.0); DFX('burst', wx, wy, sz, sz, (1 - k) * (two ? 1 : 0.8), a * (two ? 2.2 : 1.2), 1); }   /* 멈춘 칸 빛살(같은 그림이면 더 크고 빨리 돎) */
+    if (big && a > 0.15 && a < 2.0) { const k = (a - 0.15) / 1.85; ctx.save(); ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip(); for (let l = 0; l < 2; l++) DFX('conf', bcx + (l ? 18 : -14), by + bh * (0.25 + 0.55 * k) + l * 10, bw * (l ? 0.9 : 1.05), bh * 0.8, (k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3), l ? 0.3 : -0.2, 1); ctx.restore(); }   /* 금 색종이가 판 위로 떨어짐(판 안에서만) */
+    if (two && a > 0.12) { const d = a - 0.12, al = d < 1.3 ? 1 : 1 - (d - 1.3) / 0.4; if (al > 0) { const pp = d < 0.12 ? 0.5 + 0.8 * (d / 0.12) : d < 0.3 ? 1.3 - 0.3 * ((d - 0.12) / 0.18) : 1, bxk = wr.x + wr.s - 13, byk = wr.y + 13;   /* '×2' · '×3' 표 — 멈춘 칸 오른쪽 위에 팡 */
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(bxk, byk); ctx.scale(pp, pp); if (!BDG('x' + Math.min(4, R.same), 0, 0, 30)) P.text('×' + Math.min(3, R.same), 0, -8, big ? '#fff3a0' : '#ffd84a', { a: 'c', f: 'big', ol: 'full' }); ctx.restore(); } }
+    }
+    ctx.restore();
+    if (R.kind === 'lunch') { const u = R.unit != null && G.unit(R.unit); if (u) { const p = uPos(u), tx = p.x, ty = p.y - 14;   /* 도시락: 칸에서 떠올라 가장 레벨 높은 아군에게 날아감 → 먹는 반짝 · 하트 → 머리 위 큰 'Lv +n'(0.84초) */
+      if (a >= 0.08 && a < 0.66) { const k = (a - 0.08) / 0.58, e = k * k * (3 - 2 * k), x = wx + (tx - wx) * e, y = wy + (ty - wy) * e - Math.sin(e * Math.PI) * 46, sc = 2 + Math.sin(k * Math.PI) * 0.8; DFX('burst', x, y, 34, 34, 0.75, a * 6, 1); P.iconC('lunch', x, y, sc, true); }
+      if (a >= 0.62 && a < 1.5) { const k = (a - 0.62) / 0.88; DFX('eat', tx, ty - 16 - k * 14, 46, 58, k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, 0, 1); if (k < 0.35) DFX('burst', tx, ty, 30 + k * 90, 30 + k * 90, 1 - k / 0.35, k, 1); }
+      if (a < 1.5) P.hits.push({ x: 0, y: 0, w: W, h: H, fn: () => { }, on: true, z: 99 }); } }   /* 도시락 연출 동안 조작 잠금(오너 허락) */
+  }
   function drawBoardState(y0, tw, th) {   /* 판 켜짐/꺼짐 · 룰렛 동안 후보만 밝게 */
     const T = G.ticket, R = S.roul, fx = S.drawOnFx, ctx = P.ctx, showRes = T.done && R && S.t < R.end + 1.2;
     if (!T.on && !showRes) { for (let i = 0; i < T.n; i++) { const rc = cellRect(i); ctx.globalAlpha = 0.5; P.rect(rc.x - 1, rc.y - 1, rc.s + 2, rc.s + 2, '#140f19'); } ctx.globalAlpha = 1;
@@ -802,10 +833,11 @@
     if (!R || !T.done || S.t < R.t0 - 0.25) return;
     const d = Math.min(1, (S.t - (R.t0 - 0.25)) / 0.2), fade = S.t > R.end + 0.9 ? Math.max(0, 1 - (S.t - R.end - 0.9) / 0.3) : 1, ffade = S.t > R.end + 0.4 ? Math.max(0, 1 - (S.t - R.end - 0.4) / 0.3) : 1;
     for (let i = 0; i < T.n; i++) if (R.cand.indexOf(i) < 0 && !(R.none && R.picked.indexOf(i) >= 0)) { const rc = cellRect(i); ctx.globalAlpha = 0.6 * d * fade; P.rect(rc.x - 1, rc.y - 1, rc.s + 2, rc.s + 2, '#140f19'); }   /* 후보가 아닌 칸(꽝 · 즉시 카드 · 안 고른 칸)은 딤드 */
+    if (S.t >= R.end - 0.22 && R.kind) { const g = Math.min(1, (S.t - (R.end - 0.22)) / 0.2) * fade; for (const j of R.cand) if (j !== R.win && !(R.mates || []).includes(j)) { const rc = cellRect(j); ctx.globalAlpha = 0.55 * g; P.rect(rc.x - 1, rc.y - 1, rc.s + 2, rc.s + 2, '#140f19'); } }   /* v6.66 멈춘 뒤 떨어진 후보는 0.2초에 가라앉음(같은 그림 짝은 그대로) */
     ctx.globalAlpha = 1; let cur = null; for (const s of R.steps) if (S.t >= s.t) cur = s;
     if (cur) { const rc = cellRect(cur.i), k = S.t - (R.end - 0.22), pop = k >= 0 && k < 0.22 ? 1 + 0.2 * Math.sin(k / 0.22 * Math.PI) : 1, stop = k >= 0, col = stop ? '#fff3c4' : '#ffc83a', cx = rc.x + rc.s / 2, cy = rc.y + rc.s / 2;
       ctx.save(); ctx.beginPath(); ctx.rect(4, y0 + 19, tw, th); ctx.clip(); ctx.translate(cx, cy); ctx.scale(pop, pop); ctx.translate(-cx, -cy); ctx.globalAlpha = ffade * 0.28; P.rect(rc.x, rc.y, rc.s, rc.s, '#fff8e0'); ctx.globalAlpha = ffade;   /* 머문 칸 밝게(+약 30%) */
-      for (let q = 0; q < 4; q++) P.frame(rc.x - 1 + q, rc.y - 1 + q, rc.s + 2 - q * 2, rc.s + 2 - q * 2, q === 1 ? '#fff' : col);   /* 칸 안쪽 4px 테 — 판 밖으로 안 나감(E10) */   /* 포커스 테 4px(프로토타입 — ③에서 그린 테로) */
+      if (!DFX('frame', cx, cy, rc.s * 1.18, rc.s * 1.18, ffade) ) for (let q = 0; q < 4; q++) P.frame(rc.x - 1 + q, rc.y - 1 + q, rc.s + 2 - q * 2, rc.s + 2 - q * 2, q === 1 ? '#fff' : col); else DFX('frame', cx, cy, rc.s * 1.18, rc.s * 1.18, ffade * (stop ? 0.9 : 0.45), 0, 1);   /* v6.66 B-135 ③ 그린 포커스 테(GPT 모델 gpt-image-2 시트 · tools/draw_sheet5.py) — 멈추면 빛 겹을 더 세게 */   /* 칸 안쪽 4px 테 — 판 밖으로 안 나감(E10) */   /* 포커스 테 4px(프로토타입 — ③에서 그린 테로) */
       ctx.restore(); ctx.globalAlpha = 1;
       if (stop && k < 0.3) { ctx.globalAlpha = (1 - k / 0.3) * 0.5 * ffade; P.rect(rc.x, rc.y, rc.s, rc.s, '#fff'); ctx.globalAlpha = 1; } }
   }
@@ -987,7 +1019,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.65 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.66 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1252,13 +1284,13 @@
     if (S.screen === 'lobby') drawLobby(); else if (S.screen === 'mast') drawMast(); else if (S.screen === 'tree') drawTree(); else if (S.screen === 'codex') drawCodex();
     if (S.screen === 'lobby' || S.screen === 'mast' || S.screen === 'tree' || S.screen === 'codex') drawMenuBanner();   /* B-137(QA 20261211_0922 c3): 잠긴 숙련 · 도감 · 스테이지 · 난이도를 누르면 이유 문구가 로비 쪽 화면에서도 보이게(전에는 판 화면에서만 그림) */
     else if (G) {
-      drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawField(); drawCellFx(); drawLuckFx(); drawHudFx();   /* B-072 행운 그림은 전장 위에(하늘 문장 · 날아가는 그림) */
+      drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawField(); drawCellFx(); drawLuckFx(); drawHudFx(); if (D.DRAW3) drawRoulFx();   /* B-072 행운 그림은 전장 위에(하늘 문장 · 날아가는 그림) */
       { const sk = G.phase === 'prep' ? shopK() : 0; if (sk > 0.001) drawShopTab(sk); }   /* 상점 판은 전장 위로 올라온다 */
       if (S.drag && S.drag.moved) { const u = G.unit(S.drag.id); if (u) { const v = unpos(S.drag.x, S.drag.y + 6), ok = S.absorb ? false : placeOk(S.drag.x, S.drag.y + 6); SPR_SC = D.UNIT_SCALE; drawUnitArt(artOf(u), S.drag.x, S.drag.y + 6, 'front', { t: S.t, alpha: 0.9, sil: S.absorb ? (S.drag.over ? '#ffffff' : '#e2574f') : ok ? '#ffffff' : '#e2574f' }); SPR_SC = 1; } }
       if (S.ab && S.ab.phase !== 'pick') drawAbPanel();
       drawMiniTips(); drawTip(); drawOver();
-      if (!S.modal && G.phase === 'prep' && G.pending.length && !roulBusy(0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
-      drawModal();
+      if (!S.modal && G.phase === 'prep' && G.pending.length && !roulBusy(S.roul && S.roul.kind === 'lunch' ? 1.5 : 0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
+      drawModal(); if (D.DRAW3 && !S.modal) drawLvB();   /* v6.66 Lv 표는 소환 알림(토스트)보다 위 */
     }
   }
   // ───── 입력
@@ -1378,7 +1410,7 @@
     setTimeout(() => { for (const n of D.TREE) { const k = treeArt(n); if (k) P.img('img/i/' + k + '.png'); } }, 400);   /* 성장 트리 심볼 미리 불러 두기(들어갔을 때 빈 칸으로 보이지 않게) */
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; S.tdrag = null; S.tpin = null; S.tp = {}; }); cv.addEventListener('wheel', e => { if (S.screen === 'tree' && S.tcam) { e.preventDefault(); const p = ptr(e); treeZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, p.x, p.y); } }, { passive: false });
     try { await Promise.all([document.fonts.load('16px NeoDGM', '가Aa1'), document.fonts.load('12px Galmuri11', '가')]); } catch (e) { }
-    P.img(BG.src); if (window.FX6R) P.img(window.FX6R.src); for (const k in (window.FX6P || {})) P.img(window.FX6P[k].src); for (const St of D.STAGES) P.img(St.bg); for (const n of UIPRE) P.img('img/ui/' + n + '.png'); for (const n of ICPRE) P.iconImg(n);   /* 2026-12-10 그림 부품 · 아이콘을 켤 때 모두 미리 불러옴(늦게 오면 그 사이 옛 코드 모양이 보임) */ for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
+    P.img(BG.src); if (window.FX6R) P.img(window.FX6R.src); if (window.FX6D) P.img(window.FX6D.src); if (window.FX6B) P.img(window.FX6B.src); for (const k in (window.FX6P || {})) P.img(window.FX6P[k].src); for (const St of D.STAGES) P.img(St.bg); for (const n of UIPRE) P.img('img/ui/' + n + '.png'); for (const n of ICPRE) P.iconImg(n);   /* 2026-12-10 그림 부품 · 아이콘을 켤 때 모두 미리 불러옴(늦게 오면 그 사이 옛 코드 모양이 보임) */ for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
     if (window.SND5) SND5.set(!META.mute); if (q.get('start')) startRun();
     window.S5 = S; window.UI5 = { startRun, resumeRun, pos, unpos, cellRect, uPos, at, hudShown, get BOT() { return BOT; }, _draw: draw }; requestAnimationFrame(loop);
   });
