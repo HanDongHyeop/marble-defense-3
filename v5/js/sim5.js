@@ -267,7 +267,7 @@
       if ((v = this.tv(u, '연쇄'))) { let cur = tg; const hit = [tg]; for (let i = 0; i < v; i++) { const o = this.near(cur, 150, hit).sort((a, b) => Math.abs(a.x - cur.x) - Math.abs(b.x - cur.x))[0]; if (!o) break; this.hurtM(u, o, base * 0.4 * sp, 'bolt'); this.emit({ t: 'arc', a: cur.id, b: o.id }); hit.push(o); cur = o; } }
       if ((v = this.tv(u, '낙뢰')) && this.rnd() < 0.15) { const o = this.mons.filter(o => !o.dead).sort((a, b) => b.hp - a.hp)[0]; if (o) { this.hurtM(u, o, u.atk * v / 100, 'bolt'); this.emit({ t: 'strike', m: o.id }); } }
     }
-    summonGrunts(m, n) { const G0 = D.MON.grunt; for (let i = 0; i < n; i++) { const c = { id: this.mid++, k: 'grunt', art: D.monArt(this.stage, 'grunt', this.wave), hp: Math.round(G0.hp * this.curMul), mhp: Math.round(G0.hp * this.curMul), atk: G0.atk * this.curAtk, as: G0.as, rng: G0.rng, arm: 0, boss: false, x: Math.max(20, Math.min(m.x, D.FIELD - 40) - 34 - i * 10), y: Math.max(-1, Math.min(1, m.y + (i ? 0.5 : -0.5))), cd: 0.5, stun: 0.4, summ: m.id, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 0 }; this.mons.push(c); this.emit({ t: 'spawn', m: c.id }); } this.emit({ t: 'bskill', m: m.id, k: 'summon' }); }   /* v6.41 B-115 졸개는 보스 앞(성문 쪽 34)에 생김 — 전엔 보스 뒤(+10)라 동굴 입구에선 화면 밖이었음(오너 2026-12-09 22:45). 보스 졸개 소환(20웨이브 보스 기술 · 체력 단계 공통) */
+    summonGrunts(m, n) { const G0 = D.MON.grunt; for (let i = 0; i < n; i++) { const q = { at: this.t + D.GRUNT_OUT + i * D.GRUNT_GAP, k: 'grunt', hp: Math.round(G0.hp * this.curMul), atk: G0.atk * this.curAtk, y: Math.max(-1, Math.min(1, (i % 2 ? 0.55 : -0.55) + (this.rnd() - 0.5) * 0.2)), summ: m.id }; let j = 0; while (j < this.queue.length && this.queue[j].at <= q.at) j++; this.queue.splice(j, 0, q); } this.emit({ t: 'bskill', m: m.id, k: 'summon', n }); }   /* v6.57 B-115 재지적(오너 2026-12-11): 졸개는 뒤 동굴(D.FIELD)에서 D.GRUNT_OUT초 뒤 D.GRUNT_GAP 간격으로 걸어 나와 아군을 공격 — 전엔 보스 앞 34(v6.41)에 생겨 아군 무리 속에서 바로 쓰러져 '안 나옴'으로 보였음. 대기열(queue)에 끼워 넣어 보통 몬스터와 같은 등장 길을 탄다 */
     castSkill(u, live) {
       const S = D.skillOf(u.fam, u.g, u.br), k = u.star >= 3 ? 1.5 : 1, al = live.filter(m => !m.dead), near = al.slice().sort((a, b) => this.dist(u, a) - this.dist(u, b)); u.sk = S.cd; this.emit({ t: 'skill', u: u.id, name: S.name });
       const hit = (m, mul, tag) => {   /* 계열 덧효과: 불 = 화상 · 서리 = 느려짐 · 폭풍 = 피해 더 받음 · 기계 = 피해 +20% */
@@ -302,7 +302,7 @@
     tick() {
       if (this.phase !== 'battle') return; const dt = DT, SM = D.speedMul(this.wave), SPD = D.MOVE * SM; this.t += dt; this.stopT -= dt;
       while (this.queue.length && this.queue[0].at <= this.t) { const q = this.queue.shift(), M = D.MON[q.k];
-        const m = { id: this.mid++, k: q.k, art: D.monArt(this.stage, q.k, this.wave), hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, y: q.y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5 };
+        const m = { id: this.mid++, k: q.k, art: D.monArt(this.stage, q.k, this.wave), hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, y: q.y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5 }; if (q.summ) { m.summ = q.summ; m.stun = 0.35; }   /* 보스 졸개: 동굴에서 솟는 0.35초 동안 서 있다 출발(M-28) */
         if (this.trapN > 0) { this.trapN--; m.stun = 2; this.emit({ t: 'iproc', k: 'trap', m: m.id }); } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
       const al = this.alive(), live = this.mons.filter(m => !m.dead);
       // 아군: 가장 가까운 적에게 다가가 사거리 안이면 공격(저격 = 사거리 안에서 가장 먼 적)
