@@ -1,0 +1,3 @@
+// 자동 생성: tools/proj_sheet5.py — 원거리 탄 그림(GPT 모델 gpt-image-2, 시안 mock_B 그림체) · 2026-12-11 B-107
+window.FX6P = {"fire": {"src": "img/fx6/p_fire.png", "w": 56, "h": 25, "ax": 52, "ay": 12.5}, "frost": {"src": "img/fx6/p_frost.png", "w": 60, "h": 29, "ax": 57, "ay": 14.5}, "mech": {"src": "img/fx6/p_mech.png", "w": 56, "h": 16, "ax": 52, "ay": 8.0}, "knight": {"src": "img/fx6/p_knight.png", "w": 60, "h": 24, "ax": 56, "ay": 12.0}, "storm": {"src": "img/fx6/p_storm.png", "w": 128, "h": 58, "ax": 128, "ay": 29.0}, "storm2": {"src": "img/fx6/p_storm2.png", "w": 128, "h": 60, "ax": 128, "ay": 30.0}};
+window.FX6R = {"src": "img/fx6/ring.png", "w": 96, "n": 6, "cols": ["#ffffff", "#f2c84b", "#7ed06a", "#62b0f0", "#b070ff", "#ff6a3a"]};

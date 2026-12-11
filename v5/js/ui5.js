@@ -74,7 +74,7 @@
   // ───── 전장 그리기
   function ringFx(x, y, star) { if (star < 2) return; const col = star === 3 ? '#f2c84b' : '#d6d9e4', r = star === 3 ? 7 : 6; for (let i = 0; i < 14; i++) { const a = i * 0.449; P.ctx.fillStyle = i % 2 && star === 3 ? '#fff' : col; P.ctx.fillRect(Math.round((x + Math.cos(a) * r) * 2) / 2, Math.round((y + Math.sin(a) * r * 0.4) * 2) / 2, 1, 0.5); } }
   function drawField() {
-    { const sm = D.STAGES[G.stage].art; for (const k in sm) for (const nm of [].concat(sm[k])) { const q = MON[nm]; if (q) P.img(q.src); const q2 = AN.mons[nm]; if (q2) P.img(q2.move_east.src); } for (const k in SFX) P.img(SFX[k].src); }   /* 몬스터 공격 그림 · 이펙트 그림 미리 불러 두기 */
+    { const sm = D.STAGES[G.stage].art; for (const k in sm) for (const nm of [].concat(sm[k])) { const q = MON[nm]; if (q) P.img(q.src); const q2 = AN.mons[nm]; if (q2) P.img(q2.move_east.src); } for (const k in SFX) P.img(SFX[k].src); for (const k in (window.FX6P || {})) P.img(window.FX6P[k].src); if (window.FX6R) P.img(window.FX6R.src); }   /* 몬스터 공격 그림 · 이펙트 그림 미리 불러 두기 */
     const ctx = P.ctx, prep = G.phase === 'prep', battle = G.phase === 'battle';
     P.parch(FX - 3, FY - 3, FW + 6, FH + 6); ctx.save(); ctx.beginPath(); ctx.rect(FX, FY, FW, FH); ctx.clip();
     if (S.shake > S.t) ctx.translate(Math.round(rr(S.t * 60) * 3 - 1.5), 0);
@@ -131,7 +131,8 @@
       else if (f.type === 'slash') { ctx.fillStyle = '#fff'; const n = Math.floor(k * 3); for (let i = 0; i < 5; i++) ctx.fillRect(f.x - 3 + i * 1.5 + n, f.y - 6 + i * 1.5, 1.5, 1); }
       else if (f.type === 'spark') { ctx.fillStyle = f.col || '#fff'; for (let i = 0; i < 5; i++) { const a = i * 1.26 + f.s; ctx.fillRect(f.x + Math.cos(a) * k * 5, f.y + Math.sin(a) * k * 4, 1, 1); } }
       else if (f.type === 'poof') { for (let i = 0; i < 7; i++) { const a = i * 0.9 + f.s; ctx.fillStyle = i % 2 ? '#fff' : f.col || '#c8c8d8'; ctx.fillRect(f.x + Math.cos(a) * k * 7, f.y - 4 + Math.sin(a) * k * 6, 1.5 * (1 - k) + 0.5, 1.5 * (1 - k) + 0.5); } }
-      else if (f.type === 'ring') { const r = 2 + k * (f.r || 12); ctx.fillStyle = f.col; for (let i = 0; i < 18; i++) { const a = i * 0.349; ctx.fillRect(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.55, 1, 1); } }
+      else if (f.type === 'ring') { const R6 = window.FX6R, im = R6 && P.img(R6.src); if (im && im.width) {   /* v6.60 B-107: 점 18개 타원 대신 그린 고리(tools/proj_sheet5.py · GPT 모델 gpt-image-2) — 색은 가장 가까운 칸, 퍼지며 흐려짐 */
+          const ci = ringIdx(f.col), e = 1 - (1 - k) * (1 - k), r = 3 + e * (f.r || 12) * 1.15, al = k < 0.12 ? 1 : Math.pow(1 - (k - 0.12) / 0.88, 1.6); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = al * al; ctx.drawImage(im, ci * R6.w, 0, R6.w, R6.w, f.x - r, f.y - r * 0.55, r * 2, r * 1.1); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * 0.65;   /* 흐려질 때는 불투명 겹이 먼저 빠지고 빛 겹만 남음(흙길 위에서 갈색으로 탁해지지 않게 — 검토 2차 지적) */ ctx.drawImage(im, ci * R6.w, 0, R6.w, R6.w, f.x - r, f.y - r * 0.55, r * 2, r * 1.1); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = false; } }
       else if (f.type === 'arc') { for (let i = 0; i <= 6; i++) { const t = i / 6; ctx.fillStyle = i % 2 ? '#fff' : '#ffe04a'; ctx.fillRect(f.x0 + (f.x1 - f.x0) * t + (i % 2 ? 1 : -1), f.y0 + (f.y1 - f.y0) * t - 5, 1, 1); } }
       else if (f.type === 'dust') { const n = f.n || 6, e = 1 - (1 - k) * (1 - k); ctx.globalAlpha = (1 - k) * 0.9; for (let i = 0; i < n; i++) { const sd = i % 2 ? 1 : -1, sp = 6 + (i >> 1) * 3 + rr(f.s + i) * 3, sz = k < 0.5 ? 3 : 2; P.rect(Math.round(f.x + sd * (3 + e * sp) - sz / 2), Math.round(f.y - e * (3 + (i >> 1) * 1.5)), sz, sz, i % 3 ? '#efe4c8' : '#bfb196'); } ctx.globalAlpha = 1; }   /* B-073 착지 먼지(좌우로 퍼지며 떠오름, 등급이 높을수록 많이) */
       else if (f.type === 'mark') { const pu = 0.5 + 0.5 * Math.sin(k * Math.PI * 4); ctx.globalAlpha = 0.5 + 0.5 * pu; ctx.fillStyle = f.col; for (let i = 0; i < 16; i++) { const a = i * 0.393, r = 5 + k * 3; ctx.fillRect(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.35, 1.5, 1); } P.rect(f.x - 1, f.y - 1 - pu * 2, 2, 2, '#fff'); ctx.globalAlpha = 1; }   /* 신화 착지 자리 예고 */
@@ -273,6 +274,7 @@
   const smokeFx = (ctx, f, k) => { const R = f.r || 10; for (let i = 0; i < 6; i++) { const e = easeO(k), a2 = (i / 6) * Math.PI * 2 + rr(f.s + i), d = R * 0.5 * e, x = f.x + Math.cos(a2) * d, y = f.y - e * (6 + R * 0.6) + Math.sin(a2) * d * 0.5, rad = R * (0.35 + 0.45 * e) * (0.8 + rr(f.s + i * 3) * 0.4);
       ctx.globalAlpha = (1 - k) * 0.75; ctx.fillStyle = i % 2 ? '#3b2b27' : '#55403a'; ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = (1 - k) * 0.35; ctx.fillStyle = '#7a5a4a'; ctx.beginPath(); ctx.arc(x - rad * 0.3, y - rad * 0.3, rad * 0.45, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1; };
+  const RING_IX = { '#ffb0a0': 5, '#ffb070': 5, '#e2574f': 5 }, ringIdx = col => { if (RING_IX[col] != null) return RING_IX[col]; const h = c => { c = String(c || '#fff').replace('#', ''); if (c.length === 3) c = c.replace(/./g, x => x + x); return [0, 2, 4].map(i => parseInt(c.substr(i, 2), 16) || 0); }, q = h(col), cs = (window.FX6R || { cols: ['#fff'] }).cols; let bi = 0, bd = 1e9; cs.forEach((c, i) => { const v = h(c), d = (v[0] - q[0]) ** 2 + (v[1] - q[1]) ** 2 + (v[2] - q[2]) ** 2; if (d < bd) { bd = d; bi = i; } }); return (RING_IX[col] = bi); };   /* 고리 색 → 그린 고리 6색 중 가장 가까운 칸 */
   const fxLine = (ctx, x0, y0, x1, y1, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); };
   /* v6.40 B-107 조각 ③ 몬스터 이펙트(흐름서 M-27 · 검증표 F0-2): 등장 흙먼지 · 근접 할퀴기 · 투석 탄 · 맞음 파편 · 방패 막음 · 쓰러짐 연기 덩어리 · 보스 쓰러짐 섬광.
      b = 크기(일반 1 · 큰 몬스터 1.4 · 보스 2~2.2). 모두 그 자리에서 그림(오프스크린 캔버스 안 씀 — 아이폰) */
@@ -318,24 +320,21 @@
     const [c0, c1] = FAMFX[f.f] || FAMFX.knight, t = f.g || 0, sz = 1.8 + t * 0.32;
     ctx.save(); ctx.lineCap = 'round';
     if (f.k === 'muzz') { fxGlow(ctx, f.x, f.y, (5 + t * 1.4) * (1 - k * 0.4), c1, 0.9 * (1 - k)); fxGlow(ctx, f.x, f.y, 2.6 + t * 0.6, c0, 1 - k); }
-    else if (f.k === 'proj') {
-      const dx = f.x1 - f.x0, dy = f.y1 - f.y0, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
-      if (f.f === 'storm') {   /* 번개 줄기: 쏜 쪽에서 맞는 쪽까지 지그재그가 한꺼번에 · 깜빡이며 꺼짐 */
-        const n = Math.max(4, Math.round(L / 9)), on = Math.floor(k * 6) % 2 ? 0.55 : 1; let px = f.x0, py = f.y0;
-        for (let i = 1; i <= n; i++) { const tt = i / n, j = i === n ? 0 : (rr(f.s + i + Math.floor(k * 3) * 13) - 0.5) * (6 + t), nx = f.x0 + dx * tt - uy * j, ny = f.y0 + dy * tt + ux * j; ctx.globalAlpha = on * (1 - k * 0.5); fxLine(ctx, px, py, nx, ny, c1, 2.6 + t * 0.5); fxLine(ctx, px, py, nx, ny, c0, 1.1); px = nx; py = ny; }
-        fxGlow(ctx, f.x1, f.y1, 8 + t * 2, c1, 0.8 * (1 - k)); fxGlow(ctx, f.x1, f.y1, 4 + t, c0, 0.8 * (1 - k)); fxGlow(ctx, f.x0, f.y0, 4 + t * 0.8, c1, 0.6 * (1 - k));
+    else if (f.k === 'proj') {   /* v6.60 B-107: 원거리 탄 = 그린 탄 그림(tools/proj_sheet5.py · GPT 모델 gpt-image-2) — 날아가는 방향으로 돌려 그림. 등급 · 별(t)이 높을수록 크고, 영웅 이상은 잔상 한 겹 · 전설 이상은 두 겹 */
+      const PP = window.FX6P || {}, dx = f.x1 - f.x0, dy = f.y1 - f.y0, L = Math.hypot(dx, dy) || 1, an = Math.atan2(dy, dx), sc = 1 + t * 0.2;
+      const pdraw = (im, F, x, y, w, h, al, gl) => { ctx.save(); ctx.translate(x, y); ctx.rotate(an); ctx.globalAlpha = al; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(im, -F.ax / F.w * w, -h / 2, w, h); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = al * (gl == null ? 0.5 : gl); ctx.drawImage(im, -F.ax / F.w * w, -h / 2, w, h); ctx.restore(); };
+      ctx.imageSmoothingEnabled = true;
+      if (f.f === 'storm') {   /* 번개 줄기: 쏜 쪽에서 맞는 쪽까지 늘려 그림 · 두 모양을 번갈아(깜빡임) */
+        const F = PP[Math.floor(k * 10) % 2 ? 'storm2' : 'storm'], im = F && P.img(F.src);
+        if (im && im.width) { const gr = Math.min(1, k / 0.3), lx = f.x0 + dx * gr, ly = f.y0 + dy * gr; pdraw(im, F, lx, ly, L * gr + 4, F.h / 2 * (0.42 + t * 0.12), (1 - k * 0.5) * 0.9, 0.15); }   /* 쏜 쪽에서 맞는 쪽으로 0.04초에 뻗어 나감 · 빛 겹침은 약하게(네온 티 줄임) */
       } else {
-        const x = f.x0 + dx * k, y = f.y0 + dy * k;
-        if (f.f === 'frost') {   /* 얼음 창: 하늘색 몸 · 흰 날 · 뒤로 서리 가루 */
-          const len = 7 + t * 1.6; ctx.globalAlpha = 1; fxLine(ctx, x - ux * len * 1.6, y - uy * len * 1.6, x, y, c1, 2.2 + t * 0.35); fxLine(ctx, x - ux * len, y - uy * len, x + ux * 1.5, y + uy * 1.5, c0, 1.2); fxGlow(ctx, x, y, 5 + t * 1.3, c1, 0.8); fxGlow(ctx, x, y, 2.5 + t * 0.5, c0, 0.9);
-          for (let i = 1; i <= 3 + Math.floor(t); i++) { const b = Math.max(0, k - i * 0.08); ctx.globalAlpha = Math.max(0, 0.85 - i * 0.13); ctx.fillStyle = i % 2 ? c0 : c1; ctx.fillRect(f.x0 + dx * b + (rr(f.s + i) - 0.5) * 4, f.y0 + dy * b + (rr(f.s + i * 3) - 0.5) * 4, 1.5, 1.5); }
-        } else if (f.f === 'mech') {   /* 예광탄: 길게 끌리는 주황 줄 + 흰 머리 */
-          const b = Math.max(0, k - 0.5), b2 = Math.max(0, k - 0.2); ctx.globalAlpha = 1; fxLine(ctx, f.x0 + dx * b, f.y0 + dy * b, x, y, c1, 1.8 + t * 0.3); fxLine(ctx, f.x0 + dx * b2, f.y0 + dy * b2, x, y, c0, 1); fxGlow(ctx, x, y, 4 + t, c1, 0.9); fxGlow(ctx, x, y, 2 + t * 0.4, c0, 1);
-        } else {   /* 불덩이(원거리 불 · 기사 원거리 갈래) */
-          fxGlow(ctx, x, y, 6 + t * 1.4, c1, 0.95); fxGlow(ctx, x, y, 3 + t * 0.6, c0, 1);
-          for (let i = 1; i <= 4 + Math.floor(t); i++) { const b = Math.max(0, k - i * 0.07), s2 = Math.max(0.6, 2 - i * 0.3) * sz; ctx.globalAlpha = Math.max(0, 0.9 - i * 0.12); ctx.fillStyle = i % 2 ? c1 : c0; ctx.fillRect(f.x0 + dx * b - s2 / 2, f.y0 + dy * b - s2 / 2 - i * 0.4, s2, s2); }
-        }
+        const F = PP[f.f] || PP.fire, im = F && P.img(F.src);
+        if (im && im.width) { const w = F.w / 2 * sc, h = F.h / 2 * sc;
+          if (t >= 3) pdraw(im, F, f.x0 + dx * Math.max(0, k - 0.5), f.y0 + dy * Math.max(0, k - 0.5), w * 0.7, h * 0.7, 0.35, 0.2);
+          if (t >= 2) pdraw(im, F, f.x0 + dx * Math.max(0, k - 0.27), f.y0 + dy * Math.max(0, k - 0.27), w * 0.85, h * 0.85, 0.55, 0.3);
+          pdraw(im, F, f.x0 + dx * k, f.y0 + dy * k, w, h, 1); }
       }
+      ctx.imageSmoothingEnabled = false;
     }
     else if (f.k === 'slash') {   /* 초승달 베기: 0.07초에 휘둘러 그려지고 0.09초에 흐려짐(M-16 ② 흰 초승달 + 계열 색 테) */
       const R = 13 + t * 3.4, sw = Math.min(1, k / 0.4), a0 = -1.9, a1 = a0 + 2.6 * sw, dir = f.fl ? -1 : 1, al = k < 0.5 ? 1 : 1 - (k - 0.5) / 0.5;
@@ -457,7 +456,7 @@
         if (false) fx({ type: 'fam', k: 'halo', f: u.fam, x: mp.x, y: mp.y - 7, d: 0.3, g: ft + (e.big ? 1 : 0), s: fs, delay: hd });   /* 전설 이상 · 큰 한 방: 착탄 자리에 계열 색 고리 한 겹 더 */
         if (u.g >= 2 || u.star >= 3) sfx('crit', mp.x, mp.y - 7, { delay: 0.1, sc: 0.55 + u.g * 0.08, a: 0.7 });   /* 영웅 등급 이상 · 3성은 매 타격에 빛 고리가 한 겹 더 */
         if (e.big) { sfx('crit', mp.x, mp.y - 7, { delay: 0.08, sc: 1 + u.g * 0.1 }); hitStop(0.06); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
-      else if (e.t === 'spawn') { const m = G.mons.find(x => x.id === e.m); if (m) { const A = S.ma[m.id] || (S.ma[m.id] = {}), mp = pos(m.x, m.y), b = m.boss ? 2.2 : D.MON[m.k].hp >= 80 ? 1.4 : 1; A.born = S.t; fx({ type: 'mon', k: 'spawn', x: mp.x - 6, y: mp.y, d: m.boss ? 0.7 : 0.5, b: b * 1.2, s: m.id }); if (m.boss) { fx({ type: 'oval', x: mp.x, y: mp.y, col: '#bfb196', r: 26, d: 0.6 }); S.shake = Math.max(S.shake || 0, S.t + 0.15); } if (S.speed < 4) snd('mon_spawn', 260); } }   /* v6.40 B-107 ③ 몬스터 등장(M-27 ①): 흙먼지 + 흰 실루엣으로 작게 솟아 색이 차오름(그리기 쪽 born) */
+      else if (e.t === 'spawn') { const m = G.mons.find(x => x.id === e.m); if (m) { const A = S.ma[m.id] || (S.ma[m.id] = {}), mp = pos(m.x, m.y), b = m.boss ? 2.2 : D.MON[m.k].hp >= 80 ? 1.4 : 1; A.born = S.t; sfx('puff', mp.x - 4, mp.y + 2, { sc: b * 1.35 }); sfx('puff', mp.x + 7, mp.y + 1, { sc: b * 0.95, delay: 0.14 }); if (m.boss) { sfx('smoke', mp.x, mp.y + 2, { sc: 1.5, delay: 0.05 }); S.shake = Math.max(S.shake || 0, S.t + 0.15); } if (S.speed < 4) snd('mon_spawn', 260); } }   /* v6.60 B-107: 코드로 그린 흙먼지 고리(monFx spawn · 안 보였음) 대신 그린 먼지 구름(puff) · 보스는 그린 연기(smoke)까지 / v6.40 B-107 ③ 몬스터 등장(M-27 ①): 흙먼지 + 흰 실루엣으로 작게 솟아 색이 차오름(그리기 쪽 born) */
       else if (e.t === 'matk') { const m = G.mons.find(x => x.id === e.m); if (m) { (S.ma[m.id] || (S.ma[m.id] = {})).atk = S.t; const u = G.unit(e.u); if (u) { const p = uPos(u), mp = pos(m.x, m.y), rg = m.rng >= 100, b = m.boss ? 2 : m.k === 'brute' ? 1.4 : 1;   /* v6.40 B-107 ③ 몬스터 공격(M-27 ②): 투석 = 도토리 돌이 포물선으로 날아가 착탄 · 근접 = 붉은 할퀴기(큰 몬스터 · 보스는 크게 + 발밑 먼지) */
           if (rg) { fx({ type: 'mon', k: 'rock', x0: mp.x - 4, y0: mp.y - 10, x1: p.x, y1: p.y - 7, d: 0.34, delay: 0.1 }); fx({ type: 'mon', k: 'thump', x: p.x, y: p.y - 7, d: 0.32, s: m.id, delay: 0.44 }); (S.ua[u.id] || (S.ua[u.id] = {})).rockT = S.t + 0.44; if (S.speed < 4) snd('mon_throw', 200); }
           else { const dl = m.boss && !MON[m.art || D.MON[m.k].art] ? 0.17 : 0.12;   /* v6.41 B-115 그림 없는 보스: 예고(0.17초) 뒤 내려찍는 순간에 맞음 */ sfx('claw', p.x, p.y - 8, { delay: dl, sc: 0.8 + b * 0.25, flip: mp.x < p.x }); if (b > 1) fx({ type: 'dust', x: mp.x, y: mp.y, n: m.boss ? 10 : 6, s: m.id, d: 0.4, delay: dl }); }
@@ -923,7 +922,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.59 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.60 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1314,7 +1313,7 @@
     setTimeout(() => { for (const n of D.TREE) { const k = treeArt(n); if (k) P.img('img/i/' + k + '.png'); } }, 400);   /* 성장 트리 심볼 미리 불러 두기(들어갔을 때 빈 칸으로 보이지 않게) */
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; S.tdrag = null; S.tpin = null; S.tp = {}; }); cv.addEventListener('wheel', e => { if (S.screen === 'tree' && S.tcam) { e.preventDefault(); const p = ptr(e); treeZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, p.x, p.y); } }, { passive: false });
     try { await Promise.all([document.fonts.load('16px NeoDGM', '가Aa1'), document.fonts.load('12px Galmuri11', '가')]); } catch (e) { }
-    P.img(BG.src); for (const St of D.STAGES) P.img(St.bg); for (const n of UIPRE) P.img('img/ui/' + n + '.png'); for (const n of ICPRE) P.iconImg(n);   /* 2026-12-10 그림 부품 · 아이콘을 켤 때 모두 미리 불러옴(늦게 오면 그 사이 옛 코드 모양이 보임) */ for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
+    P.img(BG.src); if (window.FX6R) P.img(window.FX6R.src); for (const k in (window.FX6P || {})) P.img(window.FX6P[k].src); for (const St of D.STAGES) P.img(St.bg); for (const n of UIPRE) P.img('img/ui/' + n + '.png'); for (const n of ICPRE) P.iconImg(n);   /* 2026-12-10 그림 부품 · 아이콘을 켤 때 모두 미리 불러옴(늦게 오면 그 사이 옛 코드 모양이 보임) */ for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
     if (window.SND5) SND5.set(!META.mute); if (q.get('start')) startRun();
     window.S5 = S; window.UI5 = { startRun, resumeRun, pos, unpos, cellRect, uPos, at, hudShown, get BOT() { return BOT; }, _draw: draw }; requestAnimationFrame(loop);
   });
