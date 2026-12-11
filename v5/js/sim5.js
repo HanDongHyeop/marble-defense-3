@@ -216,8 +216,11 @@
       const set = D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt;
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
       if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
-      const gap = W.judge ? 0.38 : 0.75;
-      for (const k of list) { const M = D.MON[k]; this.queue.push({ at: 0.5 + n * gap, k, hp: Math.round(M.hp * mul * (M.boss ? D.ECO_B : 1)), atk: M.atk * am * (M.boss ? D.ECO_BA : 1), y: ((n % 3) - 1) * 0.62 + (this.rnd() - 0.5) * 0.3 }); n++; }
+      const gap = (W.judge ? 0.38 : 0.75) * D.PAIR;   /* v6.58 B-132(오너 2026-12-11): 동굴에서 두 마리씩 같은 순간에 나옴 — 쌍 사이 간격 = 예전 한 마리 간격 × D.PAIR(1.6) — 웨이브 총 마릿수 · 종류는 그대로, 다 나오는 데 걸리는 시간은 80%. 보스는 혼자 한 칸 · 길 폭 자리는 예전 식 그대로(가운데 고정은 B-133 몫 — 가운데로 두면 meet5 보스 웨이브 성문 닿음 3% → 26%, 그때 같이 봄) */
+      let slot = 0, half = 0; for (const k of list) { const M = D.MON[k], solo = !!M.boss; if (solo && half) { slot++; half = 0; }
+        const c = ((slot % 3) - 1) * D.PAIR_MID, y = solo ? ((slot % 3) - 1) * 0.62 + (this.rnd() - 0.5) * 0.3 : Math.max(-1, Math.min(1, c + (half ? D.PAIR_Y : -D.PAIR_Y) + (this.rnd() - 0.5) * 0.16));
+        this.queue.push({ at: 0.5 + slot * gap + (half ? D.PAIR_LAG : 0), k, hp: Math.round(M.hp * mul * (M.boss ? D.ECO_B : 1)), atk: M.atk * am * (M.boss ? D.ECO_BA : 1), y, pair: solo ? 0 : 1 + half }); n++;
+        if (solo || half) { slot++; half = 0; } else half = 1; }
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
