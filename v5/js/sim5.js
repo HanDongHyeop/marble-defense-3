@@ -211,7 +211,7 @@
     canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
-      this.phase = 'battle'; this.t = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
+      this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
       const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul, am = D.waveAtk(this.wave) * ST.atk; let n = 0; this.curMul = mul; this.curAtk = am;
       const set = D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt;
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
@@ -222,7 +222,7 @@
         this.queue.push({ at: 0.5 + slot * gap + (half ? D.PAIR_LAG : 0), k, hp: Math.round(M.hp * mul * (M.boss ? D.ECO_B : 1)), atk: M.atk * am * (M.boss ? D.ECO_BA : 1), y, pair: solo ? 0 : 1 + half }); n++;
         if (solo || half) { slot++; half = 0; } else half = 1; }
       let allAs = 0, weak = 0;
-      for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
+      for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, kbT: 0, kbS: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true });
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
       this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; u.chillT = 0; u.emberT = 0; u.shd = u.mhp * 0.08 * this.item('buckler'); } this.stopT = 0; this.trapN = this.item('trap') * 3; this.bandN = this.item('bandage');   /* v6.53 나무 방패 · 붕대 */
       this.emit({ t: 'battle' }); this.ipOnce = {}; if (this.units.length) for (const k of ['buckler', 'aegis', 'drum']) if (this.item(k)) this.emit({ t: 'iproc', k, all: 1 });   /* v6.53 M-13: 전투 시작에 켜지는 아이템(방패 · 결계 · 북) */ return { ok: true };
@@ -311,6 +311,7 @@
       // 아군: 가장 가까운 적에게 다가가 사거리 안이면 공격(저격 = 사거리 안에서 가장 먼 적)
       for (const u of al) {
         if (u.dead) continue; u.mv = 0;
+        if (u.kbT > 0) { u.x = Math.max(8, u.x - u.kbV * dt); u.kbT -= dt; continue; } if (u.kbS > 0) { u.kbS -= dt; continue; }   /* v6.61 B-134 넉백: 미끄러지는 동안 · 경직 동안 아무것도 못 함 */
         if (u.traits.includes('재생')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.02 * dt); if (this.item('medkit')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.01 * this.item('medkit') * dt);
         if (u.traits.includes('치유')) { u.healT -= dt; if (u.healT <= 0) { u.healT = 4; const o = al.filter(o => !o.dead && o.hp < o.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (o) { o.hp = Math.min(o.mhp, o.hp + u.atk * 1.5); this.emit({ t: 'heal', u: o.id }); } } }
         const bz = this.tv(u, '눈보라'); if (bz) { u.blizT -= dt; if (u.blizT <= 0) { u.blizT = 8; for (const o of this.mons) if (!o.dead) { this.hurtM(u, o, u.atk * bz / 100, 'aoe'); o.slow = 2; o.slowV = Math.max(o.slowV || 0, 30); } this.emit({ t: 'bliz' }); } }
@@ -341,6 +342,9 @@
         const sl = m.slow > 0 ? 1 - m.slowV / 100 : 1; let tg = null, bd = 1e9;
         for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }
         if (tg) { const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
+          if (d <= m.rng && D.MON[m.k].kb) {   /* v6.61 B-134 넉백(흐름서 M-29): 맞붙고 KB.first초 → 예고 KB.wind초(공격 멈춤) → 밀치기 */
+            if (m.kbW > 0) { m.kbW -= dt; if (m.kbW <= 0) this.knock(m, tg); continue; }
+            m.kbR = (m.kbR == null ? D.KB.first : m.kbR) - dt; if (m.kbR <= 0 && this.t >= this.kbCD) { m.kbR = D.KB.cd; this.kbCD = this.t + D.KB.cd; m.kbW = D.KB.wind; this.emit({ t: 'kbw', m: m.id }); continue; } }
           if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
           else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; if (m.boss) m.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, m.y)); m.mv = 1; } }   /* v6.59 B-133 보스는 길 가운데 띠(±BOSS_Y) 안에서만 — 위쪽 끝으로 올라가 UI에 가려지지 않게 */
         else { m.x -= SPD * D.MON_MOVE * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
@@ -352,6 +356,10 @@
       if (!this.queue.length && this.mons.every(m => m.dead)) this.winWave();
       if (this.t > 180) { const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let left = 0; for (const m of this.mons) if (!m.dead) { m.dead = true; left++; } if (left) { if (end) this.lives = 0; else this.lives -= left; this.escaped += left;   /* v6.36 B-108: 시간 초과로 남은 적도 하나마다 목숨 -1 */ if (this.lives <= 0) { this.lives = 0; this.phase = 'over'; this.finish(false); return; } this.winWave(); } }
     }
+    knock(m, tg) {   /* v6.61 B-134: 맞은 유닛 둘레 KB.r 안 아군 중 몬스터에 가까운 KB.n명을 성문 쪽으로 */
+      const us = this.alive().filter(u => !u.dead && (u === tg || this.dist(u, tg) <= D.KB.r)).sort((a, b) => this.dist(a, m) - this.dist(b, m)).slice(0, D.KB.n);
+      for (const u of us) { u.kbT = D.KB.slide; u.kbV = D.KB.dist / D.KB.slide; u.kbS = D.KB.stag; } this.kbN++;
+      this.hurtU(m, tg, m.atk); this.emit({ t: 'kb', m: m.id, us: us.map(u => u.id) }); }
     winWave() {
       const w = this.wave; let g = D.WAVE_GOLD(w) + 5 * this.item('piggy') + (this.has('win') ? 1 : 0) + (this.has('win2') ? 1 : 0), it = 0; const fail = this.escaped > 0; if (fail) g = Math.round(g * D.FAIL_GOLD);   /* 몬스터를 하나라도 놓친 웨이브 = 실패 → 골드 절반 */
       if (this.has('int')) { it = Math.min((5 + (this.has('int2') ? 3 : 0)) * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }

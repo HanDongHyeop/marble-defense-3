@@ -267,7 +267,7 @@
   D.MON = {
     grunt: { name: '돌블록', hp: 34, atk: 5, as: 24, rng: 45, spd: 55, art: 'meadow_normal_1' },
     fast:  { name: '날개돌', hp: 20, atk: 4, as: 34, rng: 45, spd: 105, art: 'meadow_fast_1' },
-    brute: { name: '큰바위', hp: 110, atk: 11, as: 16, rng: 50, spd: 38, art: 'meadow_giant_1' },
+    brute: { name: '큰바위', hp: 110, atk: 11, as: 16, rng: 50, spd: 38, art: 'meadow_giant_1', kb: 1 },   /* v6.61 B-134 넉백(밀치기) 몬스터 — 큰바위가 나오는 웨이브 = 전체의 약 55%(D.KB) */
     shoot: { name: '도토리 투석꾼', hp: 26, atk: 6, as: 20, rng: 110, spd: 50, art: 'meadow_fast_3' },
     shield:{ name: '방패돌', hp: 80, atk: 6, as: 20, rng: 45, spd: 45, art: 'meadow_giant_2', arm: 0.3 },
     boss:  { name: '초원의 왕', hp: 2000, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true, ph: [0.7, 0.4] },   /* v6.34 ph = 체력 단계 문턱: 넘으면 D.BPH_CAST초 멈춰 울부짖고 졸개 2마리(흐름서 M-25, B-102) */
@@ -296,6 +296,7 @@
   D.SPD_STEP = 0; D.SPD_MAX = 1;   /* v6.13 웨이브별 가속 없앰(슬롯바운드 실측: 1웨이브와 27웨이브 이동 속도가 같음) — 아래 MON_MOVE · UNIT_MOVE 를 처음부터 빠르게 */ //   /* v6.12 이동 속도(유닛 · 몬스터 모두): 웨이브마다 +4%, 최대 2.2배(30웨이브) — 뒤로 갈수록 전투가 빨리 붙는다(공속은 그대로) */
   D.speedMul = w => Math.min(D.SPD_MAX, 1 + (w - 1) * D.SPD_STEP);
   D.ECO_A = 0.8; D.ECO_B = 0.45; D.ECO_BA = 0.65;   /* v6.16 몬스터 공격력 · 보스 생명력 · 보스 공격력 곱(봇으로 맞춤) */ D.waveAtk = w => (1 + (Math.min(w, 10) - 1) * 0.1 + Math.max(0, w - 10) * 0.06) * D.ECO_A;
+  D.KB = { first: 0.6, cd: 8, wind: 0.45, dist: 72, slide: 0.3, stag: 0.6, n: 2, r: 60 };   /* v6.61 B-134 오너 2026-12-11 넉백: 맞붙은 뒤 first초 → 예고 wind초 → 앞 아군 n명(맞은 유닛 둘레 r 안)을 성문 쪽으로 dist px 미끄러뜨리고(slide초) stag초 경직. 쿨타임 cd초는 웨이브 전체가 나눠 씀(큰바위가 여럿이어도 한 웨이브 1~1.5번 — 흐름서 M-29) */
   D.BPH_CAST = 0.6;   /* v6.34 보스 체력 단계 멈춤(예고) 초 */
   D.WAVE_GOLD = w => 50 + w * 2;   /* v6.16: 웨이브마다 3~5번 긁을 만큼(예전 70 + 12w 는 뒤로 갈수록 9번 넘게 긁혔다) */ D.ECO_K = 0.36;   /* 몬스터 생명력 전체 곱(유닛이 덜 나오게 바꾼 만큼 봇으로 다시 맞춘 값) — v6.51 B-100 유닛 칸 줄인 만큼 0.45 → 0.36(battle5 40판: 승 쉬움 34 · 초원 보통 29 · 화산 보통 23/40, 옛 판 18 · 14 · 13/20) */
   D.SCRATCH_BASE = 10; D.SCRATCH_STEP = 5; D.SCRATCH_MAX = 6; D.NEW_TICKET = 10; D.FAIL_GOLD = 0.8;   /* v6.16 슬롯바운드 스핀(100 · +50씩 · 웨이브마다 6번 · 웨이브가 끝나면 처음 값으로)을 10분의 1로 옮김: 10 · 15 · 20 · 25 · 30 · 35(여섯 번 다 = 135). 웨이브에서 몬스터를 놓치면(실패) 보상 골드 절반 */ D.PICKS = 3;   /* 한 판에서 고르는 횟수 */
