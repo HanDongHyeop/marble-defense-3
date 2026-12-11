@@ -27,10 +27,14 @@
       if (this.gold < cost) return { ok: false, why: 'gold' };
       this.gold -= cost;
       const n = 9, fams = D.FAMS.filter(f => f !== this.picky), feat = this.pick(fams), cells = [];
-      const sp = Object.keys(D.SPECIAL).filter(k => D.SPECIAL[k].open || this.has(D.SPECIAL[k].node));
+      const sp = Object.keys(D.SPECIAL).filter(k => (D.SPECIAL[k].open || this.has(D.SPECIAL[k].node)) && !(D.DRAW3 && D.DRAW_NO.includes(k)));   /* v6.63 새 규칙(B-135)엔 폭탄 · 등급 별 없음 */
       const spW = sp.reduce((s, k) => s + D.SPECIAL[k].w, 0);
       // 판 구성: 주인공 계열 k칸(3~6 · 많을수록 드묾) + 다른 계열 + 유닛 아닌 그림. 3번 고르므로 k 가 클수록 '같은 그림 3개'가 잘 나온다(3칸 1% · 4칸 5% · 5칸 12% · 6칸 24%)
-      { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } } if (this.core('feat')) k = Math.min(7, k + 1);
+      if (D.DRAW3) { let r = this.rnd(), k = 2; for (const [kk, w] of D.DRAW_FEAT_K) { r -= w; if (r < 0) { k = kk; break; } } if (this.core('feat')) k = Math.min(5, k + 1);   /* v6.63 B-135 새 규칙 판: 주인공 계열 2~4칸 + 다른 계열 1~2칸 — 셋을 골라 룰렛에 여러 계열이 걸리게 */
+        const oth = fams.filter(f => f !== feat), no = D.DRAW_OTHER[0] + ((this.rnd() * (D.DRAW_OTHER[1] - D.DRAW_OTHER[0] + 1)) | 0);
+        for (let i = 0; i < k; i++) cells.push({ sym: feat, open: false }); for (let i = 0; i < no; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
+        while (cells.length < n) { let q = this.rnd() * spW, key = sp[0]; for (const x of sp) { q -= D.SPECIAL[x].w; if (q < 0) { key = x; break; } } cells.push({ sym: key, open: false }); } }
+      else { let r = this.rnd(), k = 3; for (const [kk, w] of D.FEAT_K) { r -= w; if (r < 0) { k = kk; break; } } if (this.core('feat')) k = Math.min(7, k + 1);
         const F = D.OTHER_FAM ? Math.min(8, Math.max(k, this.rnd() < 0.5 ? 3 : 4)) : k,   /* v6.51 B-100 「세 번째 밀기」와 한 묶음: 다른 계열 유닛 칸 없앰(D.OTHER_FAM 0) — 그 자리는 유닛 아닌 그림 */   /* v6.16 유닛 그림 칸: 5~6칸 → 3~4칸(주인공 계열이 더 많으면 그만큼) — 한 번 긁어 유닛이 나올 확률 60% → 45%쯤 */ oth = fams.filter(f => f !== feat);
         for (let i = 0; i < k; i++) cells.push({ sym: feat, open: false });
         for (let i = k; i < F; i++) cells.push({ sym: oth.length ? this.pick(oth) : feat, open: false });
@@ -44,7 +48,7 @@
     }
     luckSyms() { const o = []; if (this.ticket) for (const c of this.ticket.cells) if (!c.open && c.sym !== 'blank' && o.indexOf(c.sym) < 0) o.push(c.sym); return o.sort((a, b) => (D.FAM[b] ? 1 : 0) - (D.FAM[a] ? 1 : 0)); }   /* 행운 팝업에 나열할 그림: 이 복권에 깔린 것 중 안 긁은 것(꽝 제외) */
     luckCands() {   /* v6.51 B-100 「세 번째 밀기」(흐름서 M-02b): 같은 유닛 그림 2칸을 연 뒤에만 — 그 두 칸의 상하좌우에 붙은 안 긁은 칸이 후보 [{ j, f }] */
-      const T = this.ticket; if (D.LUCK_RULE !== 'push3' || this.luckUsed || this.phase !== 'prep' || !T || T.done || this.pending.length) return [];
+      const T = this.ticket; if (D.DRAW3 || D.LUCK_RULE !== 'push3' || this.luckUsed || this.phase !== 'prep' || !T || T.done || this.pending.length) return [];
       const fam = i => { const c = T.cells[i], s = c.as || c.sym; return c.open && D.FAM[s] ? s : null; }, cnt = {}, o = [], rows = T.n / 3;
       for (let i = 0; i < T.n; i++) { const f = fam(i); if (f) cnt[f] = (cnt[f] || 0) + 1; }
       for (let i = 0; i < T.n; i++) { const f = fam(i); if (!f || cnt[f] < 2) continue; const r = (i / 3) | 0, c = i % 3;
@@ -58,7 +62,7 @@
       else { c.peek = true; this.emit({ t: 'luck', i: j, hit: false, sym: c.sym, push: 1 }); }
       return { ok: true, hit, f: cd.f };
     }
-    setLuck(sym) { if (D.LUCK_RULE === 'push3' || this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
+    setLuck(sym) { if (D.DRAW3 || D.LUCK_RULE === 'push3' || this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
     scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; const v = D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP; return Math.round(this.core('regular') && this.scrWave === 1 ? v * 0.5 : v); }   /* v6.50 B-099 단골: 웨이브 두 번째 긁기만 반값(원작 '양분의 잎' = 웨이브 첫 흡수 뒤 다음 스핀 −50% 조건부. 전엔 오름폭이 늘 절반) */
     canScratch(i) {
       if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
@@ -97,6 +101,59 @@
       else if (s === 'peek') { const cl = T.cells.map((x, j) => j).filter(j => !T.cells[j].open && !T.cells[j].peek); for (let k = 0; k < 2 * m2 && cl.length; k++) T.cells[cl.splice((this.rnd() * cl.length) | 0, 1)[0]].peek = true; }
       else if (s === 'bomb') { const x = i % 3, y = (i / 3) | 0; for (const [dx, dy] of (dbl ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]])) { const nx = x + dx, ny = y + dy, j = ny * 3 + nx; if (nx >= 0 && nx < 3 && ny >= 0 && j < T.n && !T.cells[j].open) this.openCell(j); } }
       else if (s === 'lunch') { const u = this.units.slice().sort((a, b) => b.lv - a.lv)[0]; if (u) { u.lv += m2; this.emit({ t: 'lvup', id: u.id, v: m2 }); this.checkPromo(u); } }
+    }
+    // ───── v6.63 B-135 ① 카드 뽑기 새 규칙(D.DRAW3 — 흐름서 M-30 · 오너 보정 2026-12-11 18:20). 켜기(묶음 값 한 번) → 3장 고르기(즉시 카드는 바로) → 룰렛으로 하나
+    drawCost() { return this.freeNext ? 0 : D.DRAW_COST[Math.min(this.scrWave, D.DRAW_COST.length - 1)]; }
+    canDraw() { const T = this.ticket; if (this.phase !== 'prep') return 'phase'; if (T && T.on) return 'on'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= D.DRAW_MAX) return 'max'; if (this.gold < this.drawCost()) return 'gold'; return ''; }
+    drawOn() {   /* 켜기: 묶음 값을 한 번 냄. 판이 이미 쓰였으면 새 판(공짜) */
+      const why = this.canDraw(); if (why) return { ok: false, why };
+      if (!this.ticket || this.ticket.done || this.ticket.picks) this.newTicket(true);
+      const T = this.ticket, cost = this.drawCost(), val = D.DRAW_COST[Math.min(this.scrWave, D.DRAW_COST.length - 1)], free = !!this.freeNext;
+      this.gold -= cost; if (free) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
+      Object.assign(T, { on: true, cost, val, free, picks: 0, max: Math.min(D.DRAW_PICKS_MAX, D.DRAW_PICKS + (this.core('big') ? 1 : 0)) });
+      this.emit({ t: 'drawon', cost }); return { ok: true, cost };
+    }
+    drawOff() {   /* 끄기: 한 장도 안 골랐을 때만 — 값을 그대로 돌려받음 */
+      const T = this.ticket; if (!T || !T.on) return { ok: false, why: 'off' }; if (T.picks) return { ok: false, why: 'picked' };
+      this.gold += T.cost; if (T.free) this.freeNext = true; else this.scrWave--; T.on = false; T.cost = 0; this.emit({ t: 'drawoff' }); return { ok: true };
+    }
+    drawPick(i) {   /* 한 장 고르기: 유닛 · 조커 · 도시락은 후보로 남고, 돋보기 · 정수 · 한 번 더(+1장) · 금화는 바로 */
+      const T = this.ticket; if (!T || !T.on) return { ok: false, why: 'off' }; if (this.pending.length) return { ok: false, why: 'pending' }; const c = T.cells[i]; if (!c || c.open) return { ok: false, why: 'open' };
+      const isU = x => !!D.FAM[x.sym] || x.sym === 'joker';
+      if (!c.peek && !isU(c) && ((this.core('first') && T.opened === 0) || (!this.units.length && !T.cells.some(x => x.pick && isU(x))))) { const j = T.cells.findIndex(x => !x.open && !x.peek && D.FAM[x.sym]); if (j >= 0) [c.sym, T.cells[j].sym] = [T.cells[j].sym, c.sym]; }   /* 유닛이 하나도 없으면 묶음에 유닛 후보 하나는 꼭(전투는 유닛이 있어야 시작) */
+      c.open = true; c.peek = false; c.pick = true; T.opened++; T.picks++; this.scr++; this.stat.scr++;
+      const s = c.sym; if (D.FAM[s]) c.g = this.rollGrade();
+      this.emit({ t: 'open', i, sym: s, as: s, g: c.g, draw: 1 });
+      const gm = this.core('golden') ? 2 : 1;
+      if (s === 'gold') { this.gold += 10 * gm; this.emit({ t: 'gain', i, k: 'gold', v: 10 * gm }); }   /* 금화 카드는 B-135 ④에서 뺌 */
+      else if (s === 'gold5') { this.gold += 3 * gm; this.emit({ t: 'gain', i, k: 'gold', v: 3 * gm }); }
+      else if (s === 'ess') { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); }
+      else if (s === 'peek') { const cl = T.cells.map((x, j) => j).filter(j => !T.cells[j].open && !T.cells[j].peek); for (let k = 0; k < 2 && cl.length; k++) T.cells[cl.splice((this.rnd() * cl.length) | 0, 1)[0]].peek = true; }
+      else if (s === 'free') { const m0 = T.max; T.max = Math.min(D.DRAW_PICKS_MAX, T.max + 1); this.emit({ t: 'again', i, more: T.max > m0 }); }
+      if (T.picks >= T.max || !T.cells.some(x => !x.open)) return this.drawResolve();
+      return { ok: true };
+    }
+    drawResolve() {   /* 룰렛: 고른 유닛 · 도시락 카드마다 같은 몫. 같은 그림 수(조커 포함) 2 = 코인 · 3 이상 = 코인 + Lv +1. 조커만 = 스테이지 계열 랜덤 */
+      const T = this.ticket, picked = T.cells.map((c, j) => j).filter(j => T.cells[j].pick), sy = j => T.cells[j].sym;
+      const cand = picked.filter(j => D.FAM[sy(j)] || (sy(j) === 'lunch' && this.units.length)),   /* 도시락은 먹일 아군이 있을 때만 후보 */ jok = picked.filter(j => sy(j) === 'joker');
+      T.on = false; T.done = true; const R = { cand, jok: jok.length, win: -1, sym: null, same: 0, gold: 0, lv: 0, unit: null, jokerOnly: false };
+      if (cand.length) { R.win = cand[(this.rnd() * cand.length) | 0]; R.sym = sy(R.win); R.same = cand.filter(j => sy(j) === R.sym).length + jok.length; }
+      else if (jok.length) { R.jokerOnly = true; R.win = jok[0]; R.sym = this.pick(D.FAMS.filter(f => f !== this.picky)); R.same = jok.length; }
+      for (const j of jok) T.cells[j].as = R.sym;
+      if (R.sym) {
+        const pct = R.jokerOnly && R.same < 2 ? D.DRAW_JOKER_ONLY : D.DRAW_SAME[Math.min(3, R.same)], up = R.same >= 3 ? D.DRAW_LV3 : 0;
+        if (R.sym === 'lunch') { const u = this.units.slice().sort((a, b) => b.lv - a.lv)[0]; if (u) { R.lv = 1 + up; R.unit = u.id; u.lv += R.lv; this.emit({ t: 'lvup', id: u.id, v: R.lv, lunch: 1 }); this.checkPromo(u); } }   /* 도시락 = 소환 대신 가장 레벨 높은 아군 Lv +1(오너 보정) */
+        else { let g = !R.jokerOnly && T.cells[R.win].g != null ? T.cells[R.win].g : this.rollGrade(); if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; }
+          const u = this.addUnit(R.sym, g, R.win); R.unit = u.id; if (up) { u.lv += up; R.lv = up; this.emit({ t: 'lvup', id: u.id, v: up }); this.checkPromo(u); } }
+        R.gold = Math.round((T.val || 0) * pct); if (R.gold) { this.gold += R.gold; this.emit({ t: 'gain', i: R.win, k: 'gold', v: R.gold }); }
+      }
+      if (this.core('triple') && picked.length && picked.every(j => D.FAM[sy(j)] || sy(j) === 'joker')) { this.ess += 1; this.emit({ t: 'gain', i: R.win, k: 'ess', v: 1 }); }
+      const s0 = this.scr - T.picks; if (D.CORE_AT.some(a => a > s0 && a <= this.scr) && this.cores.length < 4 + this.diff) {   /* 코어 고르기: 고른 장 수로 센 문턱을 이번 묶음에서 넘었으면 */
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node))); const opts = [];
+        while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
+        if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i: R.win, k: 'ess', v: 1 }); } }
+      this.stat.draw = (this.stat.draw || 0) + 1; if (R.same >= 2) this.stat['same' + Math.min(3, R.same)] = (this.stat['same' + Math.min(3, R.same)] || 0) + 1;
+      T.res = R; this.emit(Object.assign({ t: 'roulette' }, R)); return { ok: true, res: R };
     }
     odds(g) { return g >= 1 && this.has('g' + g) ? D.G_RES[g][(this.has('r' + g + 'a') ? 1 : 0) + (this.has('r' + g + 'b') ? 1 : 0) + (this.has('r' + g + 'c') ? 1 : 0)] : 0; }   /* 등급 확률(%) = 트리에서 연 것 + 연구 단계 */
     rollGrade() {
@@ -208,7 +265,7 @@
     buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 1; this.emit({ t: 'item', k }); return true; }
     rerollShop() { const S = this.shop; if (!S || this.ess < S.reroll) return false; this.ess -= S.reroll; const r = S.reroll + 1; this.rollShop(); this.shop.reroll = r; return true; }
     // ───── 전투
-    canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
+    canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (D.DRAW3 && this.ticket && this.ticket.on) return 'draw';   /* v6.63 B-135: 켠 묶음을 다 고르기 전엔 전투 못 함 */ if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
       this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
