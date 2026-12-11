@@ -158,7 +158,7 @@
     const w = Math.min(G.wave, G.waves), cx = W / 2; if (!P.nine('r_wave', cx - 54, FY - 1, 108, 15)) { P.rect(cx - 46, FY, 92, 13, 'rgba(18,12,22,0.8)'); }   /* 2026-12-10 웨이브 띠 = 그림(리본 모음) */
     P.icon('swords', cx - 42, FY + 3, 1, true);
     for (let i = -1; i <= 2; i++) { const n = w + i; if (n < 1 || n > G.waves) continue; const Wv = D.waveKind(n), col = Wv.boss ? '#e2574f' : Wv.judge ? '#ef9a3c' : i === 0 ? '#fff' : '#bfae8c'; if (i === 0) P.text(String(n), cx - 3, FY - 1, col, { a: 'c', f: 'big', ol: 'full' }); else P.text(String(n), cx - 3 + i * 17 + (i > 0 ? 3 : -3), FY + 3, col, { a: 'c', ol: true }); }
-    const Wn = D.waveKind(w); if (Wn.boss || Wn.judge) P.text(Wn.boss ? '보스 · ' + D.bossName(G.stage, w) : '심판', cx, FY + 15, Wn.boss ? '#e2574f' : '#ef9a3c', { a: 'c', ol: 'full' }); else if (G.phase === 'prep') P.text(D.DIFF[G.diff].name + ' ' + w + '/' + G.waves, cx, FY + 15, '#bfae8c', { a: 'c', ol: 'full' });
+    const Wn = D.waveKind(w); if (Wn.boss || Wn.judge) { const s = Wn.boss ? '보스 · ' + D.bossName(G.stage, w) : '심판', tw0 = P.tw(s) + 14; P.nine('r_tag', cx - tw0 / 2, FY + 12, tw0, 15); P.text(s, cx, FY + 15, Wn.boss ? '#ff6a5c' : '#ffad4a', { a: 'c', ol: 'full' }); } else if (G.phase === 'prep') { const s = D.DIFF[G.diff].name + ' ' + w + '/' + G.waves, tw0 = P.tw(s) + 14; P.nine('r_tag', cx - tw0 / 2, FY + 12, tw0, 15); P.text(s, cx, FY + 15, '#efe0bd', { a: 'c', ol: 'full' }); }   /* B-122: 풀밭 위 회색 글 → 민무늬 판(r_tag 그림) 위 밝은 글 */
     { const F = G.factions(); let fy = FY + 4; for (const k in D.FACTION) { const f = F[k], Fd = D.FACTION[k]; if (!f.n) continue; P.rect(FX + 2, fy, 30, 10, 'rgba(18,12,22,0.8)'); P.rect(FX + 2, fy, 2, 10, f.lv ? Fd.col : '#8f7a5c'); P.text(Fd.name, FX + 6, fy + 1, f.lv ? Fd.col : '#cdbb98'); P.tiny(f.n + '/' + (f.n >= 2 ? 4 : 2), FX + 21, fy + 3, f.lv ? '#fff' : '#cdbb98'); fy += 11; } P.hit(FX + 2, FY + 4, 30, 44, () => { S.modal = { type: 'faction' }; }, 1, '진영'); }
     drawFieldButtons(prep);
     { let fx0 = FX + FW - 2; for (let i = 2; i >= 0; i--) { if (!G.fateOn(i)) continue; const F = D.FATE[i], f = G.fate[i], pr = G.fateProg(i), ok = !f.done && pr >= F.need; fx0 -= 21; P.rect(fx0, FY + 2, 20, 12, 'rgba(18,12,22,0.8)'); P.frame(fx0, FY + 2, 20, 12, f.done ? '#463c4f' : ok ? (Math.floor(S.t * 3) % 2 ? '#fff' : C.y) : '#8a6a2e'); P.text(F.tier, fx0 + 3, FY + 4, f.done ? '#8f7a5c' : ok ? C.y : C.tx); P.tiny(f.done ? '-' : pr + '/' + F.need, fx0 + 9, FY + 6, f.done ? '#8f7a5c' : '#fff'); } P.hit(fx0, FY + 2, 64, 13, () => { S.modal = { type: 'fate' }; }, 1, '운명'); }
@@ -909,7 +909,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.54 · 2026-12-10', W - 5, 9, 'rgba(240,225,200,0.35)', { a: 'r' });
+    P.text('v6.55 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -935,7 +935,7 @@
         const ax = x + cw * 0.075, ay = y + ch * 0.07, aw = cw * 0.85, ah = ch * 0.62; stArt(i, ax, ay, aw, ah, open ? 1 : 0.45);
         P.nine(open ? 'k_card' : 'k_card_off', x, y, cw, ch);
         { const big = P.tw(St.name, 'big') <= cw - 24; P.text(St.name, x + cw / 2, y + ch * (big ? 0.755 : 0.79), open ? '#3a2716' : '#4e3e2e', { a: 'c', f: big ? 'big' : 'n' }); }
-        if (!open) { const [lw, lh] = lsize('k_lock', 0.5); lpic('k_lock', x + cw / 2 - lw / 2, y + ch * 0.3 - lh / 2, lw, lh); P.text(ready ? '???' : '준비 중', x + cw / 2, y + ch * 0.3 + lh / 2 + 2, '#f0e2c0', { a: 'c', ol: 'full' }); }
+        if (!open) { const [lw, lh] = lsize('k_lock', 0.5); lpic('k_lock', x + cw / 2 - lw / 2, y + ch * 0.3 - lh / 2, lw, lh); { const s = ready ? '???' : '준비 중', tw0 = P.tw(s) + 14, ty = y + ch * 0.3 + lh / 2 + 2; P.nine('r_tag', x + cw / 2 - tw0 / 2, ty - 3, tw0, 15); P.text(s, x + cw / 2, ty, '#f6e8c6', { a: 'c', ol: 'full' }); } }   /* B-122: 풍경 그림 위 작은 글 → 민무늬 판(r_tag 그림) 위로 */
         const md = medalOf(pr); if (open && md) { const [mw, mh] = lsize(md, 0.45); lpic(md, x + cw / 2 - mw / 2, y - mh * 0.35, mw, mh); }
         if (on && open) { ctx.globalAlpha = 0.35 + 0.25 * Math.sin(S.t * 4); P.nine('k_card', x - 1, y - 1, cw + 2, ch + 2); ctx.globalAlpha = 1; } });   /* 고른 카드: 같은 카드 그림이 한 겹 숨 쉼 */
       lhit('st' + i, x, y, cw, ch, () => { if (open) { S.stage = i; S.diff = Math.min(2, progOf(i)); S.lob = 'diff'; } else toast(!ready ? St.name + ' — 준비 중(몬스터 그림 만드는 중)' : D.STAGES[i - 1].name + ' 보통을 깨면 열립니다'); }, '스테이지 ' + St.name); });
