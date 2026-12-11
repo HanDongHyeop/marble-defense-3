@@ -909,7 +909,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.55 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.56 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1146,6 +1146,12 @@
     if (k > 0.86) { const kk = (k - 0.86) / 0.14; ctx.globalAlpha = 1 - kk; ctx.strokeStyle = c.col; ctx.lineWidth = 1; for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.3, r0 = 2 + kk * 6, r1 = r0 + 5 + c.r * 2; ctx.beginPath(); ctx.moveTo(c.x1 + Math.cos(a) * r0, c.y1 + Math.sin(a) * r0 * 0.7); ctx.lineTo(c.x1 + Math.cos(a) * r1, c.y1 + Math.sin(a) * r1 * 0.7); ctx.stroke(); } }
     ctx.restore();
   }
+  /* 로비 · 메뉴 화면의 알림 띠: 판 화면과 같은 알림 띠 그림(r_alert) · 0.12초 밑에서 올라오며 나타남 → 1.3초부터 사라짐. 그림이 아직 없으면 안 그림(코드 판 대신) */
+  function drawMenuBanner() {
+    const B = S.banner; if (!B) return; const k = S.t - B.t0; if (k > 1.6) { S.banner = null; return; } if (k < 0) return;
+    const ctx = P.ctx, al = k < 0.12 ? k / 0.12 : k > 1.3 ? 1 - (k - 1.3) / 0.3 : 1, w = P.tw(B.s) + 30, y = Math.round((S.screen === 'lobby' && !S.lob ? H * 0.69 - 30 : H * 0.5) + (k < 0.12 ? (1 - k / 0.12) * 6 : 0));   /* 로비는 '게임 시작' 단추 위 그림 쪽(아래 '스테이지' 줄 글자와 안 겹치게) */
+    ctx.globalAlpha = Math.max(0, al); if (P.nine('r_alert', (W - w) >> 1, y - 4, w, 21)) P.text(B.s, W / 2, y + 2, '#ffe2d8', { a: 'c', ol: 'full' }); ctx.globalAlpha = 1;
+  }
   function drawOver() {
     const ctx = P.ctx;
     for (const c of S.conf) { const k = (S.t - c.t0) / c.d; if (k < 0 || k > 1) continue;
@@ -1166,6 +1172,7 @@
     if (!S.uiOK) { const all = UIPRE.map(n => P.img('img/ui/' + n + '.png')), got = all.filter(Boolean).length; if (got === UIPRE.length || S.t > 4) S.uiOK = true; else { P.rect(0, 0, W, H, '#1a120f'); P.text('불러오는 중 ' + Math.round(got / UIPRE.length * 100) + '%', W / 2, H / 2 - 4, '#e8d6b0', { a: 'c' }); return; } }   /* 2026-12-10 UI 그림이 다 올 때까지(최대 4초) — 그 사이 옛 코드 모양이 보이지 않게 */
     if (window.SND5) SND5.bgm(S.screen === 'lobby' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mast' || !G ? 'bgm_lobby' : G.phase === 'battle' && D.waveKind(G.wave).boss ? 'bgm_boss' : ['bgm_battle', 'bgm_battle_ch2', 'bgm_battle_ch3'][G.stage] || 'bgm_battle');   /* 배경음: 로비 · 스테이지별 · 보스 */
     if (S.screen === 'lobby') drawLobby(); else if (S.screen === 'mast') drawMast(); else if (S.screen === 'tree') drawTree(); else if (S.screen === 'codex') drawCodex();
+    if (S.screen === 'lobby' || S.screen === 'mast' || S.screen === 'tree' || S.screen === 'codex') drawMenuBanner();   /* B-137(QA 20261211_0922 c3): 잠긴 숙련 · 도감 · 스테이지 · 난이도를 누르면 이유 문구가 로비 쪽 화면에서도 보이게(전에는 판 화면에서만 그림) */
     else if (G) {
       drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawField(); drawCellFx(); drawLuckFx(); drawHudFx();   /* B-072 행운 그림은 전장 위에(하늘 문장 · 날아가는 그림) */
       { const sk = G.phase === 'prep' ? shopK() : 0; if (sk > 0.001) drawShopTab(sk); }   /* 상점 판은 전장 위로 올라온다 */

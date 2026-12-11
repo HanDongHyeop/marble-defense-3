@@ -151,7 +151,7 @@
   P.hit = (x, y, w, h, fn, z, label) => P.hits.push({ x, y, w, h, fn, on: true, z: z || 0, label });
   P.bar = function (x, y, w, h, r, col, bg) { P.rect(x - 1, y - 1, w + 2, h + 2, P.C.line); P.rect(x, y, w, h, bg || '#3a2030'); P.rect(x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, r)))), h, col); };
   P.stars = function (x, y, n, max, s) { s = s || 1; for (let i = 0; i < (max || 3); i++) P.icon(i < n ? 'star' : 'star0', x + i * 8 * s, y, s, true); };
-  const IM = {}; P.img = function (src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = src; if (i.decode) i.decode().catch(() => { }); } return i.complete && i.naturalWidth ? i : null; };   /* decode(): 그림을 미리 풀어 둔다(처음 그릴 때 풀면 그 프레임이 끊김) */
+  const IM = P.IM = {}; P.img = function (src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = src; if (i.decode) i.decode().catch(() => { }); } return i.complete && i.naturalWidth ? i : null; };   /* decode(): 그림을 미리 풀어 둔다(처음 그릴 때 풀면 그 프레임이 끊김) */
   /* 그림을 한 색 실루엣으로(선택 테두리용 · 임시 캔버스 하나만 돌려 씀) */
   /* 테두리 그림: (그림 · 프레임 · 색)마다 '사방으로 한 칸 번진 한 색 실루엣'을 한 번만 만들어 그림(Image)으로 둔다. 매 프레임 임시 캔버스로 다시 만들던 것을 없앰(아이폰에서 큰 끊김 원인) */
   const OL = new Map(); let tc, tx2, olT = 0, olLive = false;
