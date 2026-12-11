@@ -853,7 +853,7 @@
     } else if (M.type === 'absorb') { P.hits.length = 0; P.hit(0, 0, W, H, () => { }); P.rect(0, 0, W, BOT, 'rgba(10,6,14,0.45)'); if (!S.ab || S.ab.phase !== 'pick') { S.modal = null; return; } drawAbPanel();
     } else if (M.type === 'reward') { overlay(0.55); const R = G.reward, k = S.t - M.t0; bigTitle('VICTORY', 70, C.y, k); P.text('웨이브 ' + R.wave + ' / ' + G.waves + ' 승리', W / 2, 108, C.tx, { a: 'c' });
       const x = 55, y = 124, w = 160; P.panel(x, y, w, 92, '#3b3142', C.y); if (R.top && R.top.length) { P.panel(x, y + 128, w, 46, '#3b3142'); P.text('이번 전투 피해', x + w / 2, y + 131, C.dim, { a: 'c' }); R.top.forEach((t, i) => { const u = G.unit(t.id); if (!u) return; const cx = x + 28 + i * 52; P.inset(cx - 22, y + 141, 48, 30, '#241d2b'); drawUnitArt(artOf(u), cx - 10, y + 168, 'front', { t: S.t }); P.text(String(t.v), cx + 2, y + 152, i ? C.tx : C.y); }); } let yy = y + 6; const row = (ic, s, col) => { P.inset(x + 6, yy, w - 12, 14, '#241d2b'); P.iconC(ic, x + 15, yy + 7, 1, true); P.text(s, x + 26, yy + 3, col || C.tx); yy += 16; };
-      row('gold', '골드 +' + R.gold + (R.int ? '  이자 +' + R.int : ''), C.y); if (R.ess) row('ess', '정수 +' + R.ess, '#d0b0ff'); if (R.orig > 0) row('orig', '기원석 +' + R.orig + (R.first ? ' · 첫 도달 2배' : ''), R.first ? C.y : C.c);   /* v6.49 B-127: 일반 웨이브는 기원석 0이라 줄을 안 띄움 */ P.text('쓰러진 아군 ' + R.deaths + ' · 놓친 적 ' + R.escaped, x + w / 2, yy + 2, C.dim, { a: 'c' });
+      row('gold', '골드 +' + R.gold + (R.int ? '  이자 +' + R.int : ''), C.y); if (R.ess) row('ess', '정수 +' + R.ess, '#d0b0ff'); if (R.orig > 0) row('orig', '기원석 +' + R.orig + (R.first ? ' · 첫 도달 ×' + (D.ORIG_FIRST || 2) : ''), R.first ? C.y : C.c);   /* v6.49 B-127: 일반 웨이브는 기원석 0이라 줄을 안 띄움 */ P.text('쓰러진 아군 ' + R.deaths + ' · 놓친 적 ' + R.escaped, x + w / 2, yy + 2, C.dim, { a: 'c' });
       const shop = G.shop && G.wave % 2 === 1; P.btn(x + 20, y + 100, 120, 22, shop ? '상점으로' : '다음 준비', { col: 'green', fn: () => { S.modal = null; setTab(shop ? 'shop' : null); }, z: 5 });
     } else if (M.type === 'result') { overlay(0.7); const R = G.result, k = S.t - M.t0, Dn = D.DIFF[G.diff]; bigTitle(R.win ? 'STAGE CLEAR' : 'DEFEAT', 70, R.win ? C.y : C.r, k);
       P.text(D.STAGES[G.stage].name + ' · ' + Dn.name, W / 2, 104, R.win ? C.y : C.tx, { a: 'c' }); P.text(R.win ? Dn.waves + '웨이브를 모두 막았습니다' : R.wave + ' / ' + Dn.waves + '웨이브에서 성문이 뚫렸습니다', W / 2, 116, C.tx, { a: 'c' });
@@ -928,7 +928,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.63 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.64 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -979,7 +979,7 @@
     const iy = cy + ch + 8, ih = 66; P.nine('k_info', 10, iy, W - 20, ih); { const done = progOf(si) > di, mul = (D.ORIG_MUL[si] || 1) * Dn.orig;
       { const t1 = '웨이브 ' + Dn.waves + ' · 보스 ' + (di + 1), tw = P.tw(t1, 'big'), [sw2, sh2] = lsize('l2_sw', 0.42), x1 = (W - tw - sw2 - 5) / 2; lpic('l2_sw', x1, iy + 19 - sh2 / 2, sw2, sh2); P.text(t1, x1 + sw2 + 5, iy + 12, '#3a2716', { f: 'big' }); }   /* 시안처럼 아이콘 그림 + 큰 글(B-126) */
       const nx = []; if (!done) { if (di < 2) nx.push(D.DIFF[di + 1].name); if (di === 1 && si + 1 < D.STAGES.length && !stageOpen(si + 1)) nx.push(D.STAGES[si + 1].name); }
-      P.text('기원석 ×' + mul + ' · ' + (done ? '깬 곳 · 다시 돌아도 받음' : '처음 닿는 심판 · 보스 2배'), W / 2, iy + 34, '#5a3f22', { a: 'c' });
+      P.text('기원석 ×' + mul + ' · ' + (done ? '깬 곳 · 다시 돌아도 받음' : '처음 닿는 심판 · 보스 ×' + (D.ORIG_FIRST || 2)), W / 2, iy + 34, '#5a3f22', { a: 'c' });
       if (nx.length) P.text('깨면 열림: ' + nx.join(' · '), W / 2, iy + 46, '#6d5232', { a: 'c' }); }
     // 출전(화면 아래쪽에 — 엄지 자리)
     const gw = W - 60, ghh = 42, gyy = Math.min(H - ghh - 14, Math.max(iy + ih + 10, H - ghh - 44));
@@ -1142,7 +1142,7 @@
       else if (can) P.btn(8 + sh, by, 150, 24, '열기  ' + n.c, { icon: 'orig', col: META.orig >= n.c ? 'green' : 'off', on: true, fn: () => treeBuy(n) });
       else { P.text('조건을 채우면 열 수 있습니다', 10, by + 6, C.dim); P.icon('orig', W - 44, by + 6, 1, true); P.text(String(n.c), W - 32, by + 6, C.dim); }
       ctx.restore(); ctx.globalAlpha = 1;
-    } else { P.text('마디를 누르면 설명이 나옵니다', 10, y0 + 10, C.dim); P.text('끌어서 둘러보고, 두 손가락으로 확대 · 축소', 10, y0 + 24, C.dim); P.text('기원석: 심판 · 보스 웨이브 · 처음 닿으면 2배', 10, y0 + 40, '#cdbb98'); P.text('× 스테이지(1 · 2 · 3) × 난이도(1 · 2 · 3) + 첫 클리어 보너스', 10, y0 + 51, '#cdbb98'); }
+    } else { P.text('마디를 누르면 설명이 나옵니다', 10, y0 + 10, C.dim); P.text('끌어서 둘러보고, 두 손가락으로 확대 · 축소', 10, y0 + 24, C.dim); P.text('기원석: 심판 · 보스 웨이브 · 처음 닿으면 ×' + (D.ORIG_FIRST || 2), 10, y0 + 40, '#cdbb98'); P.text('× 스테이지(1 · 2 · 4) × 난이도(1 · 2 · 3)', 10, y0 + 51, '#cdbb98'); }
     if (q.get('dev')) { P.btn(W - 106, H - 30, 48, 24, '전부', { col: 'gray', fn: () => { for (const t of D.TREE) META.nodes[t.id] = 1; for (const St of D.STAGES) META.prog[St.id] = 3; save(); S.tLast = null; } }); P.btn(W - 56, H - 30, 24, 24, '+50', { col: 'gray', fn: () => { META.orig += 50; save(); } }); P.btn(W - 30, H - 30, 26, 24, '0', { col: 'gray', fn: () => { META.nodes = {}; META.orig = 0; META.won = {}; META.prog = {}; META.reach = {}; META.legacy = 0; save(); S.tLast = null; S.treeSel = null; } }); }   /* 시험용 단추는 주소 뒤 ?dev=1 일 때만 */
   }
   /* 트리 입력: 한 손가락 = 옮기기 · 두 손가락 = 확대/축소 · 휠 = 확대/축소 */

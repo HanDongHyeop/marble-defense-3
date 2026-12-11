@@ -168,6 +168,10 @@
     shop:   { name: '상점', col: '#d0b0ff' }, core: { name: '코어', col: '#f2c84b' }, lot: { name: '복권', col: '#7ed06a' },
   };
   D.TREE_COST_MUL = 1.5;
+  /* v6.64 B-146 ②(오너 2026-12-11 18:20 "성장 트리 꽤 빠르게 도달 · 슬롯 바운드 정도는 돼야 해"): 비싼 칸(×1.5 뒤 60 이상, 24칸)만 ×1.6 더 → 합 4,758 → 6,938(Slotbound 6,990). 싼 칸(1~59)은 그대로라 첫 판 · 앞쪽 벽은 안 생김.
+     조건 없는 칸 중 값 40 이상은 '열린 숲 보통' 조건(조건 없는 칸 53% → Slotbound 39% 쪽으로). 되돌리기 = D.TREE_HI_MUL 1 · D.TREE_HI_COND null. 근거 autodev/log/tree_balance_20261211.md 5절 */
+  D.TREE_HI_MUL = 1.6; D.TREE_HI_MIN = 60; D.TREE_HI_COND = 1; D.TREE_HI_COND_MIN = 40;
+  D.ORIG_FIRST = 1.5;   /* v6.64 B-146 ②: 처음 닿은 심판 · 보스 기원석 배수(전 2) — 반올림 */
   D.TREE = (() => {
     const T = [], N = (id, sec, name, d, c, req, x, y, ic, o) => T.push(Object.assign({ id, sec, name, d, c, req, x, y, ic }, o || {}));
     N('seal', 'etc', '봉인 해제', '성장 트리의 봉인이 풀린다', 1, null, 0, 0, { bm: 'lock' });
@@ -241,6 +245,8 @@
     for (const n of T) { if (n.core) D.CORE[n.core].node = n.id; if (n.item) D.ITEM[n.item].node = n.id; }
     /* v6.49 B-127(오너 2026-12-10 "너무 금방 다 열었어"): 칸 값 ×1.5(봉인 해제 1은 그대로) — 합 3,166 → 약 4,750. 위 조건(cond)은 옛 값 기준 그대로. 되돌리기 = D.TREE_COST_MUL 1. 근거 autodev/log/tree_balance_20261210.md 4-3절 C7 */
     for (const n of T) if (n.id !== 'seal') n.c = Math.max(1, Math.round(n.c * D.TREE_COST_MUL));
+    for (const n of T) if (n.id !== 'seal' && n.c >= D.TREE_HI_MIN) n.c = Math.round(n.c * D.TREE_HI_MUL);   /* v6.64 B-146 ② */
+    if (D.TREE_HI_COND != null) for (const n of T) if (n.id !== 'seal' && n.cond == null && n.c >= D.TREE_HI_COND_MIN) n.cond = D.TREE_HI_COND;
     return T;
   })();
   D.FATE_NODE = ['fC', 'fB', 'fA']; D.FACTION_NODE = { guard: 'crest', charge: 'crest', hunt: 'f_hunt', blast: 'f_blast' };
