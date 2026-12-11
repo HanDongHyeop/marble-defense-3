@@ -216,9 +216,9 @@
       const set = D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt;
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
       if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
-      const gap = (W.judge ? 0.38 : 0.75) * D.PAIR;   /* v6.58 B-132(오너 2026-12-11): 동굴에서 두 마리씩 같은 순간에 나옴 — 쌍 사이 간격 = 예전 한 마리 간격 × D.PAIR(1.6) — 웨이브 총 마릿수 · 종류는 그대로, 다 나오는 데 걸리는 시간은 80%. 보스는 혼자 한 칸 · 길 폭 자리는 예전 식 그대로(가운데 고정은 B-133 몫 — 가운데로 두면 meet5 보스 웨이브 성문 닿음 3% → 26%, 그때 같이 봄) */
+      const gap = (W.judge ? 0.38 : 0.75) * D.PAIR;   /* v6.58 B-132(오너 2026-12-11): 동굴에서 두 마리씩 같은 순간에 나옴 — 쌍 사이 간격 = 예전 한 마리 간격 × D.PAIR(1.6) — 웨이브 총 마릿수 · 종류는 그대로, 다 나오는 데 걸리는 시간은 80%. 보스는 혼자 한 칸 */   /* v6.59 B-133(오너 2026-12-11 '보스가 길 위쪽에서 UI에 가려 안 보임'): 보스는 길 가운데(±D.BOSS_Y0)에서 나옴 — 전엔 보스 웨이브는 섞지 않아 보스가 늘 첫 칸 = 맨 위 줄(−0.62)이었음. 성문 닿음 3% 그대로(meet5 · 26%는 다시 재 보니 재현 안 됨) */
       let slot = 0, half = 0; for (const k of list) { const M = D.MON[k], solo = !!M.boss; if (solo && half) { slot++; half = 0; }
-        const c = ((slot % 3) - 1) * D.PAIR_MID, y = solo ? ((slot % 3) - 1) * 0.62 + (this.rnd() - 0.5) * 0.3 : Math.max(-1, Math.min(1, c + (half ? D.PAIR_Y : -D.PAIR_Y) + (this.rnd() - 0.5) * 0.16));
+        const c = ((slot % 3) - 1) * D.PAIR_MID, y = solo ? (this.rnd() - 0.5) * 2 * D.BOSS_Y0 : Math.max(-1, Math.min(1, c + (half ? D.PAIR_Y : -D.PAIR_Y) + (this.rnd() - 0.5) * 0.16));
         this.queue.push({ at: 0.5 + slot * gap + (half ? D.PAIR_LAG : 0), k, hp: Math.round(M.hp * mul * (M.boss ? D.ECO_B : 1)), atk: M.atk * am * (M.boss ? D.ECO_BA : 1), y, pair: solo ? 0 : 1 + half }); n++;
         if (solo || half) { slot++; half = 0; } else half = 1; }
       let allAs = 0, weak = 0;
@@ -342,12 +342,12 @@
         for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }
         if (tg) { const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
           if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
-          else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; } }
+          else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; if (m.boss) m.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, m.y)); m.mv = 1; } }   /* v6.59 B-133 보스는 길 가운데 띠(±BOSS_Y) 안에서만 — 위쪽 끝으로 올라가 UI에 가려지지 않게 */
         else { m.x -= SPD * D.MON_MOVE * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
           if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let loss = end ? 99 : 1;   /* v6.36 오너 2026-12-09(B-108) 슬롯바운드대로: 일반 웨이브는 빠져나간 적 하나마다 목숨 -1 · 심판 · 보스는 하나라도 놓치면 그 판이 끝남 */ if (!end && loss && this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); }   /* 트리 '초보 방패' */ this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end, n: this.escaped }); } }
       }
       // 겹치지 않게 살짝 밀어내기(같은 편끼리)
-      for (const arr of [al2, live]) for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const a = arr[i], b = arr[j]; if (a.dead || b.dead) continue; const dx = a.x - b.x, dy = (a.y - b.y) * D.LAT, d = Math.hypot(dx, dy); if (d < 26 && d > 0.01) { const p = (26 - d) / 2 * 0.3; a.x += dx / d * p; b.x -= dx / d * p; a.y = Math.max(-1.1, Math.min(1.1, a.y + dy / d * p / D.LAT)); b.y = Math.max(-1.1, Math.min(1.1, b.y - dy / d * p / D.LAT)); } }
+      for (const arr of [al2, live]) for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) { const a = arr[i], b = arr[j]; if (a.dead || b.dead) continue; const dx = a.x - b.x, dy = (a.y - b.y) * D.LAT, d = Math.hypot(dx, dy); if (d < 26 && d > 0.01) { const p = (26 - d) / 2 * 0.3; a.x += dx / d * p; b.x -= dx / d * p; a.y = Math.max(-1.1, Math.min(1.1, a.y + dy / d * p / D.LAT)); b.y = Math.max(-1.1, Math.min(1.1, b.y - dy / d * p / D.LAT)); if (a.boss) a.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, a.y)); if (b.boss) b.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, b.y)); } }
       if (this.lives <= 0) { this.lives = 0; this.phase = 'over'; this.finish(false); return; }
       if (!this.queue.length && this.mons.every(m => m.dead)) this.winWave();
       if (this.t > 180) { const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let left = 0; for (const m of this.mons) if (!m.dead) { m.dead = true; left++; } if (left) { if (end) this.lives = 0; else this.lives -= left; this.escaped += left;   /* v6.36 B-108: 시간 초과로 남은 적도 하나마다 목숨 -1 */ if (this.lives <= 0) { this.lives = 0; this.phase = 'over'; this.finish(false); return; } this.winWave(); } }
