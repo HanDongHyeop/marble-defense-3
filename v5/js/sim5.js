@@ -237,6 +237,19 @@
         else d.traces[idx || 0] = { k: I.k, lv: 1 + amp }; }
       this.removeUnit(s.id); this.stat.absorb++; this.emit({ t: 'absorb', id: d.id, k: I.k, choice }); this.checkPromo(d); return { ok: true, choice };
     }
+    /* v6.71 B-160 ① 꾹 눌러 연달아 흡수 — 규칙만(흐름서 M-31 규칙 표). 화면 · 연출은 다음 조각 */
+    chainList(srcId, dstId) {   // 먹는 순서: 끌어 온 유닛 먼저, 그다음 같은 계열 · 같은 등급 · 1성 · 잠금 아님 · 받는 유닛 아님을 레벨 낮은 순. 새 흔적 받기(empty) · LV 100 · 전직 대기 중이면 빈 목록
+      const s = this.unit(srcId), d = this.unit(dstId); if (!s || !d || s === d || this.phase !== 'prep') return [];
+      if (this.absorbInfo(s, d).kind === 'empty' || d.lv >= D.LV_MAX || this.pending.some(p => p.uid === d.id)) return [];
+      const rest = this.units.filter(u => u !== d && u !== s && !u.lock && u.star === 1 && u.fam === s.fam && u.g === s.g).sort((a, b) => a.lv - b.lv || a.id - b.id);
+      return [s.id].concat(rest.map(u => u.id));
+    }
+    chainStep(srcId, dstId) {   // 한 명 먹기: 같은 흔적 → 단계 +1(Ⅴ면 레벨로) · 칸 다 참/최대 → 레벨로(칸 바꾸기 안 함). stop = 'promo'(전직 문턱) | 'max'(LV 100) | null
+      const s = this.unit(srcId), d = this.unit(dstId); if (!s || !d || s === d) return { ok: false };
+      const I = this.absorbInfo(s, d); if (I.kind === 'empty' || d.lv >= D.LV_MAX) return { ok: false };
+      const r = this.absorb(srcId, dstId, I.kind === 'same' ? 'take' : 'conv'); if (!r.ok) return r;
+      return { ok: true, choice: r.choice, stop: this.pending.some(p => p.uid === d.id) ? 'promo' : d.lv >= D.LV_MAX ? 'max' : null };
+    }
     checkPromo(u) {
       if (u.lv > D.LV_MAX) u.lv = D.LV_MAX;   /* v6.70 B-159 LV 100에서 멈춤(흔적은 계속 받음) */
       if (this.pending.some(p => p.uid === u.id)) return;

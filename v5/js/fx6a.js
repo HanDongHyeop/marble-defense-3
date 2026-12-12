@@ -1,0 +1,3 @@
+// 자동 생성: tools/absorb_sheet5.py — 꾹 눌러 연달아 흡수 그림(GPT 모델 gpt-image-2, 시안 mock_B · r_x2 그림체) · B-160 ① 2026-12-12
+window.FX6A = {"src": "img/fx6/absorb.png", "w": 128, "n": 6, "k": {"trail": 0, "vortex": 1, "ring": 2, "fount": 3, "smoke": 4, "spark": 5}, "box": {"trail": [0, 38, 128, 52], "vortex": [0, 0, 128, 128], "ring": [0, 20, 128, 87], "fount": [20, 0, 88, 128], "smoke": [0, 8, 128, 112], "spark": [0, 42, 128, 44]}};
+window.FX6AU = {"src": "img/fx6/absorb_ui.png", "box": {"arrowG": [0, 0, 62, 64], "arrowY": [64, 0, 62, 64], "hand": [128, 0, 74, 64], "plate": [204, 0, 63, 64], "lock": [269, 0, 66, 64], "tag": [337, 0, 143, 64]}};
