@@ -364,12 +364,12 @@
     ctx.restore();
   }
   // ───── 말풍선(유닛을 누르면 1초 뒤 흐려지며 사라짐 · 누르고 있거나 들고 있으면 계속)
-  const TIP_HOLD = 1, TIP_FADE = 0.35;
+  const TIP_HOLD = 1, TIP_FADE = 0.35, TIP_WAIT = 0.12;
   function drawTip() {
-    const T = S.tip; if (!T || !G) return; if (S.ab) return;   /* 흡수 판이 떠 있는 동안은 능력치 창을 숨김(판이 같은 내용을 보여 줌) */ const u = G.unit(T.id), hold = S.drag && S.drag.id === T.id, age = S.t - T.t0, TA = hold || age <= TIP_HOLD ? 1 : 1 - (age - TIP_HOLD) / TIP_FADE; if (!u || TA <= 0) { S.tip = null; return; }
+    const T = S.tip; if (!T || !G) return; if (S.ab) return;   /* 흡수 판이 떠 있는 동안은 능력치 창을 숨김(판이 같은 내용을 보여 줌) */ const u = G.unit(T.id), hold = S.drag && S.drag.id === T.id, age = S.t - T.t0; if (hold && !S.drag.moved && age < TIP_WAIT) return;   /* B-175 누른 채 0.12초 동안은 아직 안 그림 — 바로 끌면 창이 한 번 번쩍했다 사라지지 않게(탭 · 누르고 있기는 그대로 뜸) */ const TA = hold || age <= TIP_HOLD ? 1 : 1 - (age - TIP_HOLD) / TIP_FADE; if (!u || TA <= 0) { S.tip = null; return; }
     const s = G.phase === 'battle' && u.mhp ? { hp: Math.max(0, Math.round(u.hp)), atk: u.atk, as: Math.round(G.uAs(u)), rng: u.rng } : G.stats(u), name = D.unitName(u.fam, u.g, u.star, u.br);
     const p = hold && S.drag.moved ? { x: S.drag.x, y: S.drag.y + 6 } : uPos(u), w = Math.max(46, P.tw(name) + 18), h = 62; let x = Math.round(p.x + 10), y = Math.round(p.y - h - 6); if (x + w > W - 4) x = Math.round(p.x - w - 10); x = Math.max(4, x); y = Math.max(FY + 2, Math.min(y, H - h - 4));
-    { const pk = hold && S.drag.moved ? 1 : easeB(age / 0.12); if (pk !== 1) y += Math.round((1 - pk) * 6); }   /* 톡 튀어나옴 */ P.ctx.globalAlpha = 0.9 * TA; P.rect(x, y, w, h, '#17131c'); P.ctx.globalAlpha = TA; P.frame(x, y, w, h, D.GCOL[u.g]); P.frame(x - 1, y - 1, w + 2, h + 2, C.line);
+    { const pk = easeB((age - (hold ? TIP_WAIT : 0)) / 0.12); if (pk !== 1) y += Math.round((1 - pk) * 6); }   /* 톡 튀어나옴 */ P.ctx.globalAlpha = 0.9 * TA; P.rect(x, y, w, h, '#17131c'); P.ctx.globalAlpha = TA; P.frame(x, y, w, h, D.GCOL[u.g]); P.frame(x - 1, y - 1, w + 2, h + 2, C.line);
     P.icon(D.FAM[u.fam].sym, x + 3, y + 3, 0.5); P.text(name, x + 10, y + 2, '#fff'); P.rect(x + 3, y + 12, w - 6, 1, '#4a3f53');
     const rows = [['s_hp', s.hp, '#8fe07c'], ['s_atk', s.atk, '#f3ead6'], ['s_as', s.as, '#8fe07c'], ['s_rng', s.rng, '#f3ead6']];
     rows.forEach((r, i) => { P.iconC(r[0], x + 8, y + 19 + i * 9, 1, false); P.text(String(r[1]), x + 15, y + 15 + i * 9, r[2]); });
@@ -1071,7 +1071,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.76 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.77 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1412,7 +1412,7 @@
     if (S.ab && S.ab.phase === 'done' && S.t - S.ab.t0 > 0.25) S.ab = null;   /* 결과를 보는 중에 다른 곳을 누르면 바로 닫힘 */
     const uid = h && h.fn && (h.fn.unit && h.z >= 1 ? h.fn.unit : (h.fn.unit || h.fn.field) ? unitAt(p.x, p.y) : null);   /* 겹쳐 있으면 누른 곳에 가장 가까운 유닛 */ if (S.tip && S.tip.id !== uid && p.y >= FY && p.y < FY + FH) S.tip = null; if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
   function move(e) { if (S.screen === 'tree' && S.tdrag) { treeMove(e, ptr(e)); return; }
-    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (!S.drag.moved && Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) { S.drag.moved = true; if (S.absorb && S.tip && S.tip.id === S.drag.id) S.tip = null; }   /* B-174 흡수 모드에서 끌기 시작 = 능력치 창 바로 닫힘(받을 유닛 · 흡수 판을 가리지 않게). 흡수 아닐 때는 2026-12-01 오너 피드백 반영대로 손가락을 따라다님(verify5 5번) */ if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
+    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (!S.drag.moved && Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) { S.drag.moved = true; if (S.tip && S.tip.id === S.drag.id) S.tip = null; }   /* B-175(오너 2026-12-12 20:35, Slotbound와 같음) 끌기가 시작되면(자리 옮기기 · 흡수 모두) 능력치 창을 닫고 끌기 중엔 안 띄움 — 2026-12-01 '손가락을 따라다님'을 대체. 되돌리기 = 조건 앞에 S.absorb && (v6.76 B-174) */ if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
       if (s0 && d0 && !s0.lock && (!S.ab || S.ab.phase !== 'peek' || S.ab.dst !== ov || S.ab.src !== s0.id)) { const op = S.ab && S.ab.phase === 'peek' ? S.ab.open : 0; S.ab = Object.assign(abSnap(s0, d0), { phase: 'peek', t0: S.t, open: op }); snd('card'); } } }
   function up(e) {
     const p = ptr(e), h = at(p.x, p.y), d = S.drag; S.drag = null; S.down = false;
