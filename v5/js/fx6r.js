@@ -1,0 +1,3 @@
+// 자동 생성: tools/roul_sheet5.py — 룰렛 가벼운 테 3단 · 토스트 바탕(GPT 모델 gpt-image-2, 지금 draw.png · 시안 mock_B 그림체) · B-167 · B-168 준비 2026-12-12
+window.FX6L = {"src": "img/fx6/roul.png", "w": 128, "n": 7, "k": {"thin": 0, "glint": 1, "mid": 2, "glow": 3, "ghost": 4, "flash": 5, "thinB": 6}, "box": {"thin": [0, 0, 128, 128], "glint": [0, 0, 128, 128], "mid": [0, 0, 128, 128], "glow": [0, 0, 128, 127], "ghost": [0, 25, 128, 78], "flash": [0, 3, 128, 121], "thinB": [0, 0, 128, 128]}, "note": "thin · glint · mid = 같은 상자(겹쳐 쓰기)"};
+window.FX6T = {"src": "img/fx6/toast.png", "box": {"pill": [0, 0, 97, 32], "pillW": [99, 0, 98, 32], "pillS": [199, 0, 86, 32], "box": [287, 0, 81, 32], "boxS": [370, 0, 74, 32], "nine": [446, 0, 32, 32]}};
