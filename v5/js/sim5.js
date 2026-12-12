@@ -212,7 +212,7 @@
     }
     removeUnit(id) { this.units = this.units.filter(u => u.id !== id); this.pending = this.pending.filter(p => p.uid !== id); }
     stats(u) {
-      const b = D.baseStats(u.fam, u.g, u.star, u.br), m = D.lvMul(u.lv); let hp = b[0] * m[0], atk = b[1] * m[1], as = b[2] * m[2], rng = b[3];
+      const b = D.baseStats(u.fam, u.g, u.star, u.br), m = D.lvMul(u.lv, u.star, u.g); let hp = b[0] * m[0], atk = b[1] * m[1], as = b[2] * m[2], rng = b[3];
       { const ml = Math.min(D.MAST.max, +this.meta['m_' + u.fam] || 0); if (ml) { hp *= 1 + D.MAST.v * ml; atk *= 1 + D.MAST.v * ml; } }   /* 계열 숙련 */
       hp *= 1 + 0.15 * this.item('armor'); atk *= 1 + 0.1 * this.item('whet') + 0.06 * this.item('fist'); if (rng >= 100 && this.item('bowstr')) { atk *= 1 + 0.45 * this.item('bowstr'); as *= Math.pow(0.75, this.item('bowstr')); } if (u.star >= 2) atk *= 1 + 0.12 * this.item('crown'); as *= 1 + 0.08 * this.item('metro'); if (rng >= 100) rng += 30 * this.item('scope');
       for (const a of u.awake) { const A = D.AWAKE[a]; if (A.k === 'hp') hp *= 1 + A.v; if (A.k === 'atk') atk *= 1 + A.v; if (A.k === 'as') as *= 1 + A.v; if (A.k === 'rng') rng += A.v; }
@@ -238,6 +238,7 @@
       this.removeUnit(s.id); this.stat.absorb++; this.emit({ t: 'absorb', id: d.id, k: I.k, choice }); this.checkPromo(d); return { ok: true, choice };
     }
     checkPromo(u) {
+      if (u.lv > D.LV_MAX) u.lv = D.LV_MAX;   /* v6.70 B-159 LV 100에서 멈춤(흔적은 계속 받음) */
       if (this.pending.some(p => p.uid === u.id)) return;
       if (u.star === 1 && u.lv >= D.STAR2[u.g]) this.pending.push({ type: 'promo', uid: u.id, to: 2 });
       else if (u.star === 2 && u.lv >= D.STAR3[u.g]) this.pending.push({ type: 'promo', uid: u.id, to: 3 });

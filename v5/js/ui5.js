@@ -910,8 +910,8 @@
     P.inset(4, y0 + 22, 50, 54, '#1a1520'); P.rect(5, y0 + 23, 48, 11, gc); P.text(D.GRADES[u.g], 29, y0 + 24, '#17131c', { a: 'c' }); drawUnitArt(artOf(u), 29, y0 + 72, 'front', { t: S.t, big: true });
     P.inset(57, y0 + 22, W - 61, 26, '#241d2b'); P.stars(63, y0 + 27, u.star, 3, 2); P.text(u.star + '성', 116, y0 + 30, C.y);
     const nxt = u.star === 1 ? D.STAR2[u.g] : u.star === 2 ? D.STAR3[u.g] : null, prev = u.star === 1 ? 1 : u.star === 2 ? D.STAR2[u.g] : D.STAR3[u.g];
-    P.inset(57, y0 + 50, W - 61, 26, '#241d2b'); P.text('LV', 62, y0 + 54, C.dim); P.text(String(u.lv), 76, y0 + 50, '#fff', { f: 'big' }); P.text(nxt ? '다음 전직 Lv' + nxt : '최종 · 계속 흡수 가능', 62, y0 + 66, C.dim);
-    if (nxt) P.bar(128, y0 + 57, W - 138, 4, (u.lv - prev) / (nxt - prev), C.y, '#17131c'); else if (!P.pic('r_max', W - 44, y0 + 50, 36, 14)) P.text('MAX', W - 26, y0 + 54, C.y);
+    P.inset(57, y0 + 50, W - 61, 26, '#241d2b'); P.text('LV', 62, y0 + 54, C.dim); P.text(String(u.lv), 76, y0 + 50, '#fff', { f: 'big' }); P.text(nxt ? '다음 전직 Lv' + nxt : u.lv >= D.LV_MAX ? '최고 레벨' : '3성 · 최대 Lv' + D.LV_MAX, 62, y0 + 66, C.dim);
+    if (nxt || u.lv < D.LV_MAX) P.bar(128, y0 + 57, W - 138, 4, nxt ? (u.lv - prev) / (nxt - prev) : (u.lv - prev) / (D.LV_MAX - prev), C.y, '#17131c'); else if (!P.pic('r_max', W - 44, y0 + 50, 36, 14)) P.text('MAX', W - 26, y0 + 54, C.y);   /* v6.70 B-159 3성 뒤에도 LV 100까지 막대 · 100에서 MAX */
     // 능력치
     let y = y0 + 79; const sv = [s.hp, s.atk, s.as, s.rng], cw = (W - 8 - 6) / 4; for (let i = 0; i < 4; i++) { const x = 4 + i * (cw + 2); P.inset(x, y, cw, 15, '#241d2b'); P.iconC(statIcon[i], x + 8, y + 7.5, 1, true); P.text(String(sv[i]), x + 16, y + 4, '#fff'); } y += 18;
     // 흔적 칸 5개
@@ -1038,7 +1038,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.69 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.70 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1341,8 +1341,8 @@
     P.text(D.unitName(d.fam, d.g, d.star, d.br), 120, y + 1, '#fff'); P.stars(120, y + 12, d.star, 3, 1);
     { const add = A.kind === 'max' || A.choice === 'conv' ? A.conv : 1, shown = done ? Math.min(A.lv1, A.lv0 + Math.ceil((A.lv1 - A.lv0) * Math.min(1, age / 0.3))) : A.lv0, pop = done && age < 0.35 ? Math.round(-Math.sin(age / 0.35 * Math.PI) * 4) : 0;
       P.text('LV', 120, y + 26, C.dim); P.text(String(shown), 134, y + 22 + pop, done ? '#b8f0a8' : '#fff', { f: 'big', ol: 'full' });
-      if (!done) { const bob = Math.floor(S.t * 3) % 2; P.text('+' + (pick && A.kind === 'full' ? '1 또는 ' + A.conv : add), 136 + P.tw(String(shown), 'big') + 4, y + 26 - bob, '#7ed06a'); }
-      else if (age < 0.9) { ctx.globalAlpha = Math.max(0, 1 - age / 0.9); P.text('+' + (A.lv1 - A.lv0), 136 + P.tw(String(shown), 'big') + 4, y + 26 - Math.round(age * 10), '#7ed06a'); ctx.globalAlpha = 1; } }
+      if (!done) { const bob = Math.floor(S.t * 3) % 2; P.text(A.lv0 >= D.LV_MAX ? 'MAX' : '+' + (pick && A.kind === 'full' ? '1 또는 ' + A.conv : add), 136 + P.tw(String(shown), 'big') + 4, y + 26 - bob, A.lv0 >= D.LV_MAX ? C.y : '#7ed06a'); }   /* v6.70 B-159 LV 100이면 +n 대신 MAX */
+      else if (age < 0.9 && A.lv1 > A.lv0) { ctx.globalAlpha = Math.max(0, 1 - age / 0.9); P.text('+' + (A.lv1 - A.lv0), 136 + P.tw(String(shown), 'big') + 4, y + 26 - Math.round(age * 10), '#7ed06a'); ctx.globalAlpha = 1; } }
     // 넘어가는 흔적
     y += 52; P.inset(4, y, w - 6, 28, '#241d2b'); P.rect(5, y + 1, 3, 26, fc.col); P.icon(fc.sym, 11, y + 3, 1, true); P.text('넘어가는 흔적', 24, y + 3, C.o); P.text(A.k + ' Ⅰ', 24 + P.tw('넘어가는 흔적') + 6, y + 3, C.y); if (T) P.wrap(T.d.replace('{v}', T.v[0]), 11, y + 15, w - 20, C.tx);
     // 받는 쪽 흔적 칸 5개

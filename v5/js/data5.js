@@ -97,8 +97,13 @@
       if (star >= 3) s = [s[0] * (1.3 + (r[0] - 1) * 0.6), s[1] * (1.25 + (r[1] - 1) * 0.6), s[2] * (1.04 + (r[2] - 1) * 0.5), s[3] + r[3] * 0.5]; }
     return s.map(Math.round);
   };
-  D.lvMul = function (lv) {   // 레벨 보너스 [생명력, 공격력, 공속] — Lv30까지 +1.5/1/0.5%, 그 뒤 절반
-    const a = Math.min(lv - 1, 29), b = Math.max(0, lv - 30); return [1 + a * 0.015 + b * 0.0075, 1 + a * 0.01 + b * 0.005, 1 + a * 0.005 + b * 0.0025];
+  /* v6.70 B-159(오너 2026-12-12): 별(전직)이 가장 큰 성장 · 3성 뒤 흡수 레벨은 레벨당 성장이 별 전의 1/3 · LV 100까지.
+     Slotbound 판독(autodev/log/star_level_20261212.md): 별 전 레벨당 체력 +3% · 공격 +2%(기본값 기준) / 3성(MAX) 뒤 레벨당 체력 +0.9% · 공격 +0.75%(스파르타 LV19→101 등, 같은 기준) = 0.30~0.37배.
+     우리: 별 전 +1.5/1/0.5%(그대로) · 3성 문턱(STAR3) 넘은 레벨은 그 1/3 · LV_MAX에서 멈춤. 되돌리기 = D.LV_POST3 = 1 · D.LV_MAX = 9999(옛 'Lv30 뒤 절반'은 이 판에서 없앰) */
+  D.LV_MAX = 100; D.LV_POST3 = 1 / 3;
+  D.lvMul = function (lv, star, g) {   // 레벨 보너스 [생명력, 공격력, 공속]
+    lv = Math.min(lv, D.LV_MAX); const t = star >= 3 && g != null ? D.STAR3[g] : 1e9, n = Math.min(lv, t) - 1 + Math.max(0, lv - t) * D.LV_POST3;
+    return [1 + n * 0.015, 1 + n * 0.01, 1 + n * 0.005];
   };
   D.unitName = (fam, g, star, br) => { const l = D.LINE[fam][g]; return star === 1 ? l.n : star === 2 ? l.br[br].n2 : l.br[br].n3; };
   D.unitArt = (fam, g, star, br) => { const l = D.LINE[fam][g]; if (star === 1) return { art: l.art, own: true };
