@@ -96,7 +96,7 @@
           if (a.atk != null) { const k = (S.t - a.atk) / 0.2, amp = !FACE_SE() && SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
           if (u.mv && SIDE[art] && SIDE[art].walk) y = p.y; }
         if (a.hurt > S.t) x += 0.5;
-        if (S.sel === u.id || (S.tip && S.tip.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.drag && S.drag.moved && S.drag.id === u.id ? '#e2574f' : S.drag && S.drag.over === u.id ? '#ffffff' : '#7ed06a';
+        if (S.sel === u.id || (S.tip && S.tip.id === u.id) || (S.drag && S.drag.moved && S.drag.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.drag && S.drag.moved && S.drag.id === u.id ? '#e2574f' : S.drag && S.drag.over === u.id ? '#ffffff' : '#7ed06a';
         if (a.kb != null && S.t - a.kb < D.KB.slide + D.KB.stag) { const k = S.t - a.kb; if (k < 0.12) { sil = 'flash'; FLASH_A = 1.6; } else if (k > D.KB.slide) x += Math.sin(k * 45) * 1.5; }   /* v6.61 B-134 밀린 유닛: 맞는 순간 흰 번쩍 0.12초 → 경직 동안 좌우로 떨림(검토 2026-12-11 '누가 밀렸는지 모름') */
         const bk = a.land ? S.t - a.land : 9; let bsq = null; if (a.born && S.t - a.born < 0.4) sil = D.GCOL[u.g];   /* born = 흡수 · 스킬 때 등급색 테 */   /* B-073 착지: 12px 위에서 작게 시작해 커지며 떨어지는 흰 실루엣(0.1초) → '착' 눌렸다 돌아옴 + 색이 차오름(0.2초) → 희귀 이상은 등급색 테 0.4초 */
         if (bk >= 0 && bk < 0.6) { if (bk < 0.1) { const q = bk / 0.1; y -= 12 * (1 - q * q); bsq = [0.6 + 0.3 * q, 0.75 + 0.45 * q]; } else if (bk < 0.3) { const q = (bk - 0.1) / 0.2, e = Math.sin(q * Math.PI) * (1 - q * 0.5); bsq = [1 + 0.22 * e, 1 - 0.2 * e]; }
@@ -1071,7 +1071,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.75 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.76 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1402,7 +1402,7 @@
   function placeOk(x, y) { const v = unpos(x, y); return x >= OX + PT[0][0] - 6 && v.a <= D.PLACE_MAX + 15 && Math.abs(v.l) <= 1.2 && y < FY + FH; }
   function tryAbsorb(srcId, dstId) {
     const s = G.unit(srcId), d = G.unit(dstId); if (!s || !d || s === d) return; if (s.lock) { toast('잠긴 유닛은 먹일 수 없어요'); return; }
-    S.tip = null; S.sel = null; const op = S.ab && S.ab.dst === d.id ? S.ab.open : 0; S.ab = Object.assign(abSnap(s, d), { phase: 'pick', t0: S.t, open: op });
+    S.tip = null; S.sel = null; if (S.toast && S.t - S.toast.t0 < 1.3) S.toast.t0 = Math.min(S.toast.t0, S.t - 1.3);   /* B-174 등장 이름표는 바로 흐려지기 시작(0.5초) */ const op = S.ab && S.ab.dst === d.id ? S.ab.open : 0; S.ab = Object.assign(abSnap(s, d), { phase: 'pick', t0: S.t, open: op });
     if (S.ab.kind === 'same') abDo('take'); else S.modal = { type: 'absorb', src: s.id, dst: d.id };   /* 같은 흔적은 고를 것이 없으니 바로 · 나머지는 고르기 */
   }
   function down(e) { e.preventDefault(); if (window.SND5) SND5.init(); const p = ptr(e), h = at(p.x, p.y); S.pressed = h; S.down = true;
@@ -1412,7 +1412,7 @@
     if (S.ab && S.ab.phase === 'done' && S.t - S.ab.t0 > 0.25) S.ab = null;   /* 결과를 보는 중에 다른 곳을 누르면 바로 닫힘 */
     const uid = h && h.fn && (h.fn.unit && h.z >= 1 ? h.fn.unit : (h.fn.unit || h.fn.field) ? unitAt(p.x, p.y) : null);   /* 겹쳐 있으면 누른 곳에 가장 가까운 유닛 */ if (S.tip && S.tip.id !== uid && p.y >= FY && p.y < FY + FH) S.tip = null; if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
   function move(e) { if (S.screen === 'tree' && S.tdrag) { treeMove(e, ptr(e)); return; }
-    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) S.drag.moved = true; if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
+    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (!S.drag.moved && Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) { S.drag.moved = true; if (S.absorb && S.tip && S.tip.id === S.drag.id) S.tip = null; }   /* B-174 흡수 모드에서 끌기 시작 = 능력치 창 바로 닫힘(받을 유닛 · 흡수 판을 가리지 않게). 흡수 아닐 때는 2026-12-01 오너 피드백 반영대로 손가락을 따라다님(verify5 5번) */ if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
       if (s0 && d0 && !s0.lock && (!S.ab || S.ab.phase !== 'peek' || S.ab.dst !== ov || S.ab.src !== s0.id)) { const op = S.ab && S.ab.phase === 'peek' ? S.ab.open : 0; S.ab = Object.assign(abSnap(s0, d0), { phase: 'peek', t0: S.t, open: op }); snd('card'); } } }
   function up(e) {
     const p = ptr(e), h = at(p.x, p.y), d = S.drag; S.drag = null; S.down = false;
