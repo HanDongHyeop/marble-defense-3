@@ -80,7 +80,7 @@
       this.openCell(i); this.dbl = false; T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
       if (T.picks >= T.max || !T.cells.some(c => !c.open)) { T.done = true; if (this.core('triple') && T.fams >= T.picks) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
       if (D.CORE_AT.includes(this.scr) && this.cores.length < 4 + this.diff) {
-        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node))); const opts = [];   /* 트리에서 연 코어만 */
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DRAW3 && (D.DRAW_CORE_NO || []).includes(k)));   /* v6.69 카드 뽑기에서 효과 없는 코어 빼기(D.DRAW_CORE_NO) */ const opts = [];   /* 트리에서 연 코어만 */
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
         if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); }   /* v6.23 고를 코어가 없으면 빈 창 대신 정수 +1(B-078) */
       }
@@ -150,7 +150,7 @@
       }
       if (this.core('triple') && picked.length && picked.every(j => D.FAM[sy(j)] || sy(j) === 'joker')) { this.ess += 1; this.emit({ t: 'gain', i: R.win, k: 'ess', v: 1 }); }
       const s0 = this.scr - T.picks; if (D.CORE_AT.some(a => a > s0 && a <= this.scr) && this.cores.length < 4 + this.diff) {   /* 코어 고르기: 고른 장 수로 센 문턱을 이번 묶음에서 넘었으면 */
-        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node))); const opts = [];
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DRAW3 && (D.DRAW_CORE_NO || []).includes(k)));   /* v6.69 카드 뽑기에서 효과 없는 코어 빼기(D.DRAW_CORE_NO) */ const opts = [];
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
         if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i: R.win, k: 'ess', v: 1 }); } }
       this.stat.draw = (this.stat.draw || 0) + 1; if (R.same >= 2) this.stat['same' + Math.min(3, R.same)] = (this.stat['same' + Math.min(3, R.same)] || 0) + 1;
