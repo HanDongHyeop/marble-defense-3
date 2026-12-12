@@ -985,7 +985,7 @@
   }
   function drawModalIn() {
     const M = S.modal; if (!M) return; const p0 = G && G.pending[0];
-    if (M.type === 'promo') { overlay(); const p = p0, u = p && G.unit(p.uid); if (!p || !u) { S.modal = null; return; }
+    if (M.type === 'promo') { overlay(); P.rect(0, BOT - 4, W, H - BOT + 4, 'rgba(10,6,14,0.6)');   /* v6.75 B-172: 창 아래(복권 · 탭)를 더 어둡게 — 단추 · 안내 글이 탭 위에 겹쳐 보이지 않게 */ const p = p0, u = p && G.unit(p.uid); if (!p || !u) { S.modal = null; return; }
       P.text(p.to === 2 ? '전직 · 갈래를 고르세요' : '3성 전직', W / 2, 30, C.y, { a: 'c', f: 'big', ol: 'full' }); P.text(D.unitName(u.fam, u.g, u.star, u.br) + ' Lv' + u.lv + ' · ' + D.GRADES[u.g], W / 2, 50, C.tx, { a: 'c' });
       if (p.to === 2) { for (let b = 0; b < 2; b++) promoCard(u, 2, b, 4 + b * 133, 64, 129, 190, () => { M.sel = b; }, M.sel === b); P.btn(60, 262, 150, 22, M.sel == null ? '카드를 누르세요' : '이 갈래로 전직', { col: 'green', on: M.sel != null, fn: () => { if (M.sel != null) { G.resolve(M.sel); S.modal = null; } }, z: 6 }); }
       else { promoCard(u, 3, u.br, 70, 64, 129, 190, () => { }, true); P.btn(60, 262, 150, 22, '3성으로 전직', { col: 'green', fn: () => { G.resolve(0); S.modal = null; }, z: 6 }); }
@@ -1071,7 +1071,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.74 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.75 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1335,7 +1335,7 @@
       if (S.drag && S.drag.moved) { const u = G.unit(S.drag.id); if (u) { const v = unpos(S.drag.x, S.drag.y + 6), ok = S.absorb ? false : placeOk(S.drag.x, S.drag.y + 6); SPR_SC = D.UNIT_SCALE; drawUnitArt(artOf(u), S.drag.x, S.drag.y + 6, 'front', { t: S.t, alpha: 0.9, sil: S.absorb ? (S.drag.over ? '#ffffff' : '#e2574f') : ok ? '#ffffff' : '#e2574f' }); SPR_SC = 1; } }
       if (S.ab && S.ab.phase !== 'pick') drawAbPanel();
       drawMiniTips(); drawTip(); drawOver();
-      if (!S.modal && G.phase === 'prep' && G.pending.length && !roulBusy(S.roul && S.roul.kind === 'lunch' ? 1.5 : 0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
+      if (!S.modal && G.phase === 'prep' && G.pending.length && !(S.ab && S.ab.phase === 'done') && !roulBusy(S.roul && S.roul.kind === 'lunch' ? 1.5 : 0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
       drawModal(); if (D.DRAW3 && !S.modal) drawLvB();   /* v6.66 Lv 표는 소환 알림(토스트)보다 위 */
       drawToasts();   /* v6.74 B-168 시스템 토스트 = 맨 위 층(창이 열려 있으면 전장 맨 위쪽) */
     }
@@ -1357,7 +1357,7 @@
     const peekOn = A.phase === 'peek' && S.drag && S.drag.moved && S.drag.over === A.dst, age = S.t - A.t0;
     if (A.phase === 'peek') { if (peekOn) A.open = Math.min(1, (A.open || 0) + 0.12); else { A.open = (A.open || 0) - 0.16; if (A.open <= 0) { S.ab = null; return; } } }
     else if (A.phase === 'pick') A.open = Math.min(1, (A.open || 0) + 0.12);
-    else { if (age > 1.05) { A.open -= 0.14; if (A.open <= 0) { S.ab = null; return; } } else A.open = Math.min(1, (A.open || 0) + 0.12); }
+    else { if (age > (G.pending.some(q => q.uid === A.dst && q.type === 'promo') ? 0.45 : 1.05)) { A.open -= 0.14;   /* v6.75 B-172: 전직이 걸린 흡수는 칸 번쩍 · LV 오름까지만(0.45초) 보이고 내려간 뒤 전직 창 */ if (A.open <= 0) { S.ab = null; return; } } else A.open = Math.min(1, (A.open || 0) + 0.12); }
     const ctx = P.ctx, y0 = BOT, w = W - 2, h = H - y0 - 1, off = Math.round((1 - easeO(A.open)) * (h + 4)), pick = A.phase === 'pick', done = A.phase === 'done', T = D.TRACE[A.k], fc = D.FAM[A.sFam], gc = D.GCOL[d.g];
     ctx.save(); ctx.translate(0, off); if (pick || done) { /* 고르는 동안은 아래 단추들을 가린다 */ }
     P.panel(1, y0, w, h, '#2f2738', '#7ed06a'); P.rect(2, y0 + 1, w - 2, 15, '#24402c'); P.icon('feed', 6, y0 + 4, 1, true); P.text(done ? '흡수 완료' : pick ? '흡수 — 어디에 넣을지 고르세요' : '흡수 미리보기 — 손을 떼면 고릅니다', 19, y0 + 4, '#b8f0a8');
