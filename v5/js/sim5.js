@@ -103,8 +103,9 @@
       else if (s === 'lunch') { const u = this.units.slice().sort((a, b) => b.lv - a.lv)[0]; if (u) { u.lv += m2; this.emit({ t: 'lvup', id: u.id, v: m2 }); this.checkPromo(u); } }
     }
     // ───── v6.63 B-135 ① 카드 뽑기 새 규칙(D.DRAW3 — 흐름서 M-30 · 오너 보정 2026-12-11 18:20). 켜기(묶음 값 한 번) → 3장 고르기(즉시 카드는 바로) → 룰렛으로 하나
+    drawMax() { const W = D.DRAW_MAX_W; if (W) for (const [k, v] of W) if (this.wave <= k) return v; return D.DRAW_MAX; }   /* v6.68 B-135 ④ 웨이브당 묶음 수 — 초반은 적게(F3-1 초반 0.7~1.2명) · 뒤로 갈수록 늘림 */
     drawCost() { return this.freeNext ? 0 : D.DRAW_COST[Math.min(this.scrWave, D.DRAW_COST.length - 1)]; }
-    canDraw() { const T = this.ticket; if (this.phase !== 'prep') return 'phase'; if (T && T.on) return 'on'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= D.DRAW_MAX) return 'max'; if (this.gold < this.drawCost()) return 'gold'; return ''; }
+    canDraw() { const T = this.ticket; if (this.phase !== 'prep') return 'phase'; if (T && T.on) return 'on'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.drawMax()) return 'max'; if (this.gold < this.drawCost()) return 'gold'; return ''; }
     drawOn() {   /* 켜기: 묶음 값을 한 번 냄. 판이 이미 쓰였으면 새 판(공짜) */
       const why = this.canDraw(); if (why) return { ok: false, why };
       if (!this.ticket || this.ticket.done || this.ticket.picks) this.newTicket(true);

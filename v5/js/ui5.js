@@ -26,7 +26,7 @@
   const buyable = () => D.TREE.filter(n => treeCan(n) && META.orig >= n.c).length + D.FAMS.filter(f => mastCan(f) && META.orig >= D.MAST.cost[mastLv(f)]).length;   /* 지금 기원석으로 살 수 있는 것 수(로비 · 결과 화면 알림) */
   const save = () => { try { localStorage.setItem(META_KEY, JSON.stringify(META)); } catch (e) { } };
   const q = new URLSearchParams(location.search);
-  if (q.get('draw') === '1') D.DRAW3 = 1;   /* v6.65 B-135 ② 카드 뽑기 화면 미리 보기(?draw=1) — 경제(B-135 ④)를 맞추고 봇 승률을 본 뒤 기본으로 켬 */
+  if (q.get('draw') === '1') D.DRAW3 = 1; if (q.get('draw') === '0') D.DRAW3 = 0;   /* v6.68 기본 = 카드 뽑기(B-135 ④). ?draw=0 = 옛 한 칸 긁기(비교 · 옛 시험용) */
   const snd = (n, gap) => { if (window.SND5 && n) SND5.play(n, gap); };
   const rr = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
   // ───── 자리(전장)
@@ -759,7 +759,7 @@
       if (overCap) { /* B-122: r_warn 양 끝 줄무늬(약 11px)에 글자가 걸리지 않게 = 글 폭은 띠 폭 − 26 */ P.nine('r_warn', 4, y0 + 19 + th / 2 - 10, tw, 20) || P.panel(4, y0 + 19 + th / 2 - 9, tw, 18, '#5a2028', '#e2574f'); S.capTw = tw - 26; P.text(S.capMsg = ['한도 초과 · 긁기 멈춤(흡수하거나 전투)', '한도 초과 · 흡수하거나 전투', '한도 초과 · 흡수나 전투'].find(m => P.tw(m) <= tw - 26) || '한도 초과', 4 + tw / 2, y0 + 19 + th / 2 - 4, '#ffd0c8', { a: 'c' }); } }
   }
   // ───── v6.65 B-135 ② 카드 뽑기 화면(흐름서 M-30). D.DRAW3 일 때만. 룰렛 포커스 테는 프로토타입(코드 임시 그림) — B-135 ③에서 그린 시트로 바꿈
-  const DWHY = { gold: '골드 부족', cap: '한도 초과', max: '이번 웨이브 끝', pending: '카드 먼저', phase: '' }, DWHY_L = { gold: '골드가 모자라요', cap: '유닛이 한도를 넘었어요 · 흡수로 줄이기', max: '이번 웨이브는 다 뽑았어요', pending: '카드를 먼저 고르세요' };
+  const DWHY = { gold: '골드 부족', cap: '한도 초과', max: '다음 웨이브에', pending: '카드 먼저', phase: '' }, DWHY_L = { gold: '골드가 모자라요', cap: '유닛이 한도를 넘었어요 · 흡수로 줄이기', max: '이번 웨이브는 다 뽑았어요', pending: '카드를 먼저 고르세요' };
   const roulBusy = pad => !!(D.DRAW3 && S.roul && S.t < S.roul.end + pad);
   const roulNow = () => !!(D.DRAW3 && S.roul && S.roul.at === S.t);
   function drawBox(x, y, w, prep, dealing) {
@@ -840,7 +840,7 @@
   function drawBoardState(y0, tw, th) {   /* 판 켜짐/꺼짐 · 룰렛 동안 후보만 밝게 */
     const T = G.ticket, R = S.roul, fx = S.drawOnFx, ctx = P.ctx, showRes = T.done && R && S.t < R.end + (R.kind === 'jack' ? 1.9 : 1.2);   /* B-151 잭팟은 판 결과를 0.7초 더 */
     if (!T.on && !showRes) { for (let i = 0; i < T.n; i++) { const rc = cellRect(i); ctx.globalAlpha = 0.5; P.rect(rc.x - 1, rc.y - 1, rc.s + 2, rc.s + 2, '#140f19'); } ctx.globalAlpha = 1;
-      const wy = G.canDraw(); let lb = wy === 'gold' ? '골드 부족 · 전투로 벌기' : wy === 'max' ? '이번 웨이브 끝 · 전투!' : wy === 'cap' ? '한도 초과 · 흡수나 전투' : T.done ? '다시 뽑기를 켜세요' : '카드 뽑기를 켜세요'; if (wy && wy !== 'phase' && P.tw(lb, 'big') + 24 > tw - 8) lb = wy === 'gold' ? '골드 부족' : wy === 'max' ? '웨이브 끝' : wy === 'cap' ? '한도 초과' : lb; if (P.tw(lb, 'big') + 24 > tw - 8) lb = '뽑기를 켜세요'; const br = 0.7 + 0.3 * Math.sin(S.t * 5.24); const fb = P.tw(lb, 'big') + 24 <= tw - 8 ? 'big' : 'n', bw2 = Math.min(tw - 8, P.tw(lb, fb) + 24), bx2 = Math.round(4 + tw / 2 - bw2 / 2), by2 = Math.round(y0 + 19 + th / 2 - 10); P.nine('r_tut', bx2, by2, bw2, 20) || P.panel(bx2, by2, bw2, 20, '#3b3142', '#8a6a2e'); ctx.globalAlpha = br; P.text(lb, 4 + tw / 2, by2 + (fb === 'big' ? 3 : 6), '#fff', { a: 'c', f: fb, ol: true });   /* 작은 화면은 작은 글꼴(띠 안에) */ ctx.globalAlpha = 1; return; }   /* 안내 띠 = 그린 띠(r_tut) 위에 */
+      const wy = G.canDraw(); let lb = wy === 'gold' ? '골드 부족 · 전투로 벌기' : wy === 'max' ? '이번 웨이브 뽑기 끝 · 전투!' : wy === 'cap' ? '한도 초과 · 흡수나 전투' : T.done ? '다시 뽑기를 켜세요' : '카드 뽑기를 켜세요'; if (wy && wy !== 'phase' && P.tw(lb, 'big') + 24 > tw - 8) lb = wy === 'gold' ? '골드 부족' : wy === 'max' ? '뽑기 끝' : wy === 'cap' ? '한도 초과' : lb; if (P.tw(lb, 'big') + 24 > tw - 8) lb = '뽑기를 켜세요'; const br = 0.7 + 0.3 * Math.sin(S.t * 5.24); const fb = P.tw(lb, 'big') + 24 <= tw - 8 ? 'big' : 'n', bw2 = Math.min(tw - 8, P.tw(lb, fb) + 24), bx2 = Math.round(4 + tw / 2 - bw2 / 2), by2 = Math.round(y0 + 19 + th / 2 - 10); P.nine('r_tut', bx2, by2, bw2, 20) || P.panel(bx2, by2, bw2, 20, '#3b3142', '#8a6a2e'); ctx.globalAlpha = br; P.text(lb, 4 + tw / 2, by2 + (fb === 'big' ? 3 : 6), '#fff', { a: 'c', f: fb, ol: true });   /* 작은 화면은 작은 글꼴(띠 안에) */ ctx.globalAlpha = 1; return; }   /* 안내 띠 = 그린 띠(r_tut) 위에 */
     if (T.on && fx) { const a0 = S.t - fx.t0 - 0.45; if (a0 < 0.6) for (let i = 0; i < T.n; i++) { const k = Math.min(1, Math.max(0, (a0 - i * 0.04) / 0.2)); if (k < 1) { const rc = cellRect(i); ctx.globalAlpha = 0.5 * (1 - k); P.rect(rc.x - 1, rc.y - 1, rc.s + 2, rc.s + 2, '#140f19'); } } ctx.globalAlpha = 1; }   /* 켜짐: 왼쪽 위부터 0.04초 간격 물결로 밝아짐 */
     if (!R || !T.done || S.t < R.t0 - 0.25) return;
     const d = Math.min(1, (S.t - (R.t0 - 0.25)) / 0.2), fade = S.t > R.end + 0.9 ? Math.max(0, 1 - (S.t - R.end - 0.9) / 0.3) : 1, ffade = S.t > R.end + 0.4 ? Math.max(0, 1 - (S.t - R.end - 0.4) / 0.3) : 1;
@@ -1032,7 +1032,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.67 · 2026-12-11', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.68 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
