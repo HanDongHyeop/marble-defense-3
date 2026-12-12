@@ -8,6 +8,12 @@
   D.STAR3 = [12, 14, 18, 20, 28];  // 3성 전직 레벨
   D.TRACE_SLOTS = [1, 2, 3, 4, 5]; // 등급별 흔적 칸
   D.CONV_LV = [1, 2, 3, 5, 8];     // 흔적을 레벨로 바꿀 때 덤(먹힌 쪽 등급)
+  /* v6.73 B-159 오너 답(2026-12-12 16:10): 흡수하면 먹힌 유닛의 레벨이 반영된다(Slotbound 01 3-4 — 먹힌 레벨만큼 · 고급 +1 덤 · 레벨로 전환은 +1 더 · 높은 레벨은 조금 덜).
+     받기 = 먹힌 레벨 몫 + 등급 덤(CONV_LV − 1 = 일반 0 · 희귀 1 · 영웅 2 · 전설 4 · 신화 7) · 레벨로 = 받기 + 1. 먹힌 레벨 몫 = Lv10까지 그대로, 넘는 레벨은 ABS_HI배.
+     LV1을 먹이면 레벨로 값은 옛 규칙과 같다(2 · 3 · 4 · 6 · 9). 되돌리기 = D.ABS_OLD = 1(받기 +1 · 레벨로 1 + CONV_LV, 먹힌 레벨 무시) */
+  D.DIFF_HP = [1, 1.1, 1.1];   // 난이도별 몬스터 생명력 곱(쉬움 · 보통 · 어려움) — v6.73 B-159 먹힌 레벨 반영으로 보통 승률이 오른 만큼 되돌림(battle5: 1.1이면 설원 보통 22 → 17 · 화산 18 → 14 /40, 옛 11 · 12). 어려움은 같은 이유로 같은 값(측정 안 함). 되돌리기 = [1, 1, 1]
+  D.ABS_HI = 0.6; D.ABS_OLD = 0; D.ABS_GBMAX = 99;   // ABS_GBMAX = 받기 등급 덤 상한(측정 손잡이)
+  D.absorbTake = function (lv, g) { if (D.ABS_OLD) return 1; const L = Math.max(1, lv | 0), e = L <= 10 ? L : Math.round(10 + (L - 10) * D.ABS_HI); return e + Math.min(D.CONV_LV[g] - 1, D.ABS_GBMAX); };
   // 계열: base = 일반 1성 [생명력, 공격력, 공속, 사거리]. 공속 30 = 1초에 한 번. 사거리 50~70 = 근접
   // 2026-12-02 오너: 계열 차이가 미미하다 → 생명력 38~96(2.5배) · 공속 15~54 · 사거리 50/60/140/180/230 으로 다섯이 다 다르게(슬롯바운드 일반 1성: 생명력 40~120 · 공격 8~23). 이전 = 80,9,30,50 / 62,13,28,70 / 44,9,26,220 / 40,6,44,250 / 48,15,20,200
   D.FAM = {
@@ -101,9 +107,10 @@
      Slotbound 판독(autodev/log/star_level_20261212.md): 별 전 레벨당 체력 +3% · 공격 +2%(기본값 기준) / 3성(MAX) 뒤 레벨당 체력 +0.9% · 공격 +0.75%(스파르타 LV19→101 등, 같은 기준) = 0.30~0.37배.
      우리: 별 전 +1.5/1/0.5%(그대로) · 3성 문턱(STAR3) 넘은 레벨은 그 1/3 · LV_MAX에서 멈춤. 되돌리기 = D.LV_POST3 = 1 · D.LV_MAX = 9999(옛 'Lv30 뒤 절반'은 이 판에서 없앰) */
   D.LV_MAX = 100; D.LV_POST3 = 1 / 3;
+  D.LV_STEP = [0.015, 0.01, 0.005];   // 별 전 레벨당 [생명력, 공격력, 공속] — Slotbound +3 · +2 · +1%와 비율(3 : 2 : 1) 같음, 절대값은 절반(v6.73 B-159 ② 판단: 측정 = autodev/log/star_level_20261212.md 7절)
   D.lvMul = function (lv, star, g) {   // 레벨 보너스 [생명력, 공격력, 공속]
     lv = Math.min(lv, D.LV_MAX); const t = star >= 3 && g != null ? D.STAR3[g] : 1e9, n = Math.min(lv, t) - 1 + Math.max(0, lv - t) * D.LV_POST3;
-    return [1 + n * 0.015, 1 + n * 0.01, 1 + n * 0.005];
+    return [1 + n * D.LV_STEP[0], 1 + n * D.LV_STEP[1], 1 + n * D.LV_STEP[2]];
   };
   D.unitName = (fam, g, star, br) => { const l = D.LINE[fam][g]; return star === 1 ? l.n : star === 2 ? l.br[br].n2 : l.br[br].n3; };
   D.unitArt = (fam, g, star, br) => { const l = D.LINE[fam][g]; if (star === 1) return { art: l.art, own: true };

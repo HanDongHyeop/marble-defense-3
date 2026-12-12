@@ -223,15 +223,15 @@
     factions() { const c = {}; for (const u of this.units) { const f = D.factionOf(u.fam, u.g, u.star, u.br); if (!f) continue; (c[f] = c[f] || new Set()).add(u.fam + u.g + u.br); } const o = {}; for (const k in D.FACTION) { const n = c[k] ? c[k].size : 0; o[k] = { n, lv: n >= 4 ? 2 : n >= 2 ? 1 : 0, v: n >= 4 ? D.FACTION[k].v[1] : n >= 2 ? D.FACTION[k].v[0] : 0 }; if (!this.has(D.FACTION_NODE[k])) o[k] = { n: 0, lv: 0, v: 0 };   /* 트리에서 연 진영만 */ } return o; }
     tv(u, k) { const t = u.traces.find(x => x.k === k); return t ? D.TRACE[k].v[t.lv - 1] * (1 + 0.2 * this.item('horn')) : 0; }
     absorbInfo(src, dst) {
-      const k = D.LINE[src.fam][src.g].tr, ex = dst.traces.find(t => t.k === k), slots = D.TRACE_SLOTS[dst.g], conv = 1 + D.CONV_LV[src.g];
-      return { k, conv, kind: ex ? (ex.lv < 5 ? 'same' : 'max') : dst.traces.length < slots ? 'empty' : 'full', lv: ex ? ex.lv : 0 };
+      const k = D.LINE[src.fam][src.g].tr, ex = dst.traces.find(t => t.k === k), slots = D.TRACE_SLOTS[dst.g], take = D.absorbTake(src.lv, src.g), conv = D.ABS_OLD ? 1 + D.CONV_LV[src.g] : take + 1;   /* v6.73 B-159 먹힌 레벨 반영 */
+      return { k, conv, take, kind: ex ? (ex.lv < 5 ? 'same' : 'max') : dst.traces.length < slots ? 'empty' : 'full', lv: ex ? ex.lv : 0 };
     }
     absorb(srcId, dstId, choice, idx) {   // choice: take(받기 · 같은 흔적 올리기) | swap(바꾸기 idx) | conv(레벨로)
       const s = this.unit(srcId), d = this.unit(dstId); if (!s || !d || s === d || this.phase !== 'prep') return { ok: false };
       const I = this.absorbInfo(s, d); if (I.kind === 'max' || (I.kind === 'full' && choice === 'take')) choice = choice === 'swap' ? 'swap' : 'conv';
       if (I.kind === 'max') choice = 'conv';
       if (choice === 'conv') d.lv += I.conv;
-      else { d.lv += 1; const amp = this.core('amp') && this.rnd() < 0.25 ? 1 : 0;
+      else { d.lv += I.take; const amp = this.core('amp') && this.rnd() < 0.25 ? 1 : 0;
         if (I.kind === 'same') { const t = d.traces.find(t => t.k === I.k); t.lv = Math.min(5, t.lv + 1 + amp); }
         else if (I.kind === 'empty') d.traces.push({ k: I.k, lv: 1 + amp });
         else d.traces[idx || 0] = { k: I.k, lv: 1 + amp }; }
@@ -284,7 +284,7 @@
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
       this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
-      const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul * ((D.WAVE_HPX || [])[this.wave] || 1), am = D.waveAtk(this.wave) * ST.atk * ((D.WAVE_ATX || [])[this.wave] || 1);   /* v6.72 B-166 웨이브별 곱 */ let n = 0; this.curMul = mul; this.curAtk = am;
+      const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul * ((D.WAVE_HPX || [])[this.wave] || 1) * (this.diff ? (D.DIFF_HP || [])[this.diff] || 1 : 1), am = D.waveAtk(this.wave) * ST.atk * ((D.WAVE_ATX || [])[this.wave] || 1);   /* v6.72 B-166 웨이브별 곱 */ let n = 0; this.curMul = mul; this.curAtk = am;
       const set = D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt;
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
       if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }

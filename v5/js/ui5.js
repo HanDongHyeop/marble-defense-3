@@ -1038,7 +1038,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.72 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.73 · 2026-12-12', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1318,7 +1318,7 @@
   function ptr(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
   // ───── 흡수 판(v6.12): 끌어서 받을 유닛과 겹치는 순간 아래에서 올라와 '어느 칸에 무엇이 들어가는지'를 미리 보여 준다(peek). 손을 떼면 고르기(pick), 확인하면 칸이 채워지는 움직임(done) 뒤 내려간다
   const easeO = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3), easeB = k => { k = Math.max(0, Math.min(1, k)); const c = 1.70158; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
-  function abSnap(s, d) { const I = G.absorbInfo(s, d); return { src: s.id, dst: d.id, sArt: artOf(s), sName: D.unitName(s.fam, s.g, s.star, s.br), sFam: s.fam, k: I.k, kind: I.kind, conv: I.conv, lv0: d.lv, tr0: d.traces.map(t => ({ k: t.k, lv: t.lv })), row: I.kind === 'same' ? d.traces.findIndex(t => t.k === I.k) : I.kind === 'empty' ? d.traces.length : -1 }; }
+  function abSnap(s, d) { const I = G.absorbInfo(s, d); return { src: s.id, dst: d.id, sArt: artOf(s), sName: D.unitName(s.fam, s.g, s.star, s.br), sFam: s.fam, k: I.k, kind: I.kind, conv: I.conv, take: I.take, lv0: d.lv, tr0: d.traces.map(t => ({ k: t.k, lv: t.lv })), row: I.kind === 'same' ? d.traces.findIndex(t => t.k === I.k) : I.kind === 'empty' ? d.traces.length : -1 }; }
   function abDo(choice, idx) {   /* 확인: 규칙 적용 → 결과 움직임 */
     const A = S.ab; if (!A) return; const s = G.unit(A.src), d = G.unit(A.dst); if (!s || !d) { S.ab = null; S.modal = null; return; }
     const r = G.absorb(s.id, d.id, choice, idx); S.modal = null; if (!r.ok) { S.ab = null; return; }
@@ -1339,9 +1339,9 @@
     for (let i = 0; i < 3; i++) { const ph = (S.t * 3 + i * 0.33) % 1, ax = 50 + i * 7; ctx.globalAlpha = done ? 0.2 : 0.3 + 0.7 * (1 - ph); P.text('›', ax, y + 13, '#7ed06a', { f: 'big' }); } ctx.globalAlpha = 1;
     P.inset(74, y, 40, 40, '#1a1520'); P.frame(74, y, 40, 40, gc); { const pop = done && age < 0.3 ? -Math.sin(age / 0.3 * Math.PI) * 3 : 0; drawUnitArt(artOf(d), 94, y + 37 + pop, 'front', { t: S.t }); }
     P.text(D.unitName(d.fam, d.g, d.star, d.br), 120, y + 1, '#fff'); P.stars(120, y + 12, d.star, 3, 1);
-    { const add = A.kind === 'max' || A.choice === 'conv' ? A.conv : 1, shown = done ? Math.min(A.lv1, A.lv0 + Math.ceil((A.lv1 - A.lv0) * Math.min(1, age / 0.3))) : A.lv0, pop = done && age < 0.35 ? Math.round(-Math.sin(age / 0.35 * Math.PI) * 4) : 0;
+    { const add = A.kind === 'max' || A.choice === 'conv' ? A.conv : A.take, shown = done ? Math.min(A.lv1, A.lv0 + Math.ceil((A.lv1 - A.lv0) * Math.min(1, age / 0.3))) : A.lv0, pop = done && age < 0.35 ? Math.round(-Math.sin(age / 0.35 * Math.PI) * 4) : 0;
       P.text('LV', 120, y + 26, C.dim); P.text(String(shown), 134, y + 22 + pop, done ? '#b8f0a8' : '#fff', { f: 'big', ol: 'full' });
-      if (!done) { const bob = Math.floor(S.t * 3) % 2; P.text(A.lv0 >= D.LV_MAX ? 'MAX' : '+' + (pick && A.kind === 'full' ? '1 또는 ' + A.conv : add), 136 + P.tw(String(shown), 'big') + 4, y + 26 - bob, A.lv0 >= D.LV_MAX ? C.y : '#7ed06a'); }   /* v6.70 B-159 LV 100이면 +n 대신 MAX */
+      if (!done) { const bob = Math.floor(S.t * 3) % 2; P.text(A.lv0 >= D.LV_MAX ? 'MAX' : '+' + (pick && A.kind === 'full' ? A.take + ' 또는 ' + A.conv : add), 136 + P.tw(String(shown), 'big') + 4, y + 26 - bob, A.lv0 >= D.LV_MAX ? C.y : '#7ed06a'); }   /* v6.70 B-159 LV 100이면 +n 대신 MAX */
       else if (age < 0.9 && A.lv1 > A.lv0) { ctx.globalAlpha = Math.max(0, 1 - age / 0.9); P.text('+' + (A.lv1 - A.lv0), 136 + P.tw(String(shown), 'big') + 4, y + 26 - Math.round(age * 10), '#7ed06a'); ctx.globalAlpha = 1; } }
     // 넘어가는 흔적
     y += 52; P.inset(4, y, w - 6, 28, '#241d2b'); P.rect(5, y + 1, 3, 26, fc.col); P.icon(fc.sym, 11, y + 3, 1, true); P.text('넘어가는 흔적', 24, y + 3, C.o); P.text(A.k + ' Ⅰ', 24 + P.tw('넘어가는 흔적') + 6, y + 3, C.y); if (T) P.wrap(T.d.replace('{v}', T.v[0]), 11, y + 15, w - 20, C.tx);
