@@ -74,8 +74,8 @@
       const cost = this.scratchCost(); this.gold -= cost; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
       this.scr++; this.stat.scr++;
       const T = this.ticket;
-      if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }
-      if (!this.units.length && !T.cells[i].peek && !D.FAM[T.cells[i].sym] && T.cells[i].sym !== 'joker') { const j = T.cells.findIndex(c => !c.open && !c.peek && D.FAM[c.sym]); if (j >= 0) [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; }   /* v6.51 유닛이 하나도 없으면 이번 긁기는 반드시 유닛(유닛 칸을 줄여 첫 웨이브에 0명으로 막히는 일 방지 — 전투는 유닛이 있어야 시작) */
+      if (this.core('first') && T.opened === 0 && !D.FAM[T.cells[i].sym]) { const j = T.cells.findIndex(c => !c.open && D.FAM[c.sym]); if (j >= 0) { [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; [T.cells[i].was, T.cells[j].was] = [T.cells[j].was, T.cells[i].was]; } }
+      if (!this.units.length && !T.cells[i].peek && !D.FAM[T.cells[i].sym] && T.cells[i].sym !== 'joker') { const j = T.cells.findIndex(c => !c.open && !c.peek && D.FAM[c.sym]); if (j >= 0) { [T.cells[i].sym, T.cells[j].sym] = [T.cells[j].sym, T.cells[i].sym]; [T.cells[i].was, T.cells[j].was] = [T.cells[j].was, T.cells[i].was]; } }   /* v6.51 유닛이 하나도 없으면 이번 긁기는 반드시 유닛(유닛 칸을 줄여 첫 웨이브에 0명으로 막히는 일 방지 — 전투는 유닛이 있어야 시작) */
       { const lk = this.luck; if (lk) { const hit = T.cells[i].sym === lk; this.luck = null; this.luckUsed = true; this.dbl = hit; this.stat.luck = (this.stat.luck || 0) + (hit ? 1 : 0); this.emit({ t: 'luck', i, hit, sym: lk }); } }   /* 행운: 고른 그림이 이 칸이면 효과 2배 · 아니면 그냥 지나감(웨이브에 한 번) */
       this.openCell(i); this.dbl = false; T.picks++; { const c = T.cells[i], sy = c.as || c.sym; if (D.FAM[sy]) T.fams = (T.fams || 0) + 1; if (sy === 'blank' && this.core('refund') && cost) { this.gold += cost; this.emit({ t: 'gain', i, k: 'gold', v: cost }); } }
       if (T.picks >= T.max || !T.cells.some(c => !c.open)) { T.done = true; if (this.core('triple') && T.fams >= T.picks) { this.ess += 1; this.emit({ t: 'gain', i, k: 'ess', v: 1 }); } }
@@ -121,7 +121,7 @@
     drawPick(i) {   /* 한 장 고르기: 유닛 · 조커 · 도시락은 후보로 남고, 돋보기 · 정수 · 한 번 더(+1장) · 금화는 바로 */
       const T = this.ticket; if (!T || !T.on) return { ok: false, why: 'off' }; if (this.pending.length) return { ok: false, why: 'pending' }; const c = T.cells[i]; if (!c || c.open) return { ok: false, why: 'open' };
       const isU = x => !!D.FAM[x.sym] || x.sym === 'joker';
-      if (!c.peek && !isU(c) && ((this.core('first') && T.opened === 0) || (!this.units.length && !T.cells.some(x => x.pick && isU(x))))) { const j = T.cells.findIndex(x => !x.open && !x.peek && D.FAM[x.sym]); if (j >= 0) [c.sym, T.cells[j].sym] = [T.cells[j].sym, c.sym]; }   /* 유닛이 하나도 없으면 묶음에 유닛 후보 하나는 꼭(전투는 유닛이 있어야 시작) */
+      if (!c.peek && !isU(c) && ((this.core('first') && T.opened === 0) || (!this.units.length && !T.cells.some(x => x.pick && isU(x))))) { const j = T.cells.findIndex(x => !x.open && !x.peek && D.FAM[x.sym]); if (j >= 0) { [c.sym, T.cells[j].sym] = [T.cells[j].sym, c.sym]; [c.was, T.cells[j].was] = [T.cells[j].was, c.was]; } }   /* v6.80 B-184: was(꽝에서 바뀐 칸 표시)도 같이 바꿈 — 안 바꾸면 화면은 환불 동전을 그리는데 실제로는 유닛 후보가 됨(플레이 테스트 2026-12-13) */   /* 유닛이 하나도 없으면 묶음에 유닛 후보 하나는 꼭(전투는 유닛이 있어야 시작) */
       c.open = true; c.peek = false; c.pick = true; T.opened++; T.picks++; this.scr++; this.stat.scr++;
       const s = c.sym; if (D.FAM[s]) c.g = this.rollGrade();
       this.emit({ t: 'open', i, sym: s, as: s, g: c.g, draw: 1 });
