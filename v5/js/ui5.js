@@ -425,7 +425,7 @@
   function goldFly(i, v, n, dl, lk) { const r = cellRect(i), K = { v }; for (let q = 0; q < n; q++) S.cfly.push({ lk, x0: r.x + r.s / 2 + (q - (n - 1) / 2) * 5, y0: r.y + r.s / 2 - 3, t0: S.t + 0.42 + (dl || 0) + q * (n > 3 ? 0.05 : 0.07), K, last: q === n - 1 }); }   /* 금화 칸: 금화 1개(금화 3) · 3개(금화 10)가 차례로 HUD 골드로 */
   function pump() {
     if (S.sq.length) { for (const q of S.sq) if (S.t >= q.at) snd(q.n); S.sq = S.sq.filter(q => S.t < q.at); }
-    if (S.sumq.length) { const go = S.sumq.filter(q => S.t >= q.at); S.sumq = S.sumq.filter(q => S.t < q.at); for (const q of go) { const u = G.unit(q.id); if (u) { summonFx(u, q.cell, q.lk, q.up); if (q.sub && S.toast) S.toast.sub = q.sub === 'two' ? '같은 그림 2장 · 금화 +' + ((S.roul && S.roul.gold) || 0) : q.sub === 'miss' ? '아깝다! 같은 그림 2장이 빗나감' : '카드 3장에서 뽑힘'; } }   /* B-151 알림 둘째 줄 = 이번 결과(검토 지적: 결과와 상관없는 문구 · 액수 없음) */ }   /* B-071 ④ 뜸 뒤에 소환 연출 */
+    if (S.sumq.length) { const go = S.sumq.filter(q => S.t >= q.at); S.sumq = S.sumq.filter(q => S.t < q.at); for (const q of go) { const u = G.unit(q.id); if (u) { summonFx(u, q.cell, q.lk, q.up); if (q.sub && S.toast) S.toast.sub = q.sub === 'two' ? '같은 그림 2장 · 금화 +' + ((S.roul && S.roul.gold) || 0) : q.sub === 'miss' ? '아깝다! 같은 그림 2장이 빗나감' : '카드 ' + ((S.roul && S.roul.picked && S.roul.picked.length) || 3) + '장 중 1장 당첨'; } }   /* B-151 알림 둘째 줄 = 이번 결과(검토 지적: 결과와 상관없는 문구 · 액수 없음) */ }   /* B-071 ④ 뜸 뒤에 소환 연출 */
     if (S.dly && S.dly.length) { const go = S.dly.filter(q => S.t >= q.at); S.dly = S.dly.filter(q => S.t < q.at); for (const q of go) q.fn(); }   /* v6.65 룰렛 뒤로 미룬 일 */
     if (G.ev.length) { markSeen(); S.dirty = true; }
     { const ro = D.DRAW3 && G.ev.find(e => e.t === 'roulette'); if (ro) roulStart(ro); }
@@ -794,7 +794,7 @@
     const sc = pf < 0.08 ? 0.94 : pf < 0.45 ? 0.94 + 0.06 * (pf - 0.08) / 0.37 : pf < 0.67 ? 1 + 0.2 * Math.sin((pf - 0.45) / 0.22 * Math.PI) : can ? 1 + 0.02 * (1 + Math.sin(S.t * 5.24)) : 1, cx = x + w / 2, cy = y + 15;   /* 켤 수 있으면 숨 쉼(1.0 ↔ 1.04, 1.2초) · 켤 때 눌림 0.94 → 켜짐 '팡' 1.2 */
     ctx.save(); ctx.translate(cx + sx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
     const rb = roulBusy(0); P.btn(x, y, w, 30, '', { col: on || rb ? 'green' : can ? 'gold' : 'off', on: on || can || rb });
-    if (rb) { P.text('당첨!', cx, y + 5, '#fff', { a: 'c', ol: 'full' }); P.text('1명 소환', cx, y + 17, '#e8ffd8', { a: 'c', ol: true }); }
+    if (rb) { const R0 = S.roul, jd = S.t >= R0.t0; P.text(!jd ? '여는 중…' : R0.none ? '소환 없음' : '당첨!', cx, y + 5, '#fff', { a: 'c', ol: 'full' }); P.text(!jd ? '고른 ' + ((R0.picked && R0.picked.length) || 3) + '장 중 1장 당첨' : R0.none ? '이번엔 빗나감' : '1명 소환', cx, y + 17, '#e8ffd8', { a: 'c', ol: true }); }   /* B-186(플레이 테스트 2026-12-13 셋 다): 판정 전(3장째 공개 · 숨)에는 '당첨!'을 미리 띄우지 않고 규칙 한 줄 · 판정 뒤에 결과 */
     else if (on) { P.text('고르는 중 ' + T.picks + '/' + T.max, cx, y + 5, '#fff', { a: 'c', ol: 'full' }); P.text(T.picks ? (T.max > D.DRAW_PICKS ? '한 번 더 · +1장' : '다 고르면 1명 소환') : '누르면 끄기(환불)', cx, y + 17, '#e8ffd8', { a: 'c', ol: true }); }
     else { P.text('카드 ' + D.DRAW_PICKS + '장 뽑기', cx, y + 5, can ? '#fff' : '#b8aec2', { a: 'c', ol: 'full' }); if (why && why !== 'phase' && DWHY[why] && why !== 'gold') P.text(DWHY[why], cx, y + 17, '#ff9c8c', { a: 'c', ol: true }); else { const s = val ? String(val) : '공짜', tw2 = P.tw(s) + 11, ix = Math.round(cx - tw2 / 2); P.iconC('gold', ix + 4, y + 21, 1, true); P.text(s, ix + 11, y + 17, val ? (nd < 0.3 && (nd * 12 | 0) % 2 ? '#fff' : why === 'gold' ? C.r : C.y) : C.g, { ol: 'full' }); if (why === 'gold') P.text('모자람', x + w - 4, y + 17, C.r, { a: 'r' }); } }   /* 골드 부족 = 값 숫자 빨강 + '모자람'(값은 그대로 보임) */
     ctx.restore();
@@ -1061,7 +1061,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.81 · 2026-12-13', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.82 · 2026-12-13', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
