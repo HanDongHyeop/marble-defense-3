@@ -789,7 +789,7 @@
   const roulBusy = pad => !!(D.DRAW3 && S.roul && S.t < S.roul.end + pad);
   const roulNow = () => !!(D.DRAW3 && S.roul && S.roul.at === S.t);
   function drawBox(x, y, w, prep, dealing) {
-    const T = G.ticket, on = !!(T && T.on), why = on ? '' : G.canDraw(), val = G.drawCost(), can = !why && prep && !dealing && !roulBusy(0), ctx = P.ctx;
+    const T = G.ticket, on = !!(T && T.on), why = on ? '' : G.canDraw(), val = G.drawCost(), can = !why && prep && !roulBusy(0), ctx = P.ctx;   /* v6.79 B-178: 새 판 나눠 주기 연출 중에도 켤 수 있게 보임(누르면 연출을 건너뜀) */
     const nd = S.drawNo ? S.t - S.drawNo.t0 : 9, sx = nd < 0.3 ? Math.round(Math.sin(nd * 63) * 6 * (1 - nd / 0.3)) : 0, pf = S.drawOnFx ? S.t - S.drawOnFx.t0 : 9;
     const sc = pf < 0.08 ? 0.94 : pf < 0.45 ? 0.94 + 0.06 * (pf - 0.08) / 0.37 : pf < 0.67 ? 1 + 0.2 * Math.sin((pf - 0.45) / 0.22 * Math.PI) : can ? 1 + 0.02 * (1 + Math.sin(S.t * 5.24)) : 1, cx = x + w / 2, cy = y + 15;   /* 켤 수 있으면 숨 쉼(1.0 ↔ 1.04, 1.2초) · 켤 때 눌림 0.94 → 켜짐 '팡' 1.2 */
     ctx.save(); ctx.translate(cx + sx, cy); ctx.scale(sc, sc); ctx.translate(-cx, -cy);
@@ -800,7 +800,8 @@
     ctx.restore();
     if (pf >= 0.4 && pf < 0.85) { const k = (pf - 0.4) / 0.45; if (!DFX('burst', cx, y + 15, 56 + k * 60, 56 + k * 60, (1 - k) * 1.0, k * 0.8, 1)) { ctx.globalAlpha = 1 - k; P.frame(x - 2 - Math.round(k * 6), y - 2 - Math.round(k * 6), w + 4 + Math.round(k * 12), 34 + Math.round(k * 12), '#fff3c4'); ctx.globalAlpha = 1; } }   /* v6.66 켜짐 '팡' = 그린 빛살(GPT 시트) */
     P.hit(x, y, w, 30, () => {
-      if (!prep || dealing || roulBusy(0)) return;
+      if (!prep || roulBusy(0)) return;
+      if (dealing || S.deal) S.deal = null;   /* v6.79 B-178(QA 20261212_2320 c1): 새 판 연출 1.7초 동안 누름이 소리 · 알림 없이 버려지던 것 → 연출을 끝으로 건너뛰고 그대로 켬(섞는 그림은 연출일 뿐 — 실제 자리는 이미 정해짐) */
       if (on) { const r = G.drawOff(); if (r.ok) { saveT = -9; snd('card'); S.drawOnFx = null; } else toast('카드를 마저 고르세요'); return; }
       const r = G.drawOn(); if (r.ok) { saveT = -9; snd('coin'); S.drawOnFx = { t0: S.t }; S.roul = null; } else { S.drawNo = { t0: S.t }; snd('thud'); if (r.why === 'gold') S.hudNo = { t0: S.t }; if (DWHY_L[r.why]) toast(DWHY_L[r.why]); } }, 1, '카드 뽑기');
   }
@@ -1060,7 +1061,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v6.78 · 2026-12-13', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v6.79 · 2026-12-13', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
