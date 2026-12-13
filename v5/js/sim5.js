@@ -285,9 +285,9 @@
       const why = this.canStart(); if (why) return { ok: false, why };
       this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
       const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul * ((D.WAVE_HPX || [])[this.wave] || 1) * (this.diff ? (D.DIFF_HP || [])[this.diff] || 1 : 1), am = D.waveAtk(this.wave) * ST.atk * ((D.WAVE_ATX || [])[this.wave] || 1);   /* v6.72 B-166 웨이브별 곱 */ let n = 0; this.curMul = mul; this.curAtk = am;
-      const set = D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt;
+      const set = D.waveSet ? D.waveSet(this.stage, this.wave) : D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt; this.jt = D.judgeType ? D.judgeType(this.stage, this.wave) : null; const JT = this.jt && set !== D.WAVE_SETS[this.wave] ? D.JUDGE_TYPES[this.jt] : null;   /* v6.89 B-109 ② 심판 타입(M-33) */
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
-      if (!W.boss) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
+      if (!W.boss && !(JT && JT.ord)) for (let i = list.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [list[i], list[j]] = [list[j], list[i]]; }
       const gap = (W.judge ? 0.38 : 0.75) * D.PAIR;   /* v6.58 B-132(오너 2026-12-11): 동굴에서 두 마리씩 같은 순간에 나옴 — 쌍 사이 간격 = 예전 한 마리 간격 × D.PAIR(1.6) — 웨이브 총 마릿수 · 종류는 그대로, 다 나오는 데 걸리는 시간은 80%. 보스는 혼자 한 칸 */   /* v6.59 B-133(오너 2026-12-11 '보스가 길 위쪽에서 UI에 가려 안 보임'): 보스는 길 가운데(±D.BOSS_Y0)에서 나옴 — 전엔 보스 웨이브는 섞지 않아 보스가 늘 첫 칸 = 맨 위 줄(−0.62)이었음. 성문 닿음 3% 그대로(meet5 · 26%는 다시 재 보니 재현 안 됨) */
       let slot = 0, half = 0; for (const k of list) { const M = D.MON[k], solo = !!M.boss; if (solo && half) { slot++; half = 0; }
         const c = ((slot % 3) - 1) * D.PAIR_MID, y = solo ? (this.rnd() - 0.5) * 2 * D.BOSS_Y0 : Math.max(-1, Math.min(1, c + (half ? D.PAIR_Y : -D.PAIR_Y) + (this.rnd() - 0.5) * 0.16));

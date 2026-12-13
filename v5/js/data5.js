@@ -308,6 +308,19 @@
     ]; }
   D.WAVE_HPX = [1, 1.8, 3.1, 3.8, 2.0, 2.5]; D.WAVE_ATX = [1, 0.9, 1.4, 1.6, 1.5, 1.5];   /* v6.77 B-176(오너 2026-12-12 20:35) 1웨이브만 2.4 · 1.3 → 1.8 · 0.9 — 1웨이브 목숨 잃는 판 22~32% → 0~9%(battle5 300판 · 시드 5000, 6조건), Slotbound 판 24개 중 1(약 4%) · 다시 시작 감안 5~15% 추정. 되돌리기 = 2.4 · 1.3 */   /* v6.72 B-166 웨이브별 몬스터 생명력 · 공격 곱(보스 아님, 없는 웨이브 = 1) — 마릿수를 Slotbound만큼 줄인 만큼 한 마리를 튼튼하게, battle5 WAVES=10으로 맞춤 */
   D.waveKind = w => ({ judge: w % 10 === 5, boss: w % 10 === 0 });
+  /* v6.89 B-109 ②(오너 2026-12-09 '심판이 한 타입은 아닐 것', 흐름서 M-33): 심판 5 · 15 · 25 = 타입 3종 — 스테이지마다 첫 심판이 달라 한 판에서 세 타입을 다 만남.
+     sets[웨이브] = 구성 2가지(무작위 하나, 마릿수는 난이도 배수 곱함) · ord = 섞지 않고 적힌 순서로 나옴(방패벽: 방패돌이 앞줄, 투석꾼이 뒤) · head = 예고 띠 머리 그림 몬스터.
+     rush = WAVE_SETS의 옛 심판 그대로. 되돌리기 = D.JUDGE_TYPES = null */
+  { const g = 'grunt', f = 'fast', b = 'brute', s = 'shoot', h = 'shield';
+    D.JUDGE_TYPES = {
+      rush: { name: '질주 떼', head: f, sets: { 5: D.WAVE_SETS[5], 15: D.WAVE_SETS[15], 25: D.WAVE_SETS[25] } },
+      wall: { name: '방패벽', head: h, ord: 1, sets: { 5: [[[h, 1], [f, 3], [s, 1]], [[h, 1], [f, 2], [s, 1]]], 15: [[[h, 3], [g, 3], [s, 6]], [[h, 4], [f, 3], [s, 5]]], 25: [[[h, 4], [g, 4], [s, 8]], [[h, 5], [f, 4], [s, 7]]] } },
+      rock: { name: '큰바위 무리', head: b, sets: { 5: [[[b, 1], [f, 3]], [[b, 1], [f, 2], [g, 1]]], 15: [[[b, 4], [f, 6]], [[b, 3], [f, 6], [g, 3]]], 25: [[[b, 5], [f, 10]], [[b, 4], [f, 10], [g, 3]]] } },
+    }; }
+  D.JUDGE_ORDER = [['rush', 'wall', 'rock'], ['wall', 'rock', 'rush'], ['rock', 'rush', 'wall']];   /* 스테이지(숲 · 동굴 · 황야, 넷째부터 다시 처음 줄) × 심판 5 · 15 · 25 */
+  D.judgeType = (stage, w) => { if (!D.JUDGE_TYPES || w % 10 !== 5) return null; const o = D.JUDGE_ORDER[(stage || 0) % D.JUDGE_ORDER.length]; return o[((w / 10) | 0) % o.length]; };
+  D.waveSet = (stage, w) => { if (D.WAVE_SETS[w] !== D.WAVE_SETS0[w]) return D.WAVE_SETS[w]; const jt = D.judgeType(stage, w), T = jt && D.JUDGE_TYPES[jt]; return (T && T.sets[w]) || D.WAVE_SETS[w]; };
+  D.WAVE_SETS0 = D.WAVE_SETS.slice();   /* 시험 도구가 WAVE_SETS[w]를 바꿔 끼우면(shot_kb5 등) 그 구성이 이김 — 타입 구성은 원래 칸일 때만 */
   D.WAVES = D.WAVE_SETS.map((v, w) => v && Object.assign({ m: v[0] }, D.waveKind(w)));   /* 옛 코드 · 도구용(첫째 구성) */
   // 웨이브 배율: 10웨이브까지는 예전 그대로, 그 뒤는 구간마다 기울기(D.WM)
   D.WM = [1.0, 1.7];   /* 봇으로 맞춤(2026-12-03): 11~20웨이브 +1.0씩 · 21~30웨이브 +1.7씩 */
