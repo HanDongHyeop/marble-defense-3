@@ -161,7 +161,20 @@
     newDice() { this.dice = [0, 1, 2].map(() => { const f = D.FAMS6.slice(); for (let i = f.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [f[i], f[j]] = [f[j], f[i]]; } return { faces: f, front: 0, rot: 0 }; }); this.roll = null; this.nudgeUsed = 0; this.diceMain = null; this.diceSub = null; }
     dieNb(n, i) { const a = [(i + 1) % n, (i + 2) % n, (i + n - 2) % n, (i + n - 1) % n]; return i % 2 ? a.reverse() : a; }   /* 홀수 면은 둘레 순서를 뒤집어야 모든 면이 같은 손잡이(정육면체에서 확인 — test_dice5) */
     dieAt(d, pos) { if (pos === 'f') return d.front; const K = { u: 0, r: 1, d: 2, l: 3 }; return this.dieNb(d.faces.length, d.front)[(K[pos] + d.rot) % 4]; }   /* 그 자리(f · u · r · d · l)에 있는 면 번호 */
-    diceView() { return (this.dice || []).map((d, i) => { const sp = D.DICE_SIDE[i]; return { front: d.faces[d.front], side: d.faces[this.dieAt(d, sp)], sidePos: sp, knownDir: { l: 'r', d: 'u', r: 'l' }[sp], n: d.faces.length }; }); }   /* knownDir = 보이는 옆면이 앞으로 오는 넛지 방향 */
+    diceView() { return (this.dice || []).map((d, i) => { const sp = D.DICE_SIDE[i]; return { front: d.faces[d.front], side: d.faces[D.DICE_V2 && d.side != null ? d.side : this.dieAt(d, sp)], sidePos: sp, knownDir: { l: 'r', d: 'u', r: 'l' }[sp], n: d.faces.length }; }); }   /* knownDir = 보이는 옆면이 앞으로 오는 넛지 방향 */
+    // ───── v6.96 B-196 ⑤ 굴림 · 넛지 규칙 v2(오너 2026-12-14 14:20 · 04 초안 0-1절 G1~G6, D.DICE_V2 = 1). 정육면체 그대로면 넛지 적중 83~94%라 → '오너가 바라는 확률'을 내는 생성기.
+    //   G1 굴림 = 주사위마다 면 목록에서 고르게(결과 종류 확률표 다름 55.6 · 짝 41.7 · 3개 2.8%와 같음, 면이 늘어난 계열은 그만큼 자주 · 없는 계열은 안 나옴)
+    //   G4 · G5 보이는 옆면은 굴리는 순간(넛지한 주사위는 넛지 순간) 정하고 그 굴림 동안 그대로 — 그쪽으로 밀면 반드시 그 면. 안 보이는 쪽은 넛지하는 순간 정함(보이는 옆면 자리는 빼고).
+    //   '맞는 면'(T) = 그 주사위가 바뀌어 새 짝/3개를 만드는 계열 = 다른 두 주사위 앞면 중 자기 앞면과 다른 것.
+    dTargets(i) { const fr = this.dice.map(d => d.faces[d.front]), own = fr[i]; return [...new Set(fr.filter((f, j) => j !== i && f !== own))]; }
+    dMult(i, T) { const d = this.dice[i], n = d.faces.length; if (!T.length || n < 2) return 0; const c = d.faces.filter((f, j) => j !== d.front && T.includes(f)).length; return (c / (n - 1)) / (Math.min(T.length, 5) / 5); }   /* 면이 늘어난 계열은 그만큼 더 자주 — 6면 · 계열 하나씩이면 1 */
+    dPick(i, T, hit, not) { const d = this.dice[i], all = d.faces.map((f, j) => j).filter(j => j !== d.front && j !== not); let idx = all.filter(j => hit === T.includes(d.faces[j])); if (!idx.length) idx = hit ? [] : all; return idx.length ? this.pick(idx) : -1; }
+    dSides(only) {   /* 보이는 옆면 정하기: 상태(짝 = SEE3 · 다름 = SEE2)의 확률로 '맞는 면'이 보이는 주사위가 하나 생김. only = 넛지한 그 주사위만 새로(나머지는 이미 보인 면 그대로) */
+      const st = this.diceMatch().n, see = st >= 3 ? 0 : st === 2 ? D.DICE_NUDGE_SEE3 : D.DICE_NUDGE_SEE2, ids = only != null ? [only] : [0, 1, 2], Ts = ids.map(i => this.dTargets(i));
+      let lucky = -1; if (only == null) { const ok = ids.filter((i, k) => Ts[k].length && this.dMult(i, Ts[k]) > 0), mm = ok.reduce((a, i) => a + this.dMult(i, this.dTargets(i)), 0) / 3; if (ok.length && this.rnd() < see * mm) lucky = this.pick(ok); }
+      else if (Ts[0].length && this.rnd() < (1 - Math.pow(1 - see, 1 / 3)) * this.dMult(only, Ts[0])) lucky = only;   /* 한 주사위 몫 = 셋 합이 see가 되는 값 */
+      ids.forEach((i, k) => { const j = this.dPick(i, Ts[k], i === lucky); this.dice[i].side = j >= 0 ? j : this.dPick(i, [], false); });
+    }
     diceMatch() { const c = {}; for (const d of this.dice) { const s = d.faces[d.front]; c[s] = (c[s] || 0) + 1; } let f = null, n = 0; for (const k in c) if (c[k] > n) { n = c[k]; f = k; } return { f, n }; }
     rollMax() { const W = D.DICE_MAX_W; if (W) for (const [k, v] of W) if (this.wave <= k) return v; return D.DICE_MAX; }
     rollCost() { return this.freeNext ? 0 : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; }
@@ -180,6 +193,7 @@
       const s0 = this.scr; this.scr++; this.stat.scr++;
       for (const d of this.dice) { d.front = (this.rnd() * d.faces.length) | 0; d.rot = (this.rnd() * 4) | 0; }
       let safe = false; if (!this.units.length && this.diceMatch().n < 2) { safe = true; const d0 = this.dice[0], d2 = this.dice[2], s = d0.faces[d0.front], idx = d2.faces.map((x, j) => j).filter(j => d2.faces[j] === s); if (idx.length) d2.front = this.pick(idx); }   /* 유닛이 하나도 없으면 이번 굴림은 꼭 2개 맞춤(전투는 유닛이 있어야 시작 — 카드 뽑기와 같은 보장) */
+      if (D.DICE_V2) this.dSides();   /* v6.96 G4 · G5 보이는 옆면은 굴리는 순간 정함 */
       const m = this.diceMatch(), R = { wave: this.wave, fam: m.f, same: m.n, best: safe && D.DICE_SAFE_LOCK ? 9 : m.n, got: 0, units: [], nudge: [], safe };
       this.diceSummon(m.f, m.n >= 3 ? D.DICE_TRIPLE : m.n === 2 ? D.DICE_PAIR : 0, R);
       this.roll = R; this.stat.dice = (this.stat.dice || 0) + 1; this.stat['dsame' + m.n] = (this.stat['dsame' + m.n] || 0) + 1;
@@ -192,6 +206,7 @@
     }
     nudge(i, dir) {   /* 주사위 i를 dir(u · d · l · r) 쪽으로 한 칸 굴림 — 위로 = 아랫면이 앞으로 · 왼쪽으로 = 오른쪽 면이 앞으로. 그 굴림에서 맞춘 최고 개수보다 늘면 추가 소환(이미 나온 유닛은 그대로) */
       const why = this.canNudge(); if (why) return { ok: false, why }; const d = this.dice[i]; if (!d || !{ u: 1, d: 1, l: 1, r: 1 }[dir]) return { ok: false, why: 'arg' };
+      if (D.DICE_V2) return this.nudge2(i, dir, d);
       const K = { u: 0, r: 1, d: 2, l: 3 }, opp = { u: 'd', d: 'u', l: 'r', r: 'l' }, old = d.front, nf = this.dieAt(d, opp[dir]);
       d.front = nf; d.rot = (this.dieNb(d.faces.length, nf).indexOf(old) - K[dir] + 4) % 4; this.nudgeUsed++;
       const R = this.roll, m = this.diceMatch(), b0 = R.best; let add = 0;
@@ -201,8 +216,19 @@
       this.emit({ t: 'nudge', i, dir, face: d.faces[nf], fam: m.f, same: m.n, add, units: R.units.slice(k0) });
       return { ok: true, hit: add > 0, add, face: d.faces[nf] };
     }
+    nudge2(i, dir, d) {   /* v6.96 G3 · G4 · G5: 보이는 옆면 쪽 = 반드시 그 면 · 다른 쪽 = 넛지 순간 정함(짝 상태 HID3 · 다름 HID2 확률로 '맞는 면'). 움직인 주사위가 새 짝/3개를 만들면 +DICE_NUDGE_ADD(언제나 1명) · 이미 있던 짝을 남긴 넛지 = DICE_NUDGE_KEEP(기본 0) */
+      const st = this.diceMatch().n, T = this.dTargets(i), oldF = d.faces[d.front], known = dir === { l: 'r', d: 'u', r: 'l' }[D.DICE_SIDE[i]] && d.side != null;
+      let nf; if (known) nf = d.side; else { const p = st >= 3 ? 0 : (st === 2 ? D.DICE_NUDGE_HID3 : D.DICE_NUDGE_HID2) * this.dMult(i, T); nf = this.dPick(i, T, T.length > 0 && this.rnd() < p, d.side); if (nf < 0) nf = this.dPick(i, T, false, d.side); if (nf < 0) nf = this.dPick(i, [], false); }
+      d.front = nf; this.nudgeUsed++; this.dSides(i);
+      const R = this.roll, f = d.faces[nf], cnt = this.dice.filter(x => x.faces[x.front] === f).length, m = this.diceMatch();
+      let add = f !== oldF && cnt >= 2 ? D.DICE_NUDGE_ADD : m.n >= 2 ? D.DICE_NUDGE_KEEP : 0; if (R.safe && D.DICE_SAFE_LOCK) add = 0;
+      const k0 = R.got; if (add) this.diceSummon(cnt >= 2 && f !== oldF ? f : m.f, add, R); if (m.n > R.best) R.best = m.n; R.nudge.push({ i, dir, face: f, add, known });
+      this.stat.nudge = (this.stat.nudge || 0) + 1; if (add) this.stat.nudgeHit = (this.stat.nudgeHit || 0) + 1; this.stat['nudgeS' + st] = (this.stat['nudgeS' + st] || 0) + 1; if (add) this.stat['nudgeH' + st] = (this.stat['nudgeH' + st] || 0) + 1;
+      this.emit({ t: 'nudge', i, dir, face: f, fam: m.f, same: m.n, add, units: R.units.slice(k0) });
+      return { ok: true, hit: add > 0, add, face: f };
+    }
     addFaces(f, k, which, why) {   /* 면 수 늘리기(트리 · 코어 — 오너 0절 1 · 5): 주사위마다 그 계열 면 k개를 더하고 면 순서를 다시 섞음(판 동안 그대로). v6.95: 지금 앞면 그림은 그대로 둠(굴린 결과 · 넛지가 흔들리지 않게) */
-      if (!this.dice) return; for (const i of which || [0, 1, 2]) { const d = this.dice[i], was = d.faces[d.front]; for (let q = 0; q < (k || 2); q++) d.faces.push(f); const a = d.faces; for (let x = a.length - 1; x > 0; x--) { const j = (this.rnd() * (x + 1)) | 0; [a[x], a[j]] = [a[j], a[x]]; } d.front = Math.max(0, a.indexOf(was)); }
+      if (!this.dice) return; for (const i of which || [0, 1, 2]) { const d = this.dice[i], was = d.faces[d.front], ws = d.side != null ? d.faces[d.side] : null; for (let q = 0; q < (k || 2); q++) d.faces.push(f); const a = d.faces; for (let x = a.length - 1; x > 0; x--) { const j = (this.rnd() * (x + 1)) | 0; [a[x], a[j]] = [a[j], a[x]]; } d.front = Math.max(0, a.indexOf(was)); if (ws != null) d.side = a.findIndex((x, j) => j !== d.front && x === ws); }   /* v6.96: 보이는 옆면 그림도 그대로 */
       this.emit({ t: 'dicefaces', f, k: k || 2, why: why || '' });
     }
     odds(g) { return g >= 1 && this.has('g' + g) ? D.G_RES[g][(this.has('r' + g + 'a') ? 1 : 0) + (this.has('r' + g + 'b') ? 1 : 0) + (this.has('r' + g + 'c') ? 1 : 0)] : 0; }   /* 등급 확률(%) = 트리에서 연 것 + 연구 단계 */
