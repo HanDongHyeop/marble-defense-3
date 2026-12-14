@@ -167,15 +167,15 @@
     rollCost() { return this.freeNext ? 0 : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; }
     canRoll() { if (!this.dice) return 'off'; if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.rollMax()) return 'max'; if (this.gold < this.rollCost()) return 'gold'; return ''; }
     nudgeMax() { return D.DICE_NUDGE + (this.has('dnudge') ? 1 : 0) + (this.core('dnudge') ? 1 : 0); }   /* 트리 · 코어 넛지 +1 자리(B-196 ③에서 칸을 만듦) */
-    canNudge() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.nudgeUsed >= this.nudgeMax()) return 'none'; return ''; }   /* 그 웨이브에 굴린 주사위에만(지난 웨이브 주사위를 공짜로 다시 맞추지 못하게). 한도 초과여도 됨(오너 0절 6) */
+    canNudge() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.nudgeUsed >= this.nudgeMax()) return 'none'; return ''; }   /* 그 웨이브에 굴린 주사위에만(지난 웨이브 주사위를 공짜로 다시 맞추지 못하게). 한도 초과여도 됨(오너 0절 6) */
     diceSummon(f, k, R) { for (let q = 0; q < k; q++) { let g = this.rollGrade(); if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; } const u = this.addUnit(f, g, -1); R.units.push(u.id); } R.got += k; }
     rollDice() {
       const why = this.canRoll(); if (why) return { ok: false, why };
       const cost = this.rollCost(); this.gold -= cost; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
       const s0 = this.scr; this.scr++; this.stat.scr++;
       for (const d of this.dice) { d.front = (this.rnd() * d.faces.length) | 0; d.rot = (this.rnd() * 4) | 0; }
-      if (!this.units.length && this.diceMatch().n < 2) { const d0 = this.dice[0], d2 = this.dice[2], s = d0.faces[d0.front], idx = d2.faces.map((x, j) => j).filter(j => d2.faces[j] === s); if (idx.length) d2.front = this.pick(idx); }   /* 유닛이 하나도 없으면 이번 굴림은 꼭 2개 맞춤(전투는 유닛이 있어야 시작 — 카드 뽑기와 같은 보장) */
-      const m = this.diceMatch(), R = { wave: this.wave, fam: m.f, same: m.n, best: m.n, got: 0, units: [], nudge: [] };
+      let safe = false; if (!this.units.length && this.diceMatch().n < 2) { safe = true; const d0 = this.dice[0], d2 = this.dice[2], s = d0.faces[d0.front], idx = d2.faces.map((x, j) => j).filter(j => d2.faces[j] === s); if (idx.length) d2.front = this.pick(idx); }   /* 유닛이 하나도 없으면 이번 굴림은 꼭 2개 맞춤(전투는 유닛이 있어야 시작 — 카드 뽑기와 같은 보장) */
+      const m = this.diceMatch(), R = { wave: this.wave, fam: m.f, same: m.n, best: safe && D.DICE_SAFE_LOCK ? 9 : m.n, got: 0, units: [], nudge: [], safe };
       this.diceSummon(m.f, m.n >= 3 ? D.DICE_TRIPLE : m.n === 2 ? D.DICE_PAIR : 0, R);
       this.roll = R; this.stat.dice = (this.stat.dice || 0) + 1; this.stat['dsame' + m.n] = (this.stat['dsame' + m.n] || 0) + 1;
       this.emit({ t: 'dice', faces: this.dice.map(d => d.faces[d.front]), fam: m.f, same: m.n, got: R.got, units: R.units.slice(), cost });

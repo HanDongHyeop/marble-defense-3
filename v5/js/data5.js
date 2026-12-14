@@ -356,6 +356,7 @@
      보이는 옆면 = 왼쪽 주사위 왼쪽 면 · 가운데 아랫면 · 오른쪽 오른쪽 면(= 그쪽으로 넛지하면 나올 면). 오너 확인 대기 손잡이: ⓐ DICE_NUDGE3_ADD(넛지로 3개 = 몇 명 더, 기본 2 = 오너 원문) ⓑ DICE_NUDGE_PAIR(셋 다 다를 때 넛지로 2개 = 몇 명, 기본 1) */
   D.DICE = 0; D.DICE_COST = [15, 25, 35, 45, 55, 65]; D.DICE_MAX = 6; D.DICE_MAX_W = [[1, 1]];   /* 값 · 횟수 = battle5 후보 G(2026-12-14 c1, autodev/log/dice_20261214.md): 웨이브 1은 한 번 · 그다음 6번까지, 15부터 +10 — 6조건 승률이 카드 뽑기와 가장 비슷(10부터 +5는 웨이브 1에 3명 · 골드가 남아 돎) */
   D.DICE_PAIR = 1; D.DICE_TRIPLE = 2; D.DICE_NUDGE = 1; D.DICE_NUDGE3_ADD = 2; D.DICE_NUDGE_PAIR = 1; D.DICE_SIDE = ['l', 'd', 'r'];
+  D.DICE_W1_NUDGE = 1; D.DICE_SAFE_LOCK = 0;   /* 웨이브 1 유닛 손잡이(B-196 ④ — Slotbound 웨이브 1 = 1명): W1_NUDGE 0 = 웨이브 1은 넛지 없음 · SAFE_LOCK 1 = '유닛 0이면 꼭 2개' 보장으로 맞춘 굴림은 넛지로 더 못 얻음 */
   D.DRAW_SAME = [0, 0, 0.5, 1]; D.DRAW_JOKER_ONLY = 0.25; D.DRAW_LV3 = 1;   /* 같은 그림 수(조커 포함)별 코인 = 묶음 값 × 이 몫(1 = 없음 · 2 = 50% · 3 이상 = 100%) · 조커만 = 25% · 같은 3 = 소환 유닛 Lv +1 */
   D.DRAW_FEAT_K = [[2, 0.45], [3, 0.4], [4, 0.15]]; D.DRAW_OTHER = [1, 2];   /* 새 규칙 판 구성: 주인공 계열 2~4칸 + 다른 계열 1~2칸(칸마다 다른 계열일 수 있음) — 룰렛 고민이 생기게(오너 원문 7 '3계열 넘게 나와도 됨') */
   D.DRAW_CORE_NO = ['twin', 'line', 'four', 'regular', 'lastfree', 'refund'];   /* v6.69 B-162 QA: 옛 한 칸 긁기(scratch · 3칸 전직 · 긁기 값)에서만 작동하는 코어 — 카드 뽑기(D.DRAW3)에선 골라도 효과가 없어 후보에서 뺌. 되돌리려면 빈 배열 */
