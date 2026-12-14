@@ -354,9 +354,31 @@
   /* v6.93 B-196 ② 주사위 소환(오너 확정 2026-12-14 11:50 — _기획/복권바운드/04_주사위_소환_규칙_초안.md 0절). D.DICE = 1이면 카드 뽑기 대신 주사위(지금은 시뮬레이션 · 봇만 — 화면은 시안 확인 뒤).
      주사위 3개 · 면마다 6계열 하나씩(주사위마다 배치가 다르고 판 동안 그대로) · 굴린 즉시 같은 2개 = 1명 · 같은 3개 = 2명 · 넛지 = 웨이브당 DICE_NUDGE번 공짜, 그 웨이브에 굴린 주사위 하나를 상하좌우 한 칸(실제 주사위 이웃 면대로) = 확정 뒤 보너스 시도.
      보이는 옆면 = 왼쪽 주사위 왼쪽 면 · 가운데 아랫면 · 오른쪽 오른쪽 면(= 그쪽으로 넛지하면 나올 면). 오너 확인 대기 손잡이: ⓐ DICE_NUDGE3_ADD(넛지로 3개 = 몇 명 더, 기본 2 = 오너 원문) ⓑ DICE_NUDGE_PAIR(셋 다 다를 때 넛지로 2개 = 몇 명, 기본 1) */
-  D.DICE = 0; D.DICE_COST = [15, 25, 35, 45, 55, 65]; D.DICE_MAX = 6; D.DICE_MAX_W = [[1, 1]];   /* 값 · 횟수 = battle5 후보 G(2026-12-14 c1, autodev/log/dice_20261214.md): 웨이브 1은 한 번 · 그다음 6번까지, 15부터 +10 — 6조건 승률이 카드 뽑기와 가장 비슷(10부터 +5는 웨이브 1에 3명 · 골드가 남아 돎) */
+  D.DICE = 0; D.DICE_COST = [20, 30, 40, 50, 60, 70];   /* v6.95 B-196 ③ 트리 · 코어가 주사위에서 실제로 작동하게 되면서 15부터 → 20부터(+10) — 보통 3조건 승 30 · 18 · 21 → 24 · 16 · 17/40(카드 뽑기 29 · 12 · 15), dice_20261214.md 3절 */ D.DICE_MAX = 6; D.DICE_MAX_W = [[1, 1]];   /* 값 · 횟수 = battle5 후보 G(2026-12-14 c1, autodev/log/dice_20261214.md): 웨이브 1은 한 번 · 그다음 6번까지, 15부터 +10 — 6조건 승률이 카드 뽑기와 가장 비슷(10부터 +5는 웨이브 1에 3명 · 골드가 남아 돎) */
   D.DICE_PAIR = 1; D.DICE_TRIPLE = 2; D.DICE_NUDGE = 1; D.DICE_NUDGE3_ADD = 2; D.DICE_NUDGE_PAIR = 1; D.DICE_SIDE = ['l', 'd', 'r'];
   D.DICE_W1_NUDGE = 1; D.DICE_SAFE_LOCK = 0;   /* 웨이브 1 유닛 손잡이(B-196 ④ — Slotbound 웨이브 1 = 1명): W1_NUDGE 0 = 웨이브 1은 넛지 없음 · SAFE_LOCK 1 = '유닛 0이면 꼭 2개' 보장으로 맞춘 굴림은 넛지로 더 못 얻음 */
+  /* v6.95 B-196 ③ 카드판 전용 장치를 주사위 기준으로(오너 0절 1 · 3 · 5 · 6 — 주사위엔 특수 그림이 없음, 표 = autodev/log/dice_20261214.md 3절):
+     ① 카드판에서만 작동하는 코어 16종은 주사위 판 후보에서 뺌(D.DICE_CORE_NO) — 그대로 쓰는 코어 = 흔적 증폭 · 이자 왕
+     ② 주사위 코어(dice: 1 — 카드 판엔 안 나옴) = 계열 면 +DICE_FACE_CORE(dc_<계열> 6종, 고르는 판단 = 내 부대와 맞는 계열을 늘림) · 넛지 +1(dnudge)
+     ③ 트리 '복권' 구역 4칸(카드판 특수 그림 — 돋보기 · 도시락 · 폭탄 · 등급 별)은 주사위 판에선 D.DICE_TREE 효과: 넛지 +1 · 주력 면 +1 · 주력 면 +1 더 · 보조 면 +1.
+        주력 = 그 판에서 처음 소환한 계열 · 보조 = 두 번째로 소환한 다른 계열(고르는 화면 없이 저절로 — 주사위 화면 시안 뒤 바꿀 수 있음). 되돌리기 = D.DICE_TREE = {} · D.DICE_CORE_NO = [] */
+  D.DICE_CORE_NO = ['big', 'noblank', 'twin', 'line', 'regular', 'joker', 'freshen', 'first', 'four', 'picky', 'peekone', 'feat', 'refund', 'lastfree', 'golden', 'triple'];
+  D.DICE_FACE_CORE = 2;
+  for (const f of D.FAMS6) D.CORE['dc_' + f] = { name: D.FAM[f].name + ' 면', d: '주사위마다 ' + D.FAM[f].name + ' 면 +' + D.DICE_FACE_CORE, dice: 1, fam: f };
+  D.CORE.dnudge = { name: '한 번 더 밀기', d: '웨이브마다 넛지 +1', dice: 1 };
+  D.DICE_TREE = {
+    sp_peek:  { name: '주력 면', d: '판에서 처음 소환한 계열의 면이 주사위마다 1개 늘어남', eff: 'main' },
+    sp_lunch: { name: '보조 면', d: '두 번째로 소환한 계열의 면이 주사위마다 1개 늘어남', eff: 'sub' },
+    sp_bomb:  { name: '주력 면 Ⅱ', d: '주력 계열의 면이 주사위마다 1개 더 늘어남', eff: 'main2' },
+    sp_up:    { name: '보조 면 Ⅱ', d: '보조 계열의 면이 주사위마다 1개 더 늘어남', eff: 'sub2' },
+  };
+  /* 트리 '넛지 +1'(오너 0절 3)은 손잡이로 둠: battle5 보통 3조건 승(초원 · 설원 · 화산, 40판) — 카드 뽑기 29 · 12 · 15 / 트리 면만 30 · 20 · 20 / 트리 넛지 +1 칸 하나만 23 · 32 · 29 / 둘 다 30 · 35 · 32.
+     넛지 적중이 83~94%라 칸 하나로 웨이브마다 거의 1명씩 늘어남 → 넛지 적중 오너 답(오너확인 2026-12-14) 뒤 켬. D.DICE_TREE_NUDGE = 1이면 맨 끝 칸(sp_up)이 '넛지 +1'이 됨 */
+  D.DICE_TREE_NUDGE = 0;
+  D.DICE_TREE_ALT = { sp_up: { name: '넛지 +1', d: '웨이브마다 넛지를 한 번 더', eff: 'nudge' } };
+  D.diceTreeAt = id => (D.DICE_TREE_NUDGE && D.DICE_TREE_ALT[id]) || D.DICE_TREE[id];
+  D.diceTree = eff => { for (const k of new Set(Object.keys(D.DICE_TREE).concat(Object.keys(D.DICE_TREE_ALT)))) { const x = D.diceTreeAt(k); if (x && x.eff === eff) return k; } return null; };
+  D.useDiceTree = () => { for (const n of D.TREE) { const x = D.diceTreeAt(n.id); if (!x && n.name0 == null) continue; if (n.name0 == null) { n.name0 = n.name; n.d0 = n.d; } n.name = D.DICE && x ? x.name : n.name0; n.d = D.DICE && x ? x.d : n.d0; } };   /* 트리 칸 이름 · 설명을 지금 소환 방식에 맞춤(판 시작 때 sim이 부름 — 되돌리면 원래 글) */
   D.DRAW_SAME = [0, 0, 0.5, 1]; D.DRAW_JOKER_ONLY = 0.25; D.DRAW_LV3 = 1;   /* 같은 그림 수(조커 포함)별 코인 = 묶음 값 × 이 몫(1 = 없음 · 2 = 50% · 3 이상 = 100%) · 조커만 = 25% · 같은 3 = 소환 유닛 Lv +1 */
   D.DRAW_FEAT_K = [[2, 0.45], [3, 0.4], [4, 0.15]]; D.DRAW_OTHER = [1, 2];   /* 새 규칙 판 구성: 주인공 계열 2~4칸 + 다른 계열 1~2칸(칸마다 다른 계열일 수 있음) — 룰렛 고민이 생기게(오너 원문 7 '3계열 넘게 나와도 됨') */
   D.DRAW_CORE_NO = ['twin', 'line', 'four', 'regular', 'lastfree', 'refund'];   /* v6.69 B-162 QA: 옛 한 칸 긁기(scratch · 3칸 전직 · 긁기 값)에서만 작동하는 코어 — 카드 뽑기(D.DRAW3)에선 골라도 효과가 없어 후보에서 뺌. 되돌리려면 빈 배열 */
