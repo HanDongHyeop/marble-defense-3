@@ -425,7 +425,7 @@
   /* v6.83 B-182 카드판 현대식: 매끈한 둥근 카드 앞면 · 청록 금 문양 뒷면 · 얇은 판(시안 art_src/board_v2/mock_final.png 에서 자른 그림). ?board=old = 예전 양피지 · 돌 카드 */
   const B2 = !/[?&]board=old/.test(location.search), CARD_BACK = B2 ? 'm_card2' : 'm_card', cardFace = sym => B2 ? (sym === 'blank' ? 'm_card_miss2' : 'm_card_open2') : 'm_card_open';
   function drawFace(sym, r, col) { const fam = D.FAM[sym]; if (!P.pic(cardFace(sym), r.x - 1, r.y - 1, r.s + 2, r.s + 2)) { P.rect(r.x, r.y, r.s, r.s, col || C.paper); P.rect(r.x, r.y, r.s, 1, '#fff8e0'); } P.iconC(fam ? fam.sym : sym, r.x + r.s / 2, r.y + r.s / 2 - 3, 2, true); P.text(fam ? fam.name : D.SPECIAL[sym] ? D.SPECIAL[sym].name : '금화', r.x + r.s / 2, r.y + r.s - 10, '#5a4a2a', { a: 'c' }); }
-  function drawCk(x, y, s) { if (P.pic(CARD_BACK, x - 1, y - 1, s + 2, s + 2)) return true; const ck = P.checker(s); if (ck) { P.ctx.drawImage(ck, x, y, s, s); return; } const n = 8, bs = s / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; P.rect(x + Math.round(bx * bs), y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); } P.rect(x, y + s - 2, s, 2, C.silver2); P.rect(x, y, s, 1, '#fff'); }   /* 은박 무늬: 그 크기 그림이 아직 안 만들어졌으면(화면 크기가 바뀐 첫 프레임) 칸으로 그린다 — 빈 그림을 drawImage 하면 그리기 고리가 멈춰 화면이 까매진다(2026-12-09 QA) */
+  function drawCk(x, y, s) { if (P.pic(CARD_BACK, x - 1, y - 1, s + 2, s + 2)) return true; if (B2) return false;   /* v7.01 B-201 QA: 새 카드판은 뒷면 그림이 덜 불러와졌을 때 옛 은박 체크무늬(코드 그림)를 그리지 않음 — 느린 폰 · 불러오기 4초 넘김에서 '회색 체크 칸'으로 보였다(B-185와 같은 모양) */ const ck = P.checker(s); if (ck) { P.ctx.drawImage(ck, x, y, s, s); return; } const n = 8, bs = s / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; P.rect(x + Math.round(bx * bs), y + Math.round(by * bs), Math.ceil(bs), Math.ceil(bs), (bx + by) % 2 ? C.silver : C.silver3); } P.rect(x, y + s - 2, s, 2, C.silver2); P.rect(x, y, s, 1, '#fff'); }   /* 은박 무늬: 그 크기 그림이 아직 안 만들어졌으면(화면 크기가 바뀐 첫 프레임) 칸으로 그린다 — 빈 그림을 drawImage 하면 그리기 고리가 멈춰 화면이 까매진다(2026-12-09 QA) */
   function drawCover(x, y, s) { x = Math.round(x); y = Math.round(y); if (B2) { drawCk(x, y, s); return; } P.rect(x - 1, y - 1, s + 2, s + 2, C.line); drawCk(x, y, s); P.text('?', x + s / 2, y + s / 2 - 8, '#6a6f86', { a: 'c', f: 'big' }); }
   function drawDeal() {
     const d = S.deal, t = S.t - d.t0, n = G.ticket.n;
@@ -1097,7 +1097,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.01 · 2026-12-15', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.02 · 2026-12-15', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
