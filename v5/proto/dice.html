@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>주사위 소환 시험판</title>
+<style>
+@font-face{font-family:LBSans;src:url(../font/LBSans-Bold.woff2) format('woff2');font-weight:700;font-display:block}
+html,body{margin:0;background:#1b120c;color:#f3e6cf;font-family:LBSans,sans-serif;-webkit-user-select:none;user-select:none}
+#wrap{max-width:520px;margin:0 auto;padding:10px 10px 30px}
+h1{font-size:15px;margin:4px 2px 8px;color:#e9c46a;font-weight:700}
+canvas{width:100%;display:block;touch-action:none}
+.dev{margin-top:12px;border-top:1px dashed #5a4030;padding-top:8px;font-size:13px;color:#b9a68a}
+.dev b{color:#e9c46a}
+.dev button{font:inherit;font-size:13px;margin:3px 2px;padding:7px 9px;border-radius:6px;border:1px solid #6b4a32;background:#2b1d14;color:#f3e6cf}
+.dev button.on{background:#6b4a1a;border-color:#e9c46a}
+#log{margin-top:6px;font-size:12px;line-height:1.5;color:#cdb894;white-space:pre-line}
+</style></head><body>
+<div id="wrap">
+<h1>주사위 소환 시험판 (규칙 v3 · 그림 = GPT 시안에서 자른 것)</h1>
+<canvas id="cv"></canvas>
+<div class="dev">
+  <b>시험용 단추</b> (실제 게임엔 없음)<br>
+  <button id="bPair">짝 나오게</button><button id="bJack">잭팟 나오게</button><button id="bTease">넛지 미끼 나오게</button><br>
+  <button id="bN">넛지 1개</button><button id="bD8">불 면 +2 (8면체)</button><button id="bReset">처음부터</button>
+  <div id="log"></div>
+</div>
+</div>
+<script src="../js/data5.js"></script>
+<script src="../js/dice5.js"></script>
+<script>
+'use strict';
+/* 화면 = 그린 그림(판 · 주사위 몸통 · 심볼 · 굴림 자세 · 이펙트 시트)을 놓고 움직이기만 함. 코드로 그리는 도형 없음(글자는 글꼴). */
+const FAMS = ['knight', 'fire', 'frost', 'mech', 'storm', 'sword'];
+const NAME = { knight: '기사', fire: '불', frost: '서리', mech: '기계', storm: '폭풍', sword: '검객' };
+const P = DiceRule.params(D5);
+const W = 780, PH = 520, H = 640;          // 판 그림 780×520 + 아래 소환 기록 줄
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+let DPR = 1;
+function fit() { DPR = Math.min(3, window.devicePixelRatio || 1); const cw = cv.clientWidth || 500; const s = cw / W; cv.width = Math.round(W * s * DPR); cv.height = Math.round(H * s * DPR); }
+
+/* ---------- 그림 불러오기 ---------- */
+const IMG = {}, need = ['panel', 'btn_roll', 'chip_nudge', 'chip_glow', 'tumble', 'd6_L', 'd6_C', 'd6_R', 'd8_L', 'd8_C', 'd8_R'];
+FAMS.forEach(f => { need.push('em_' + f); need.push('em_' + f + '_side'); });
+const FX = { spark: 8, aura: 6, jack: 8, swoosh: 6 };   // 이펙트 시트(검은 바탕 · 더하기 섞기) — 없으면 건너뜀
+Object.keys(FX).forEach(k => need.push('fx_' + k));
+let loaded = 0;
+need.forEach(n => { const im = new Image(); im.onload = im.onerror = () => { if (++loaded === need.length) start(); }; im.src = 'img/' + n + '.png?v=3'; IMG[n] = im; });
+const ok = im => im && im.complete && im.naturalWidth > 0;
+
+/* ---------- 주사위 모양 자리(그림 안 비율) ---------- */
+const POS = [{ x: 180, y: 218 }, { x: 388, y: 218 }, { x: 602, y: 218 }];
+const DW = 172;                               // 주사위 그림 폭(판 좌표)
+const GEO = {
+  d6: [ { f: [0.552, 0.406, 0.50], s: [0.150, 0.770, 0.27, 0.55, 0.85] },     // 앞면 [x, y, 크기] · 옆면 [x, y, 크기, 가로 줄임, 기울기]
+        { f: [0.519, 0.398, 0.53], s: [0.531, 0.868, 0.30, 1.0, 0], sh: 0.40 },
+        { f: [0.466, 0.404, 0.50], s: [0.850, 0.770, 0.27, 0.55, -0.85] } ],
+  d8: [ { f: [0.51, 0.40, 0.34], s: [0.24, 0.665, 0.18, 0.6, 0.6] },
+        { f: [0.51, 0.40, 0.34], s: [0.51, 0.715, 0.20, 1.0, 0], sh: 0.6 },
+        { f: [0.51, 0.40, 0.34], s: [0.78, 0.665, 0.18, 0.6, -0.6] } ],
+};
+
+/* ---------- 상태 ---------- */
+let mode = 'd6', nudgePer = 1, dice = null, st = null, nudgeLeft = 0, phase = 'idle', sel = -1;
+const D = [0, 1, 2].map(i => ({ i, front: null, side: null, anim: null, glow: 0 }));
+const units = {}; FAMS.forEach(f => units[f] = 0);
+let fx = [], toasts = [], shake = 0, pressT = -1, now = 0, events = [];
+function faces() { const base = FAMS.slice(); if (mode === 'd8') base.push('fire', 'fire'); return [0, 1, 2].map(() => shuffle(base.slice())); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function reset() { dice = faces(); st = null; phase = 'idle'; sel = -1; nudgeLeft = 0; FAMS.forEach(f => units[f] = 0); fx = []; toasts = []; events = [];
+  const r = DiceRule.roll(dice, 0, P, Math.random); D.forEach((d, i) => { d.front = r.fr[i]; d.side = r.sd[i]; d.anim = null; d.glow = 0; }); log('주사위 3개 준비. [굴리기]를 누르세요.'); }
+
+/* ---------- 굴림 ---------- */
+function doRoll(force) {
+  if (phase === 'rolling' || phase === 'nudging') return;
+  nudgeLeft = nudgePer; sel = -1;
+  let r, tries = 0;
+  do { r = DiceRule.roll(dice, nudgeLeft, P, Math.random); tries++; } while (force && !force(r) && tries < 20000);
+  st = r.state; phase = 'rolling'; pressT = now;
+  const pairFirst = r.fr[0] === r.fr[1];
+  const T = now + 0.05;
+  D.forEach((d, i) => {
+    let land = T + 0.40 + i * 0.24;
+    if (i === 2 && pairFirst) land += 0.38;         // 앞 둘이 같으면 세 번째는 천천히(잭팟 기대)
+    d.anim = { kind: 'roll', t0: T + i * 0.06, land, slow: i === 2 && pairFirst, newF: r.fr[i], newS: r.sd[i] };
+    d.glow = 0;
+  });
+  // 멈출 때 판정
+  events.push({ t: D[1].anim.land + 0.02, fn: () => { if (r.fr[0] === r.fr[1]) win([0, 1], r.fr[0], 1, false); } });
+  events.push({ t: D[2].anim.land + 0.02, fn: () => {
+    if (r.kind === 'triple') win([0, 1, 2], r.fam, 1, true);
+    else if (r.fr[2] === r.fr[0] && r.fr[0] !== r.fr[1]) win([0, 2], r.fr[2], 1, false);
+    else if (r.fr[2] === r.fr[1] && r.fr[0] !== r.fr[1]) win([1, 2], r.fr[2], 1, false);
+    else if (r.kind === 'none') toast(nudgeLeft > 0 ? '셋 다 다름 · 넛지 기회' : '꽝 — 셋 다 다름', '#d8c8b0', 1);
+    phase = 'result';
+    log(`굴림: ${r.fr.map(f => NAME[f]).join(' · ')}  →  ${r.kind === 'triple' ? '잭팟 2명' : r.kind === 'pair' ? '짝 1명' : '소환 없음'}\n보이는 옆면: ${r.sd.map(f => NAME[f]).join(' · ')}${r.tease >= 0 ? `  (미끼: ${r.tease + 1}번 주사위 옆면)` : ''}\n넛지 ${nudgeLeft}개 남음${nudgeLeft ? ' — 주사위를 밀어 보세요(쓸어 넘기기 · 눌러 고른 뒤 방향키)' : ''}`);
+  } });
+}
+function win(idx, fam, n, jackpot) {
+  const add = jackpot ? 1 : n;              // 짝이 이미 소환됐으면 3개 때는 1명 더(굴림 3개 = 총 2명)
+  units[fam] += add;
+  idx.forEach((i, k) => { D[i].glow = now; spawn('aura', POS[i].x, POS[i].y, 1.0, 0.9); spawn('spark', POS[i].x, POS[i].y - 10, 1.0, 0.7, k * 0.05); });
+  if (jackpot) { spawn('jack', POS[1].x, POS[1].y, 2.6, 1.1); idx.forEach((i, k) => spawn('spark', POS[i].x, POS[i].y, 1.5, 0.8, 0.15 + k * 0.08)); shake = 0.5;
+    toast(`잭팟! ${NAME[fam]} 2명 소환`, '#ffe08a', 1.6); }
+  else toast(`${NAME[fam]} 소환 +${add}`, '#ffe9b0', 1);
+}
+
+/* ---------- 넛지 ---------- */
+function doNudge(i, dir) {
+  if (phase !== 'result' || nudgeLeft <= 0 || !st) return;
+  nudgeLeft--; phase = 'nudging'; sel = -1;
+  const res = DiceRule.nudge(st, i, dir, nudgeLeft, P, Math.random);
+  const d = D[i];
+  d.anim = { kind: 'nudge', t0: now, land: now + 0.30, dir, newF: res.face, newS: res.sd[i] };
+  const ang = { r: 0, l: Math.PI, u: -Math.PI / 2, d: Math.PI / 2 }[dir];
+  spawn('swoosh', POS[i].x, POS[i].y, 1.0, 0.45, 0, ang);
+  events.push({ t: now + 0.32, fn: () => {
+    if (res.add > 0) {
+      const idx = res.fr.map((f, k) => f === res.fam ? k : -1).filter(k => k >= 0);
+      const triple = res.n >= 3;
+      units[res.fam] += res.add;
+      idx.forEach((k, j) => { D[k].glow = now; spawn('aura', POS[k].x, POS[k].y, 1.0, 0.9); spawn('spark', POS[k].x, POS[k].y - 10, 1.1, 0.7, j * 0.05); });
+      if (triple) { spawn('jack', POS[1].x, POS[1].y, 2.6, 1.1); shake = 0.5; toast(`넛지 잭팟! ${NAME[res.fam]} +1`, '#ffe08a', 1.6); }
+      else toast(`넛지 성공! ${NAME[res.fam]} +1`, '#ffe9b0', 1.2);
+    } else toast(res.known ? '빗나감 (보이던 면)' : '빗나감 (숨은 면)', '#d8c8b0', 1);
+    phase = 'result';
+    log(`넛지: ${i + 1}번 주사위 ${({ u: '위', d: '아래', l: '왼쪽', r: '오른쪽' })[dir]}${res.known ? '(보이던 옆면 쪽)' : '(숨은 면 쪽)'} → ${NAME[res.face]}  ${res.add ? '+1명' : '소환 없음'}\n넛지 ${nudgeLeft}개 남음`);
+  } });
+}
+
+/* ---------- 이펙트 · 글 ---------- */
+function spawn(k, x, y, scale, dur, delay = 0, rot = 0) { fx.push({ k, x, y, scale, dur, t0: now + delay, rot }); }
+function toast(text, col, dur) { toasts.push({ text, col, t0: now, dur: dur + 0.6 }); }
+function log(s) { document.getElementById('log').textContent = s; }
+
+/* ---------- 그리기 ---------- */
+function drawDie(i, d, ox, oy) {
+  const g = GEO[mode][i], body = IMG[mode + '_' + 'LCR'[i]];
+  let x = POS[i].x + ox, y = POS[i].y + oy, sx = 1, sy = 1, tumble = -1;
+  const a = d.anim;
+  if (a) {
+    if (now < a.land) {
+      const el = Math.max(0, now - a.t0);
+      if (a.kind === 'roll') {
+        const dur = a.land - a.t0, p = Math.min(1, el / dur);
+        const iv = a.slow ? 0.040 + 0.16 * p * p * p : 0.040 + 0.05 * p * p;  // 끝으로 갈수록 느리게
+        let acc = 0, f = 0; while (acc < el && f < 400) { acc += 0.040 + (a.slow ? 0.16 * Math.pow(acc / dur, 3) : 0.05 * Math.pow(acc / dur, 2)); f++; }
+        tumble = f % 6;
+        y -= Math.abs(Math.sin(el * 13)) * 26 * (1 - p);
+        x += Math.sin(el * 31 + i) * 3 * (1 - p);
+      } else {
+        const p = el / (a.land - a.t0), v = { r: [1, 0], l: [-1, 0], u: [0, -1], d: [0, 1] }[a.dir];
+        const m = Math.sin(p * Math.PI) * 16; x += v[0] * m; y += v[1] * m - Math.sin(p * Math.PI) * 10;
+        tumble = (Math.floor(el / 0.06) + 1) % 6;
+      }
+    } else {
+      if (!a.done) { a.done = true; d.front = a.newF; d.side = a.newS; d.landT = a.land; }
+      const t = now - a.land;
+      if (t < 0.22) { const k = t / 0.22; const e = Math.exp(-k * 5) * Math.cos(k * 9); sx = 1 + 0.13 * e; sy = 1 - 0.13 * e; y += (1 - sy) * DW * 0.45; }
+      else d.anim = null;
+    }
+  }
+  ctx.save();
+  if (tumble >= 0 && ok(IMG.tumble)) {
+    const s = DW * 1.12; ctx.drawImage(IMG.tumble, tumble * 240, 0, 240, 240, x - s / 2, y - s / 2, s, s);
+    ctx.restore(); return;
+  }
+  const bw = DW, bh = body.naturalHeight * DW / body.naturalWidth;
+  ctx.translate(x, y); ctx.scale(sx, sy);
+  const L = -bw / 2, T = -bh / 2;
+  ctx.drawImage(body, L, T, bw, bh);
+  // 앞면 심볼
+  const em = IMG['em_' + d.front];
+  if (ok(em)) { const s = g.f[2] * bw; ctx.drawImage(em, L + g.f[0] * bw - s / 2, T + g.f[1] * bh - s / 2, s, s); }
+  // 보이는 옆면 심볼(눌리고 기울어진 면)
+  const es = IMG['em_' + d.side + '_side'];
+  if (ok(es)) {
+    const s = g.s[2] * bw; ctx.save(); ctx.translate(L + g.s[0] * bw, T + g.s[1] * bh);
+    ctx.transform(1, g.s[4], 0, 1, 0, 0); ctx.scale(g.s[3], g.sh || 1);
+    ctx.globalAlpha = 1; ctx.drawImage(es, -s / 2, -s / 2, s, s); ctx.restore();
+  }
+  ctx.restore();
+}
+function drawFx() {
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  fx = fx.filter(e => now < e.t0 + e.dur);
+  for (const e of fx) {
+    if (now < e.t0) continue; const im = IMG['fx_' + e.k]; if (!ok(im)) continue;
+    const n = FX[e.k], fw = im.naturalWidth / n, fh = im.naturalHeight, p = (now - e.t0) / e.dur, f = Math.min(n - 1, Math.floor(p * n));
+    const s = 200 * e.scale, h = s * fh / fw;
+    ctx.save(); ctx.translate(e.x, e.y); if (e.rot) ctx.rotate(e.rot); ctx.drawImage(im, f * fw, 0, fw, fh, -s / 2, -h / 2, s, h); ctx.restore();
+  }
+  ctx.restore();
+}
+function text(t, x, y, size, col, align = 'center', stroke = '#2a160b') {
+  ctx.font = `700 ${size}px LBSans, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, size * 0.22); ctx.strokeStyle = stroke; ctx.strokeText(t, x, y); ctx.fillStyle = col; ctx.fillText(t, x, y);
+}
+function frame(ts) {
+  now = ts / 1000;
+  events = events.filter(e => { if (now >= e.t) { e.fn(); return false; } return true; });
+  const k = cv.width / W; ctx.setTransform(k, 0, 0, k, 0, 0); ctx.clearRect(0, 0, W, H);
+  let ox = 0, oy = 0; if (shake > 0) { shake -= 1 / 60; const m = shake * 14; ox = (Math.random() - .5) * m; oy = (Math.random() - .5) * m; if (shake <= 0) shake = 0; }
+  ctx.save(); ctx.translate(ox, oy);
+  ctx.drawImage(IMG.panel, 0, 0, W, PH);
+  // 굴림 단추(누르면 잠깐 작아짐)
+  const pr = pressT >= 0 && now - pressT < 0.14 ? 0.96 : 1, bx = 53.3, by = 358, bw = 543.4, bh = 114.3;
+  if (pr < 1) { ctx.drawImage(IMG.btn_roll, bx + bw * (1 - pr) / 2, by + bh * (1 - pr) / 2, bw * pr, bh * pr); }
+  text('굴리기', 262, 419, 34, '#fff4d6', 'center', '#7a4a10');
+  text('9', 522, 419, 26, '#fff4d6', 'center', '#3a2008');
+  text('소환', 390, 40, 28, '#f6dc9a');
+  // 넛지 칩: 남아 있으면 숨 쉬듯 밝아짐
+  const nb = nudgeLeft > 0 && phase === 'result';
+  if (nb) { ctx.save(); ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now * 6); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(IMG.chip_glow, 609.4, 353, 111.7, 121.9); ctx.restore(); }
+  text(String(nudgeLeft), 666, 457, 20, '#3a2008', 'center', '#f6e2b8');
+  D.forEach((d, i) => drawDie(i, d, 0, 0));
+  if (sel >= 0 && phase === 'result') { const im = IMG.fx_aura; if (ok(im)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(now * 8); const fw = im.naturalWidth / 6; const s = 210; ctx.drawImage(im, fw * 2, 0, fw, im.naturalHeight, POS[sel].x - s / 2, POS[sel].y - s / 2 * im.naturalHeight / fw, s, s * im.naturalHeight / fw); ctx.restore(); }
+    text('밀 방향으로 쓸어 넘기기 · 방향키', 390, 330, 18, '#ffe9b0'); }
+  drawFx();
+  ctx.restore();
+  // 토스트(정보 글자 · 위로 떠오르며 사라짐)
+  toasts = toasts.filter(t => now < t.t0 + t.dur);
+  toasts.forEach((t, j) => { const p = (now - t.t0) / t.dur; ctx.save(); ctx.globalAlpha = p < 0.8 ? 1 : (1 - p) / 0.2; text(t.text, 390, 150 - p * 30 - j * 34, 30, t.col); ctx.restore(); });
+  // 아래 소환 기록 줄
+  ctx.fillStyle = '#1b120c'; ctx.fillRect(0, PH, W, H - PH);
+  FAMS.forEach((f, j) => { const x = 40 + j * 122, y = PH + 60; if (ok(IMG['em_' + f])) ctx.drawImage(IMG['em_' + f], x - 6, y - 30, 60, 60); text('×' + units[f], x + 74, y, 26, units[f] ? '#ffe9b0' : '#7d6a55', 'center'); });
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 입력 ---------- */
+function toPanel(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * W / r.width }; }
+let down = null;
+cv.addEventListener('pointerdown', e => { const p = toPanel(e); down = { ...p, t: now }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointerup', e => {
+  if (!down) return; const p = toPanel(e), dx = p.x - down.x, dy = p.y - down.y, s = down; down = null;
+  const di = POS.findIndex(q => Math.abs(s.x - q.x) < 95 && Math.abs(s.y - q.y) < 100);
+  if (Math.hypot(dx, dy) > 28 && di >= 0) { doNudge(di, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); return; }
+  if (di >= 0) { if (phase === 'result' && nudgeLeft > 0) sel = sel === di ? -1 : di; return; }
+  if (s.x > 53 && s.x < 597 && s.y > 358 && s.y < 472) doRoll();
+});
+addEventListener('keydown', e => {
+  if (e.code === 'Space') { e.preventDefault(); doRoll(); }
+  const m = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' }[e.key];
+  if (m && sel >= 0) { e.preventDefault(); doNudge(sel, m); }
+});
+const $ = id => document.getElementById(id);
+$('bPair').onclick = () => doRoll(r => r.kind === 'pair');
+$('bJack').onclick = () => doRoll(r => r.kind === 'triple');
+$('bTease').onclick = () => { if (!nudgePer) { nudgePer = 1; $('bN').textContent = '넛지 1개'; } doRoll(r => r.tease >= 0); };
+$('bN').onclick = () => { nudgePer = (nudgePer + 1) % 3; $('bN').textContent = '넛지 ' + nudgePer + '개'; $('bN').classList.toggle('on', nudgePer !== 1); };
+$('bD8').onclick = () => { mode = mode === 'd6' ? 'd8' : 'd6'; $('bD8').classList.toggle('on', mode === 'd8'); reset(); };
+$('bReset').onclick = reset;
+function start() { fit(); addEventListener('resize', fit); reset(); requestAnimationFrame(frame); }
+</script>
+</body></html>
