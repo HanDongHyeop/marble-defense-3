@@ -40,10 +40,11 @@ function fit() { DPR = Math.min(3, window.devicePixelRatio || 1); const cw = cv.
 /* ---------- 그림 불러오기 ---------- */
 const IMG = {}, need = ['panel', 'btn_roll', 'chip_nudge', 'chip_glow', 'tumble', 'd6_L', 'd6_C', 'd6_R', 'd8_L', 'd8_C', 'd8_R'];
 FAMS.forEach(f => { need.push('em_' + f); need.push('em_' + f + '_side'); });
+['r', 'u', 'l'].forEach(d => ['on', 'down', 'off'].forEach(st => need.push('nudge_' + d + '_' + st)));   // 넛지 단추(주사위 밑 · Slotbound 릴 밑 화살표 자리)
 const FX = { spark: 8, aura: 6, jack: 8, swoosh: 6, confetti: 8, frame: 6 };   // 이펙트 시트(검은 바탕 · 더하기 섞기) — 없으면 건너뜀
 Object.keys(FX).forEach(k => need.push('fx_' + k));
 let loaded = 0;
-need.forEach(n => { const im = new Image(); im.onload = im.onerror = () => { if (++loaded === need.length) start(); }; im.src = 'img/' + n + '.png?v=5'; IMG[n] = im; });
+need.forEach(n => { const im = new Image(); im.onload = im.onerror = () => { if (++loaded === need.length) start(); }; im.src = 'img/' + n + '.png?v=6'; IMG[n] = im; });
 const ok = im => im && im.complete && im.naturalWidth > 0;
 
 /* ---------- 주사위 모양 자리(그림 안 비율) ---------- */
@@ -62,6 +63,7 @@ const GEO = {
 let mode = 'd6', nudgePer = 1, dice = null, st = null, nudgeLeft = 0, phase = 'idle', sel = -1;
 const D = [0, 1, 2].map(i => ({ i, front: null, side: null, anim: null, glow: 0 }));
 const units = {}; FAMS.forEach(f => units[f] = 0);
+const TABY = 328, TW = 78, TH = 46; let tabPress = { i: -1, t: -9 };   // 넛지 단추: 각 주사위 밑, 화살표 = 보이는 옆면이 앞으로 오는 방향(왼 → · 가운데 ↑ · 오른 ←)
 let panelHit = -9, fx = [], toasts = [], shake = 0, pressT = -1, now = 0, events = [];
 function faces() { const base = FAMS.slice(); if (mode === 'd8') base.push('fire', 'fire'); return [0, 1, 2].map(() => shuffle(base.slice())); }
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -91,7 +93,7 @@ function doRoll(force) {
     else if (r.fr[2] === r.fr[1] && r.fr[0] !== r.fr[1]) win([1, 2], r.fr[2], 1, false);
     else if (r.kind === 'none') toast(nudgeLeft > 0 ? '셋 다 다름 · 넛지 기회' : '꽝 — 셋 다 다름', '#d8c8b0', 1);
     phase = 'result';
-    log(`굴림: ${r.fr.map(f => NAME[f]).join(' · ')}  →  ${r.kind === 'triple' ? '잭팟 2명' : r.kind === 'pair' ? '짝 1명' : '소환 없음'}\n보이는 옆면: ${r.sd.map(f => NAME[f]).join(' · ')}${r.tease >= 0 ? `  (미끼: ${r.tease + 1}번 주사위 옆면)` : ''}\n넛지 ${nudgeLeft}개 남음${nudgeLeft ? ' — 주사위를 밀어 보세요(쓸어 넘기기 · 눌러 고른 뒤 방향키)' : ''}`);
+    log(`굴림: ${r.fr.map(f => NAME[f]).join(' · ')}  →  ${r.kind === 'triple' ? '잭팟 2명' : r.kind === 'pair' ? '짝 1명' : '소환 없음'}\n보이는 옆면: ${r.sd.map(f => NAME[f]).join(' · ')}${r.tease >= 0 ? `  (미끼: ${r.tease + 1}번 주사위 옆면)` : ''}\n넛지 ${nudgeLeft}개 남음${nudgeLeft ? ' — 주사위 밑 화살표 = 보이는 옆면 쪽으로 넛지 · 쓸어 넘기면 다른 방향' : ''}`);
   } });
 }
 function win(idx, fam, n, jackpot) {
@@ -220,8 +222,12 @@ function frame(ts) {
   if (nb) { ctx.save(); ctx.globalAlpha = 0.35 + 0.35 * Math.sin(now * 6); ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(IMG.chip_glow, 609.4, 353, 111.7, 121.9); ctx.restore(); }
   text(String(nudgeLeft), 666, 457, 20, '#3a2008', 'center', '#f6e2b8');
   D.forEach((d, i) => drawDie(i, d, 0, 0));
+  { const act = phase === 'result' && nudgeLeft > 0;   // 넛지 단추: 넛지가 남았으면 밝게 숨 쉼 · 누르면 눌림 · 없으면 꺼짐
+    for (let i = 0; i < 3; i++) { const dir = DiceRule.knownDir(i), pr = tabPress.i === i && now - tabPress.t < 0.14, im = IMG['nudge_' + dir + '_' + (pr ? 'down' : act ? 'on' : 'off')];
+      if (!ok(im)) continue; const x = POS[i].x - TW / 2, y = TABY - TH / 2 + (pr ? 2 : 0); ctx.drawImage(im, x, y, TW, TH);
+      if (act && !pr) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.18 + 0.18 * Math.sin(now * 5 + i * 0.6); ctx.drawImage(im, x, y, TW, TH); ctx.restore(); } } }
   if (sel >= 0 && phase === 'result') { const im = IMG.fx_aura; if (ok(im)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(now * 8); const fw = im.naturalWidth / 6; const s = 210; ctx.drawImage(im, fw * 2, 0, fw, im.naturalHeight, POS[sel].x - s / 2, POS[sel].y - s / 2 * im.naturalHeight / fw, s, s * im.naturalHeight / fw); ctx.restore(); }
-    text('밀 방향으로 쓸어 넘기기 · 방향키', 390, 330, 18, '#ffe9b0'); }
+    text('쓸어 넘기면 다른 방향(숨은 면) · 방향키', 390, 300, 17, '#ffe9b0'); }
   drawFx();
   ctx.restore();
   // 토스트(정보 글자 · 위로 떠오르며 사라짐)
@@ -239,6 +245,8 @@ let down = null;
 cv.addEventListener('pointerdown', e => { const p = toPanel(e); down = { ...p, t: now }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointerup', e => {
   if (!down) return; const p = toPanel(e), dx = p.x - down.x, dy = p.y - down.y, s = down; down = null;
+  const ti = POS.findIndex(q => Math.abs(s.x - q.x) < TW / 2 + 8 && Math.abs(s.y - TABY) < TH / 2 + 8);   // 넛지 단추 먼저
+  if (ti >= 0 && Math.hypot(dx, dy) < 28) { if (phase === 'result' && nudgeLeft > 0) { tabPress = { i: ti, t: now }; doNudge(ti, DiceRule.knownDir(ti)); } return; }
   const di = POS.findIndex(q => Math.abs(s.x - q.x) < 95 && Math.abs(s.y - q.y) < 100);
   if (Math.hypot(dx, dy) > 28 && di >= 0) { doNudge(di, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); return; }
   if (di >= 0) { if (phase === 'result' && nudgeLeft > 0) sel = sel === di ? -1 : di; return; }
