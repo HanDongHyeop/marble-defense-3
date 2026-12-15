@@ -8,6 +8,7 @@
   const famCount = faces => new Set(faces).size;
   const idxOf = (faces, test, not) => faces.map((f, j) => j).filter(j => !(not || []).includes(j) && test(faces[j]));
   const pick = (a, rng) => a[(rng() * a.length) | 0];
+  const shuffle3 = rng => { const a = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // 면이 늘어난 계열은 그만큼 자주: 그 계열 면 수 ÷ (면 수 ÷ 계열 수). 6면 · 계열 하나씩 = 1
   const mult = (faces, fams, not) => { const rest = idxOf(faces, () => true, not).map(j => faces[j]), n = rest.length; if (!n) return 0; const c = rest.filter(f => fams.includes(f)).length, k = fams.filter(f => rest.includes(f)).length; return k ? (c / n) * famCount(rest) / k : 0; };
   const chance = (p, m, P) => Math.min(P.CAP == null ? 0.85 : P.CAP, p * m);
@@ -34,9 +35,20 @@
     sideDir: i => SIDE[i],            // 보이는 옆면 자리
     knownDir: i => KNOWN[SIDE[i]],    // 보이는 옆면이 앞으로 오는 넛지 방향(주사위1 = 'r' · 주사위2 = 'u' · 주사위3 = 'l')
     match, targets,
-    params(D) { return { P2: D.DICE_P2, P3: D.DICE_P3, Q: D.DICE_Q, TEASE2: D.DICE_TEASE2, TEASE3: D.DICE_TEASE3, HID: D.DICE_HID3 || 0, CAP: D.DICE_PCAP, PAIR: D.DICE_PAIR, TRIPLE: D.DICE_TRIPLE, ADD: D.DICE_NUDGE_ADD, KEEP: D.DICE_NUDGE_KEEP }; },
-    // 굴림: 왼쪽 → 가운데 → 오른쪽 하나씩. nudgeLeft > 0 일 때만 미끼 옆면. force = 'pair' 면 짝 이상 보장(유닛 0일 때 첫 굴림)
+    params(D) { return { SHUF: D.DICE_SHUFFLE == null ? 1 : D.DICE_SHUFFLE, P2: D.DICE_P2, P3: D.DICE_P3, Q: D.DICE_Q, TEASE2: D.DICE_TEASE2, TEASE3: D.DICE_TEASE3, HID: D.DICE_HID3 || 0, CAP: D.DICE_PCAP, PAIR: D.DICE_PAIR, TRIPLE: D.DICE_TRIPLE, ADD: D.DICE_NUDGE_ADD, KEEP: D.DICE_NUDGE_KEEP }; },
+    // 굴림(오너 12-15 ②): 규칙 순서(1번 → 2번 → 3번)로 결과를 먼저 다 정한 뒤, 세 결과를 왼 · 가운데 · 오른 자리에 무작위로 섞어 놓는다(P.SHUF).
+    //   그래서 미끼 옆면 · 짝 · 잭팟이 늘 오른쪽 주사위에만 생기지 않는다. 화면은 왼쪽부터 하나씩 멈춤. 각 자리 주사위의 면 목록은 그 자리 것을 씀.
     roll(dice, nudgeLeft, P, rng, force) {
+      if (!P.SHUF) return DiceRule.rollSeq(dice, nudgeLeft, P, rng, force);
+      const perm = shuffle3(rng);                       // 규칙 순서 k번 결과 → 자리 perm[k]
+      const r = DiceRule.rollSeq(perm.map(q => dice[q]), nudgeLeft, P, rng, force);
+      const front = [], side = [];
+      perm.forEach((q, k) => { front[q] = r.front[k]; side[q] = r.side[k]; });
+      const state = { dice, front, side }, fr = front.map((j, i) => dice[i][j]);
+      return { front: front.slice(), side: side.slice(), fr, sd: side.map((j, i) => dice[i][j]), kind: r.kind, fam: r.fam, n: r.n, units: r.units, tease: r.tease >= 0 ? perm[r.tease] : -1, perm, state };
+    },
+    // 규칙 순서 그대로(섞지 않음): 1번 → 2번 → 3번. nudgeLeft > 0 일 때만 미끼 옆면. force = 'pair' 면 짝 이상 보장(유닛 0일 때 첫 굴림)
+    rollSeq(dice, nudgeLeft, P, rng, force) {
       const f = [], front = [];
       front[0] = (rng() * dice[0].length) | 0; f[0] = dice[0][front[0]];
       // 주사위2
