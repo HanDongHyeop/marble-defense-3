@@ -489,7 +489,7 @@
     tick() {
       if (this.phase !== 'battle') return; const dt = DT, SM = D.speedMul(this.wave), SPD = D.MOVE * SM; this.t += dt; this.stopT -= dt;
       while (this.queue.length && this.queue[0].at <= this.t) { const q = this.queue.shift(), M = D.MON[q.k];
-        const m = { id: this.mid++, k: q.k, art: D.monArt(this.stage, q.k, this.wave), hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, y: q.y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5, role: M.role || null }; if (q.summ) { m.summ = q.summ; m.stun = 0.35; }   /* 보스 졸개: 동굴에서 솟는 0.35초 동안 서 있다 출발(M-28) */
+        const m = { id: this.mid++, k: q.k, art: D.monArt(this.stage, q.k, this.wave), hp: q.hp, mhp: q.hp, atk: q.atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x: D.FIELD, y: q.y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5, role: M.role || null, spf: D.MON_SPD && !M.boss && !M.role && M.spd ? Math.pow(M.spd / D.MON_SPD_REF, D.MON_SPD) : 1 };   /* v7.05 B-203 ② D.MON spd를 실제 이동에(07 1절 ⚠ — 스위치 D.MON_SPD 0 = 지금 그대로) */ if (q.summ) { m.summ = q.summ; m.stun = 0.35; }   /* 보스 졸개: 동굴에서 솟는 0.35초 동안 서 있다 출발(M-28) */
         if (this.trapN > 0) { this.trapN--; m.stun = 2; this.emit({ t: 'iproc', k: 'trap', m: m.id }); } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
       const al = this.alive(), live = this.mons.filter(m => !m.dead);
       // 아군: 가장 가까운 적에게 다가가 사거리 안이면 공격(저격 = 사거리 안에서 가장 먼 적)
@@ -522,11 +522,11 @@
           if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; let loss = 1; if (this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); } this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end: false, n: this.escaped, rush: 1 }); } continue; }
         if (m.role === 'laser') { const sl0 = m.slow > 0 ? 1 - m.slowV / 100 : 1, back = al2.filter(u => !u.dead && u.rng >= 100), pool = back.length ? back : al2.filter(u => !u.dead);   /* 궁수(07 설계): 후열 우선(사거리 100 넘는 유닛 중 가장 뒤) · 도발 무시 */
           let tg = null; for (const u of pool) if (!tg || u.x < tg.x) tg = u;
-          if (!tg) { m.x -= SPD * D.MON_MOVE * sl0 * dt; m.mv = 1; m.tx = 0; m.ty = m.y; if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); const loss = end ? 99 : 1; this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end, n: this.escaped }); } continue; }
+          if (!tg) { m.x -= SPD * D.MON_MOVE * (m.spf || 1) * sl0 * dt; m.mv = 1; m.tx = 0; m.ty = m.y; if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); const loss = end ? 99 : 1; this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end, n: this.escaped }); } continue; }
           const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
           if (m.aimT > 0) { m.aimT -= dt; if (m.aimT <= 0) { const t2 = this.unit(m.aimU); if (t2 && !t2.dead) { this.emit({ t: 'matk', m: m.id, u: t2.id, laser: 1 }); this.hurtU(m, t2, m.atk); } } continue; }   /* 조준 중에는 움직이지 않음(예고) */
           if (d <= m.rng) { m.cd -= dt * sl0; if (m.cd <= 0) { m.cd = 30 / m.as; m.aimT = D.MON[m.k].aim || 0.6; m.aimU = tg.id; this.emit({ t: 'laim', m: m.id, u: tg.id, d: m.aimT }); } }
-          else { const k = Math.min(1, SPD * D.MON_MOVE * sl0 * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; }
+          else { const k = Math.min(1, SPD * D.MON_MOVE * (m.spf || 1) * sl0 * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; }
           continue; }
         { const PH = D.MON[m.k].ph; if (PH) {   /* v6.34 보스 체력 단계(B-102 · 흐름서 M-25): 문턱을 넘으면 D.BPH_CAST초 멈춰 울부짖고(예고) → 졸개 2마리 */
             if (m.cast > 0) { m.cast -= dt; if (m.cast <= 0) this.summonGrunts(m, 2); continue; }
@@ -543,8 +543,8 @@
             if (m.kbW > 0) { m.kbW -= dt; if (m.kbW <= 0) this.knock(m, tg); continue; }
             m.kbR = (m.kbR == null ? D.KB.first : m.kbR) - dt; if (m.kbR <= 0 && this.t >= this.kbCD) { m.kbR = D.KB.cd; this.kbCD = this.t + D.KB.cd; m.kbW = D.KB.wind; this.emit({ t: 'kbw', m: m.id }); continue; } }
           if (d <= m.rng) { m.cd -= dt * sl; if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); this.hurtU(m, tg, m.atk); } }
-          else { const k = Math.min(1, SPD * D.MON_MOVE * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; if (m.boss) m.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, m.y)); m.mv = 1; } }   /* v6.59 B-133 보스는 길 가운데 띠(±BOSS_Y) 안에서만 — 위쪽 끝으로 올라가 UI에 가려지지 않게 */
-        else { m.x -= SPD * D.MON_MOVE * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
+          else { const k = Math.min(1, SPD * D.MON_MOVE * (m.spf || 1) * (m.boss ? 0.6 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; if (m.boss) m.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, m.y)); m.mv = 1; } }   /* v6.59 B-133 보스는 길 가운데 띠(±BOSS_Y) 안에서만 — 위쪽 끝으로 올라가 UI에 가려지지 않게 */
+        else { m.x -= SPD * D.MON_MOVE * (m.spf || 1) * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
           if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let loss = end ? 99 : 1;   /* v6.36 오너 2026-12-09(B-108) 슬롯바운드대로: 일반 웨이브는 빠져나간 적 하나마다 목숨 -1 · 심판 · 보스는 하나라도 놓치면 그 판이 끝남 */ if (!end && loss && this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); }   /* 트리 '초보 방패' */ this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end, n: this.escaped }); } }
       }
       // 겹치지 않게 살짝 밀어내기(같은 편끼리)
