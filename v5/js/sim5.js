@@ -499,7 +499,10 @@
         if (u.guardT > 0) u.guardT -= dt; if (u.rapidT > 0) u.rapidT -= dt; u.sk -= dt; if (u.chillT > 0) u.chillT -= dt; if (u.emberT > 0) { u.emberT -= dt; u.hp = Math.max(1, u.hp - u.mhp * 0.02 * dt); }
         if (u.sk <= 0 && live.some(m => !m.dead && this.dist(u, m) <= Math.max(u.rng, 90))) this.castSkill(u, live);
         u.cd -= dt; let tg = null, bd = 1e9, far = null, fd = -1;
-        for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
+        if (D.TGT_FRONT) {   /* 오너 2026-12-15: 몬스터 중 가장 앞(성문 쪽 = x가 가장 작은) 적부터 때림 · 유닛은 뒤를 돌 수 없음 = 이 유닛을 지나 뒤로 넘어간 적(돌진 멧돼지 등)은 못 때림(다른 적을 때림) */
+          let fx = 1e9, inF = null, inFx = 1e9; for (const m of live) { if (m.dead || m.x < u.x - D.TGT_BACK) continue; const d = this.dist(u, m); if (m.x < fx) { fx = m.x; tg = m; bd = d; } if (d <= u.rng) { if (m.x < inFx) { inFx = m.x; inF = m; } if (d > fd) { fd = d; far = m; } } }
+          if (inF) { tg = inF; bd = this.dist(u, inF); }
+        } else for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
