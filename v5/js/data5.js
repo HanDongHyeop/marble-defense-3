@@ -391,11 +391,23 @@
   };
   /* 트리 '넛지 +1'(오너 0절 3)은 손잡이로 둠: battle5 보통 3조건 승(초원 · 설원 · 화산, 40판) — 카드 뽑기 29 · 12 · 15 / 트리 면만 30 · 20 · 20 / 트리 넛지 +1 칸 하나만 23 · 32 · 29 / 둘 다 30 · 35 · 32.
      넛지 적중이 83~94%라 칸 하나로 웨이브마다 거의 1명씩 늘어남 → 넛지 적중 오너 답(오너확인 2026-12-14) 뒤 켬. D.DICE_TREE_NUDGE = 1이면 맨 끝 칸(sp_up)이 '넛지 +1'이 됨 */
-  D.DICE_TREE_NUDGE = 0;
+  D.DICE_TREE_NUDGE = 0;   /* v7.01 B-197 ④ v3에서 다시 잼(battle5 40판 · 시드 1000 / 2000): 켜면 승 23 · 26 · 29 · 21 · 32 · 24 / 35 · 21 · 26 · 24 · 31 · 30, 끄면 23 · 26 · 29 · 14 · 24 · 18 / 35 · 21 · 26 · 14 · 22 · 18(카드 뽑기 35 · 31 · 32 · 11 · 17 · 12)
+     — 칸 하나로 설원 보통 +8 · 화산 +8~12라 아직 너무 셈 → 꺼 둠. 경제 다시 재기(B-197 ③)에서 굴림 값과 같이 맞춘 뒤 켬(autodev/log/dice_20261214.md 6절) */
   D.DICE_TREE_ALT = { sp_up: { name: '넛지 +1', d: '웨이브마다 넛지를 한 번 더', eff: 'nudge' } };
   D.diceTreeAt = id => (D.DICE_TREE_NUDGE && D.DICE_TREE_ALT[id]) || D.DICE_TREE[id];
   D.diceTree = eff => { for (const k of new Set(Object.keys(D.DICE_TREE).concat(Object.keys(D.DICE_TREE_ALT)))) { const x = D.diceTreeAt(k); if (x && x.eff === eff) return k; } return null; };
-  D.useDiceTree = () => { for (const n of D.TREE) { const x = D.diceTreeAt(n.id); if (!x && n.name0 == null) continue; if (n.name0 == null) { n.name0 = n.name; n.d0 = n.d; } n.name = D.DICE && x ? x.name : n.name0; n.d = D.DICE && x ? x.d : n.d0; } };   /* 트리 칸 이름 · 설명을 지금 소환 방식에 맞춤(판 시작 때 sim이 부름 — 되돌리면 원래 글) */
+  D.useDiceTree = () => { for (const n of D.TREE) { const x = D.diceTreeAt(n.id) || D.diceTreeCore(n.id); if (!x && n.name0 == null) continue; if (n.name0 == null) { n.name0 = n.name; n.d0 = n.d; } n.name = D.DICE && x ? x.name : n.name0; n.d = D.DICE && x ? x.d : n.d0; } };   /* 트리 칸 이름 · 설명을 지금 소환 방식에 맞춤(판 시작 때 sim이 부름 — 되돌리면 원래 글) */
+  /* v7.01 B-197 ④ 트리 코어 구역 12칸 중 카드판 코어 10칸 → 주사위 판에선 주사위 코어를 엶(전환표 4 · 5절 — 효과 없는 칸을 사야 하는 길 없앰). 흔적 증폭 · 이자 왕 칸은 그대로.
+     계열 면 6종(dc_)은 칸 없이 늘 후보(카드판의 칸 없는 코어 6종 자리 — 칸 뒤로 잠그면 새 계정은 주사위 판 코어가 0개: 봇 초원 승 34 → 24). 칸 6개 = 「○○ 면 Ⅱ」(면 +2 더), 나머지 4칸 = 한 번 더 밀기 · 새 주사위 코어 3종
+     (공짜 굴림 = 웨이브 첫 굴림 값 0 — Slotbound 예비 전지 결 · 넛지 돌려받기 = 웨이브 첫 빗나간 넛지 한 번 · 금테 주사위 = 주력 계열 등급 +1 — Slotbound 황금 레버 결). 되돌리기 = D.DICE_TREE_CORE = {} */
+  for (const f of D.FAMS6) D.CORE['dc2_' + f] = { name: D.FAM[f].name + ' 면 Ⅱ', d: '주사위마다 ' + D.FAM[f].name + ' 면 +' + D.DICE_FACE_CORE + ' 더', dice: 1, fam: f };
+  D.CORE.dfree = { name: '공짜 굴림', d: '웨이브마다 첫 굴림 값 0', dice: 1 };
+  D.CORE.dback = { name: '넛지 돌려받기', d: '웨이브마다 처음 빗나간 넛지를 한 번 돌려받음', dice: 1 };
+  D.CORE.dgold = { name: '금테 주사위', d: '처음 소환한 계열의 유닛이 한 등급 높게 나옴(열어 둔 등급까지)', dice: 1 };
+  D.DICE_TREE_CORE = { c_freshen: 'dc2_knight', c_joker: 'dc2_fire', c_peekone: 'dc2_frost', c_golden: 'dc2_mech', c_picky: 'dc2_storm', c_refund: 'dc2_sword', c_four: 'dnudge', c_feat: 'dfree', c_lastfree: 'dback', c_triple: 'dgold' };
+  for (const id in D.DICE_TREE_CORE) D.CORE[D.DICE_TREE_CORE[id]].node = id;
+  D.diceTreeCore = id => { const k = D.DICE_TREE_CORE[id], c = k && D.CORE[k]; return c ? { name: c.name, d: '코어 선택지에 ' + c.name + '이(가) 나옴 — ' + c.d } : null; };
+  D.useDiceTree();   /* 로비(판을 열기 전)에서도 지금 소환 방식의 트리 글 */
   D.DRAW_SAME = [0, 0, 0.5, 1]; D.DRAW_JOKER_ONLY = 0.25; D.DRAW_LV3 = 1;   /* 같은 그림 수(조커 포함)별 코인 = 묶음 값 × 이 몫(1 = 없음 · 2 = 50% · 3 이상 = 100%) · 조커만 = 25% · 같은 3 = 소환 유닛 Lv +1 */
   D.DRAW_FEAT_K = [[2, 0.45], [3, 0.4], [4, 0.15]]; D.DRAW_OTHER = [1, 2];   /* 새 규칙 판 구성: 주인공 계열 2~4칸 + 다른 계열 1~2칸(칸마다 다른 계열일 수 있음) — 룰렛 고민이 생기게(오너 원문 7 '3계열 넘게 나와도 됨') */
   D.DRAW_CORE_NO = ['twin', 'line', 'four', 'regular', 'lastfree', 'refund'];   /* v6.69 B-162 QA: 옛 한 칸 긁기(scratch · 3칸 전직 · 긁기 값)에서만 작동하는 코어 — 카드 뽑기(D.DRAW3)에선 골라도 효과가 없어 후보에서 뺌. 되돌리려면 빈 배열 */

@@ -12,7 +12,7 @@
       this.scr = 0; this.scrWave = 0; this.freeNext = false; this.pending = []; this.ev = []; this.orig = 0; this.picky = null;
       this.shop = null; this.mons = []; this.queue = []; this.t = 0; this.log = []; this.stat = { scr: 0, unitsMade: 0, fuse: 0, line: 0, absorb: 0 };
       this.fate = D.FATE.map(() => ({ base: 0, done: false })); this.fateUp = 0;
-      this.newTicket(true); this.nudgeUsed = 0; if (D.useDiceTree) D.useDiceTree(); if (D.DICE) this.newDice();   /* v6.93 B-196 주사위(판 시작 때 면 배치를 정하고 판 동안 그대로) · v6.95 트리 '복권' 칸 글을 소환 방식에 맞춤 */
+      this.ticket = null; if (!D.DICE) this.newTicket(true); this.nudgeUsed = 0; if (D.useDiceTree) D.useDiceTree(); if (D.DICE) this.newDice();   /* v7.01 B-197 ② 주사위 판엔 카드판(복권 판)을 만들지 않음 · v6.93 B-196 주사위(판 시작 때 면 배치를 정하고 판 동안 그대로) · v6.95 트리 '복권' 칸 글을 소환 방식에 맞춤 */
     }
     has(n) { return !!this.meta[n]; }
     core(k) { return this.cores.includes(k); }
@@ -24,6 +24,7 @@
     get cols() { return 3; }
     newTicket(free) {
       // 한 판 = 9칸을 보여 주고 섞은 뒤 PICKS 번만 고른다. 다 고르면 새 판은 공짜, 고를 기회가 남았는데 바꾸면 값을 낸다.
+      if (this.dice) return { ok: false, why: 'dice' };   /* v7.01 B-197 ② 주사위 판에선 카드판 API(새 판 · 긁기 · 카드 뽑기 · 행운)를 모두 막음 — 전환표 1절 */
       const cost = free || !this.ticket || this.ticket.done || this.core('freshen') ? 0 : D.NEW_TICKET;
       if (this.gold < cost) return { ok: false, why: 'gold' };
       this.gold -= cost;
@@ -66,10 +67,11 @@
     setLuck(sym) { if (D.DRAW3 || D.LUCK_RULE === 'push3' || this.luckUsed || this.phase !== 'prep' || !this.ticket || this.ticket.done || this.luckSyms().indexOf(sym) < 0) return false; this.luck = sym; return true; }
     scratchCost() { if (this.freeNext) return 0; if (this.core('lastfree') && this.ticket && !this.ticket.done && this.ticket.picks === this.ticket.max - 1) return 0; const v = D.SCRATCH_BASE + this.scrWave * D.SCRATCH_STEP; return Math.round(this.core('regular') && this.scrWave === 1 ? v * 0.5 : v); }   /* v6.50 B-099 단골: 웨이브 두 번째 긁기만 반값(원작 '양분의 잎' = 웨이브 첫 흡수 뒤 다음 스핀 −50% 조건부. 전엔 오름폭이 늘 절반) */
     canScratch(i) {
-      if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
+      if (this.dice || !this.ticket) return 'dice'; if (this.ticket.done) return 'done'; const c = this.ticket.cells[i]; if (!c || c.open) return 'open'; if (this.pending.length) return 'pending';
       if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= D.SCRATCH_MAX) return 'max';   /* 웨이브마다 6번(공짜 긁기는 세지 않음) */ if (this.gold < this.scratchCost()) return 'gold'; return '';
     }
     scratch(i) {
+      if (this.dice || !this.ticket) return { ok: false, why: 'dice' };
       if (this.ticket.done && this.headless) this.newTicket(true);   /* 화면에서는 ui5 가 잠깐 보여 준 뒤 새 판을 연다 */
       const why = this.canScratch(i); if (why) return { ok: false, why };
       const cost = this.scratchCost(); this.gold -= cost; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
@@ -106,7 +108,7 @@
     // ───── v6.63 B-135 ① 카드 뽑기 새 규칙(D.DRAW3 — 흐름서 M-30 · 오너 보정 2026-12-11 18:20). 켜기(묶음 값 한 번) → 3장 고르기(즉시 카드는 바로) → 룰렛으로 하나
     drawMax() { const W = D.DRAW_MAX_W; if (W) for (const [k, v] of W) if (this.wave <= k) return v; return D.DRAW_MAX; }   /* v6.68 B-135 ④ 웨이브당 묶음 수 — 초반은 적게(F3-1 초반 0.7~1.2명) · 뒤로 갈수록 늘림 */
     drawCost() { return this.freeNext ? 0 : D.DRAW_COST[Math.min(this.scrWave, D.DRAW_COST.length - 1)]; }
-    canDraw() { const T = this.ticket; if (this.phase !== 'prep') return 'phase'; if (T && T.on) return 'on'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.drawMax()) return 'max'; if (this.gold < this.drawCost()) return 'gold'; return ''; }
+    canDraw() { const T = this.ticket; if (this.dice) return 'dice'; if (this.phase !== 'prep') return 'phase'; if (T && T.on) return 'on'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.drawMax()) return 'max'; if (this.gold < this.drawCost()) return 'gold'; return ''; }
     drawOn() {   /* 켜기: 묶음 값을 한 번 냄. 판이 이미 쓰였으면 새 판(공짜) */
       const why = this.canDraw(); if (why) return { ok: false, why };
       if (!this.ticket || this.ticket.done || this.ticket.picks) this.newTicket(true);
@@ -178,11 +180,11 @@
     }
     diceMatch() { const c = {}; for (const d of this.dice) { const s = d.faces[d.front]; c[s] = (c[s] || 0) + 1; } let f = null, n = 0; for (const k in c) if (c[k] > n) { n = c[k]; f = k; } return { f, n }; }
     rollMax() { const W = D.DICE_MAX_W; if (W) for (const [k, v] of W) if (this.wave <= k) return v; return D.DICE_MAX; }
-    rollCost() { return this.freeNext ? 0 : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; }
+    rollCost() { if (this.core('dfree') && this.scrWave === 0) return 0;   /* v7.01 B-197 ④ 코어 「공짜 굴림」 */ return this.freeNext ? 0 : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; }
     canRoll() { if (!this.dice) return 'off'; if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.rollMax()) return 'max'; if (this.gold < this.rollCost()) return 'gold'; return ''; }
     nudgeMax() { const tn = D.diceTree && D.diceTree('nudge'); return D.DICE_NUDGE + (tn && this.has(tn) ? 1 : 0) + (this.core('dnudge') ? 1 : 0); }   /* v6.95 B-196 ③ 트리 '넛지 +1'(D.DICE_TREE) · 코어 '한 번 더 밀기' */
     canNudge() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.nudgeUsed >= this.nudgeMax()) return 'none'; return ''; }   /* 그 웨이브에 굴린 주사위에만(지난 웨이브 주사위를 공짜로 다시 맞추지 못하게). 한도 초과여도 됨(오너 0절 6) */
-    diceSummon(f, k, R) { for (let q = 0; q < k; q++) { let g = this.rollGrade(); if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; } const u = this.addUnit(f, g, -1); R.units.push(u.id); } R.got += k; if (k) this.diceFamGot(f); }
+    diceSummon(f, k, R) { const gold = this.core('dgold') && (!this.diceMain || this.diceMain === f); for (let q = 0; q < k; q++) { let g = this.rollGrade(); if (gold) g = Math.min(this.maxGrade(), g + 1);   /* v7.01 B-197 ④ 코어 「금테 주사위」: 주력 계열(처음 소환한 계열) 등급 +1, 열어 둔 등급까지 */ if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; } const u = this.addUnit(f, g, -1); R.units.push(u.id); } R.got += k; if (k) this.diceFamGot(f); }
     diceFamGot(f) {   /* v6.95 B-196 ③ 트리 '주력 면' · '주력 면 Ⅱ' · '보조 면' · '보조 면 Ⅱ'(D.DICE_TREE): 그 판에서 처음 소환한 계열 = 주력, 두 번째로 소환한 다른 계열 = 보조 — 정해지는 순간 그 계열 면을 늘림(판 동안 그대로) */
       const T = k => { const n = D.diceTree && D.diceTree(k); return n && this.has(n); };
       if (!this.diceMain) { this.diceMain = f; const k = (T('main') ? 1 : 0) + (T('main2') ? 1 : 0); if (k) this.addFaces(f, k, null, 'main'); }
@@ -252,6 +254,7 @@
       const r = root.DiceRule.nudge(state, i, dir, this.nudgeLeft(1), root.DiceRule.params(D), this.rnd);
       this.dice.forEach((x, k) => { x.front = state.front[k]; x.side = state.side[k]; }); this.nudgeUsed++;
       const R = this.roll; let add = r.add; if (R.safe && D.DICE_SAFE_LOCK) add = 0;
+      if (!add && this.core('dback') && this.dbackWave !== this.wave) { this.dbackWave = this.wave; this.nudgeUsed--; }   /* v7.01 B-197 ④ 코어 「넛지 돌려받기」: 웨이브 첫 빗나간 넛지 한 번 */
       const k0 = R.got; if (add) this.diceSummon(r.fam, add, R); if (r.n > R.best) R.best = r.n; R.nudge.push({ i, dir, face: r.face, add, known: r.known });
       this.stat.nudge = (this.stat.nudge || 0) + 1; if (add) this.stat.nudgeHit = (this.stat.nudgeHit || 0) + 1; this.stat['nudgeS' + st] = (this.stat['nudgeS' + st] || 0) + 1; if (add) this.stat['nudgeH' + st] = (this.stat['nudgeH' + st] || 0) + 1;
       this.emit({ t: 'nudge', i, dir, face: r.face, fam: r.fam || this.diceMatch().f, same: r.n, add, units: R.units.slice(k0), side: r.sd[i] });
@@ -569,8 +572,10 @@
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub']) o[k] = this[k]; return JSON.stringify(o); }
-    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ g.ev = []; return g; }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave']) o[k] = this[k]; return JSON.stringify(o); }
+    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */
+      if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); } else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
+      g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }
   root.Game5 = Game; root.DT5 = DT;
