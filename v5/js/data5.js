@@ -378,6 +378,22 @@
     rush:  { name: '돌진 멧돼지', hp: 22, atk: 0, as: 1, rng: 0, spd: 150, art: 'meadow_fast_1', role: 'rush', spdX: 1.7 },   /* 공격 없음 · 유닛 무시하고 성문으로(이동 ×spdX) · 닿으면 목숨 -1(심판 · 보스 웨이브에서도 판을 끝내지 않고 -1) */
   };
   D.MON_SPD = 0; D.MON_SPD_REF = 55;   /* v7.05 B-203 ②: D.MON spd(1초 거리)를 이동에 씀 — 이동 배 = (spd ÷ 55)^D.MON_SPD(1 = 그대로 비례 · 날개돌 1.9배 · 큰바위 0.7배 · 0 = 모두 같은 속도, 지금 게임). 보스 · 궁수 · 돌진은 제외(자기 값). 측정 = autodev/log/unit_v2_20261215.md 5절 */
+  /* B-203 ② 몬스터 v2(설계 = _기획/복권바운드/07b_몬스터_v2_기술_상태이상.md 1~3절, v7.06). 스위치 D.MON_V2(기본 0 = 지금 게임 그대로 — 그림 · 연출(흐름서 M-40~44) 전).
+     1 = 방패돌 → 방패막(처음 bub대 피해 0) · 큰바위 → 장갑(한 대마다 그 몬스터 최대 생명력 × ARM을 깎음, 최소 ARMMIN) · 새 칸 주술사 · 분열(+꼬마) · 스테이지마다 아군 상태 이상 6종. 보스 v2 기술(07b 4절)은 다음 조각 */
+  D.MON.shaman = { name: '주술사', hp: 30, atk: 4, as: 18, rng: 160, spd: 45, art: 'meadow_fast_3', role: 'shaman' };   /* 뒤(사거리 160)에서 멈춤 · 스테이지 기술(치유 · 되살림 · 북) — 그림은 아직 투석꾼 그림을 빌림 */
+  D.MON.split = { name: '분열 덩이', hp: 40, atk: 5, as: 22, rng: 45, spd: 50, art: 'meadow_giant_2', split: 3 };   /* 쓰러지면 꼬마(수 · 생명력 · 공격 몫 = D.MON_V2_SPLIT) */
+  D.MON.mini = { name: '꼬마', hp: 10, atk: 2.5, as: 26, rng: 40, spd: 70, art: 'meadow_fast_1' };
+  D.MON_V2 = 0; D.MON_V2_BUB = 3; D.MON_V2_ARM = 0.02; D.MON_V2_ARMMIN = 0.4; D.MON_V2_HPALL = 0.75; D.MON_V2_SPLIT = [0.2, 0.4, 2]; D.MON_V2_REPL = 1; D.MON_V2_HPX = {};   /* ARM = 장갑 고정 값(그 몬스터 최대 생명력 × — 웨이브가 올라도 같은 비율) · HPALL = 켰을 때 보스 아닌 몬스터 생명력 곱(기술이 늘어난 만큼 숫자를 덜어 승률 맞춤) · ARMMIN = 최소로 들어가는 몫 · REPL 1 = 새 칸이 돌블록 · 날개돌 자리를 바꿈(마릿수 그대로) · HPX = 켰을 때 종류별 생명력 곱(값 맞춤용) */
+  D.MON_V2_ADD = { 4: [['split', 1]], 6: [['shaman', 1]], 7: [['split', 2]], 8: [['shaman', 1], ['split', 1]], 9: [['split', 2]], 11: [['shaman', 1], ['split', 1]], 12: [['split', 2]], 13: [['shaman', 1]], 14: [['split', 2], ['shaman', 1]], 16: [['split', 3]], 17: [['shaman', 2]], 18: [['split', 2], ['shaman', 1]], 19: [['split', 3], ['shaman', 1]],
+    21: [['shaman', 2], ['split', 2]], 22: [['split', 4]], 23: [['shaman', 2], ['split', 2]], 24: [['split', 3], ['shaman', 2]], 26: [['split', 4], ['shaman', 1]], 27: [['shaman', 2], ['split', 3]], 28: [['split', 4], ['shaman', 2]], 29: [['split', 4], ['shaman', 2]] };   /* 일반 웨이브만 · 마릿수 × 난이도 배수 */
+  D.STATUS = { psn: { t: 4, v: 0.015, max: 3 }, bld: { t: 3, v: 0.3, mv: 2 }, brn: { t: 2, v: 0.25 }, stn: { t: 0.6 }, fear: { t: 0.8 }, root: { t: 1 } };   /* 독 = 1초마다 최대 생명력 v × 겹친 수 · 출혈 = 1초마다 건 몬스터 공격력 v(움직이면 ×mv) · 화상 = 공격력 v · 기절 = 공격 · 이동 못 함 · 공포 = 성문 쪽으로 물러남 · 묶임 = 이동만 못 함 */
+  D.MON_V2_ST = [   /* 스테이지(숲 · 동굴 · 황야, 넷째부터 다시) × 몬스터 → [상태, 시간(없으면 기본), 확률(없으면 1)] */
+    { shoot: ['psn', 0, 0.6], mini: ['psn', 0, 0.4] },
+    { grunt: ['bld', 0, 0.35], shoot: ['root', 0.8, 0.5], laser: ['fear', 0.8] },
+    { grunt: ['brn', 2, 0.3], brute: ['stn', 0.6, 0.4], shoot: ['brn', 2, 0.6], shield: ['brn', 1, 0.4] } ];
+  D.MON_V2_MOD = [ { grunt: { third: 1.5 } }, { shield: { bub: 4, rage: 0.3 }, brute: { armX: 1.2 } }, {} ];   /* 숲 일반 = 3번째 공격마다 ×1.5 · 동굴 방패막 4 + 깨지면 공속 +30% · 동굴 장갑 ×1.2 */
+  D.MON_V2_SHV = { heal: { cd: 5, v: 0.08 }, revive: { cd: 8, v: 0.4 }, drum: { cd: 5, v: 3 } };   /* 주술사 기술 값: cd = 몇 초마다 · v = 치유 몫 / 되살림 생명력 몫 / 북 시간 */
+  D.MON_V2_SHAMAN = ['heal', 'revive', 'drum'];   /* 숲 = 치유(둘레 140 몬스터) · 동굴 = 쓰러진 몬스터 하나 되살림 · 황야 = 북(둘레 몬스터 공속 +30% · 이동 +20%) — 값은 D.MON_V2_SHV */
   D.MON_ROLES = 0;   /* 1 = 아래 웨이브에 궁수 · 돌진을 더함(일반 웨이브만, 마릿수 × 난이도 배수). 0 = 지금 게임 그대로 */
   D.ROLE_ADD = { 3: [['rush', 1]], 6: [['laser', 1]], 7: [['rush', 1]], 8: [['laser', 1]], 9: [['rush', 1], ['laser', 1]], 11: [['laser', 2]], 12: [['rush', 2]], 13: [['laser', 1], ['rush', 1]], 14: [['laser', 2]], 16: [['rush', 2]], 17: [['laser', 2], ['rush', 1]], 18: [['laser', 2]], 19: [['rush', 2], ['laser', 1]],
     21: [['laser', 2]], 22: [['rush', 3]], 23: [['laser', 2], ['rush', 1]], 24: [['laser', 3]], 26: [['rush', 3]], 27: [['laser', 2], ['rush', 2]], 28: [['laser', 3]], 29: [['rush', 3], ['laser', 2]] };   /* Slotbound: 레이저 감시자 W5~9 · 박쥐 직행 W3 · 6 · 7 — 우리는 레이저 6웨이브부터, 돌진 3웨이브부터 */
@@ -543,7 +559,7 @@
       { id: 'hell', name: '붉은 지옥', bg: 'img/bg/hell.png', ready: false, mul: 2.5, atk: 2.2, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
       { id: 'space', name: '갈라진 우주', bg: 'img/bg/space.png', ready: false, mul: 3, atk: 2.6, art: S3('snow', 'snowball', 'mirror'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
     ]; }
-  D.monArt = (stage, k, wave) => { const a = D.STAGES[stage].art[k]; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
+  D.monArt = (stage, k, wave) => { const a = D.STAGES[stage].art[k] || D.MON[k].art; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
   D.bgOf = (stage, diff) => D.STAGES[stage].bg.replace('.png', ['', '_n', '_h'][diff || 0] + '.png');   /* 난이도마다 다른 장면(2026-12-10 오너): 쉬움 기본 · 보통 밤 · 어려움 불길(지옥은 심연) — 같은 배경에 톤만 바꾼 것이 아님 */
   D.bossName = (stage, wave) => D.STAGES[stage].names[Math.min(2, Math.floor((wave - 1) / 10))];
   root.D5 = D;
