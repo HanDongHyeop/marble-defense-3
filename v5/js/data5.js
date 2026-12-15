@@ -304,7 +304,13 @@
     // v6.11: 20웨이브 · 30웨이브 보스. sk = 보스 기술(summon: 8초마다 졸개 2마리 · slam: 7초마다 주변 아군 모두에게 공격력 60% + 생명력이 절반 아래면 공속 +40%)
     boss2: { name: '둘째 보스', hp: 2600, atk: 28, as: 18, rng: 75, spd: 24, art: 'meadow_boss2', boss: true, sk: 'summon' },
     boss3: { name: '마지막 보스', hp: 3400, atk: 32, as: 18, rng: 80, spd: 24, art: 'meadow_boss3', boss: true, sk: 'slam' },
+    /* v6.98+ 몬스터 역할 2종(오너 2026-12-15 · _기획/복권바운드/07_몬스터_설계.md · Slotbound 동굴 외눈 감시자 레이저 = 후열 우선 · 박쥐 = 기지로 직행). 스위치 D.MON_ROLES(기본 0 — 그림 · 연출 전) */
+    laser: { name: '해골 궁수', hp: 24, atk: 11, as: 9, rng: 300, spd: 40, art: 'meadow_fast_3', role: 'laser', aim: 0.6 },   /* 후열(사거리 100 넘는 유닛) 중 가장 뒤를 노림 · 사거리 안에서 멈춰 조준 aim초 → 레이저 한 발(30/as초마다) · 도발 무시 */
+    rush:  { name: '돌진 멧돼지', hp: 22, atk: 0, as: 1, rng: 0, spd: 150, art: 'meadow_fast_1', role: 'rush', spdX: 1.7 },   /* 공격 없음 · 유닛 무시하고 성문으로(이동 ×spdX) · 닿으면 목숨 -1(심판 · 보스 웨이브에서도 판을 끝내지 않고 -1) */
   };
+  D.MON_ROLES = 0;   /* 1 = 아래 웨이브에 궁수 · 돌진을 더함(일반 웨이브만, 마릿수 × 난이도 배수). 0 = 지금 게임 그대로 */
+  D.ROLE_ADD = { 3: [['rush', 1]], 6: [['laser', 1]], 7: [['rush', 1]], 8: [['laser', 1]], 9: [['rush', 1], ['laser', 1]], 11: [['laser', 2]], 12: [['rush', 2]], 13: [['laser', 1], ['rush', 1]], 14: [['laser', 2]], 16: [['rush', 2]], 17: [['laser', 2], ['rush', 1]], 18: [['laser', 2]], 19: [['rush', 2], ['laser', 1]],
+    21: [['laser', 2]], 22: [['rush', 3]], 23: [['laser', 2], ['rush', 1]], 24: [['laser', 3]], 26: [['rush', 3]], 27: [['laser', 2], ['rush', 2]], 28: [['laser', 3]], 29: [['rush', 3], ['laser', 2]] };   /* Slotbound: 레이저 감시자 W5~9 · 박쥐 직행 W3 · 6 · 7 — 우리는 레이저 6웨이브부터, 돌진 3웨이브부터 */
   // 웨이브 구성(v6.11): 웨이브마다 2가지 중 하나가 무작위로 나온다. [종류, 수]… 5 · 15 · 25 = 심판(빠른 물량) · 10 · 20 · 30 = 보스. 마릿수는 난이도 배수(D.DIFF.cnt)를 곱한다(보스 제외)
   { const g = 'grunt', f = 'fast', b = 'brute', s = 'shoot', h = 'shield';
     D.WAVE_SETS = [null,
@@ -439,7 +445,7 @@
   ];
   // 스테이지: 같은 길 · 다른 배경과 몬스터 그림. mul = 몬스터 생명력 배율, atk = 공격력 배율. 앞 스테이지의 '보통'을 깨면 열림
   // art = 종류마다 그림(배열이면 1~10 · 11~20 · 21~30웨이브 순서 = 기본 → 금 간 → 결정). names = 보스 이름(10 · 20 · 30웨이브)
-  { const S3 = (st, sh, hd, bn) => ({ grunt: [1, 2, 3].map(i => st + '_normal_' + i), fast: [1, 2, 3].map(i => st + '_fast_' + i), brute: [1, 2, 3].map(i => st + '_giant_' + i), shoot: 'new_' + st + '_' + sh, shield: 'new_' + st + '_' + hd, boss: st + '_boss', boss2: st + '_boss2', boss3: st + '_boss3' });
+  { const S3 = (st, sh, hd, bn) => ({ grunt: [1, 2, 3].map(i => st + '_normal_' + i), fast: [1, 2, 3].map(i => st + '_fast_' + i), brute: [1, 2, 3].map(i => st + '_giant_' + i), shoot: 'new_' + st + '_' + sh, shield: 'new_' + st + '_' + hd, laser: 'new_' + st + '_' + sh, rush: [1, 2, 3].map(i => st + '_fast_' + i), boss: st + '_boss', boss2: st + '_boss2', boss3: st + '_boss3' });
     D.STAGES = [
       { id: 'meadow', name: '열린 숲', bg: 'img/bg/meadow.png', mul: 1, atk: 1, art: S3('meadow', 'acorn', 'shield'), names: ['돌뱀 석판', '고목 거인', '붉은 왕관 석상왕'], mn: { shoot: '도토리 투석꾼', shield: '이끼 방패석' } },
       { id: 'snow', name: '깊은 동굴', bg: 'img/bg/cave.png', tmpMon: 1, mul: 1.35, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, art: S3('snow', 'snowball', 'mirror'), names: ['얼음뱀 석판', '서리 매머드', '보라 수정 여왕'], mn: { shoot: '눈덩이', shield: '얼음 거울' } },
