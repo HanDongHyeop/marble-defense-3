@@ -194,7 +194,8 @@
     return [1 + n * D.LV_STEP[0], 1 + n * D.LV_STEP[1], 1 + n * D.LV_STEP[2]];
   };
   D.unitName = (fam, g, star, br) => { const l = D.LINE[fam][g]; return star === 1 ? l.n : star === 2 ? l.br[br].n2 : l.br[br].n3; };
-  D.unitArt = (fam, g, star, br) => { const l = D.LINE[fam][g]; if (star === 1) return { art: l.art, own: true };
+  D.unitArt = (fam, g, star, br) => { const l = D.LINE[fam][g]; if (D.CHAR_V8 && root.CH8) return { art: 'v8_' + fam + '_' + g + '_' + (star === 1 ? 's1' : 'ab'[br || 0] + Math.min(3, star)), own: true };   /* v7.12 B-205 ② 새 캐릭터 그림(char_mini_v8 명암판 150종, js/ch8.js) — 계열 · 등급 · 별 · 갈래 자리로 연결(이름 바꾸기는 나중) */
+    if (star === 1) return { art: l.art, own: true };
     const N = root.NEW5 || {}, k2 = fam + '_' + g + '_' + 'ab'[br] + '2', k3 = fam + '_' + g + '_' + 'ab'[br] + '3'; if (star === 3 && N[k3]) return { art: k3, own: true }; if (star >= 2 && N[k2] && !(star === 3 && l.br[br].art3)) return { art: k2, own: star === 2 };
     const x = l.br[br]; if (star === 2) return { art: x.art2 || l.art, own: !!x.art2 }; return { art: x.art3 || x.art2 || l.art, own: !!x.art3 }; };
 
@@ -522,6 +523,7 @@
   D.FIELD = 700; D.PAIR = 1.6; D.PAIR_Y = 0.42; D.PAIR_MID = 0.3; D.PAIR_LAG = 0.06;   /* v6.58 B-132 몬스터 두 마리씩: 쌍 간격 배수(예전 한 마리 간격 × 1.6 — ×2면 쌍 사이 빈 틈에 아군이 걸어 나가 맨 앞이 그대로(meet5 0.56 → 0.55), ×1.6 = 0.56 → 0.53 · 성문 닿음 그대로) · 쌍 안 위아래 거리(길 폭 ±1 기준) · 쌍 가운데가 위/가운데/아래로 도는 폭 · 둘째가 늦는 초(같은 순간으로 보이되 겹친 한 덩어리로 안 보이게) */ D.BOSS_Y0 = 0.05; D.BOSS_Y = 0.22;   /* v6.59 B-133 보스 길 폭 자리: 나올 때 가운데 ±0.05 · 싸우며 움직여도 ±0.22 안(길 폭 −1~1) */ D.GRUNT_OUT = 0.5; D.GRUNT_GAP = 0.35; D.BSK = { summon: '대지의 부름', roar: '땅울림', rage: '붉은 각성', slam: '파쇄 일격' }; D.BSK_CAP = [74, 24]; D.BSK_SOCK = 0.763; D.BSK_TXT = 1.123;   /* v6.57 보스 기술 고유 이름(오너 2026-12-11 '워딩이 올드') · 이름판 그림 r_bsk의 왼쪽(문장 자리) · 오른쪽 끝 폭(그림 px) · 문장 가운데 = 판 높이 × BSK_SOCK · 글 시작 = 판 높이 × BSK_TXT(tools/bosscall_cut5.py가 알려 줌) */   /* v6.57 B-115 보스 졸개가 동굴에서 나오기까지 · 둘째 졸개 간격(초) */ D.PLACE_MAX = 320; D.PLACE_MIN = 6;   /* 성문 바로 앞(6)부터 가운데 조금 앞(320)까지 — 2026-12-09 오너: 캐릭터 너비(약 77)만큼 왼쪽으로(400 → 320). 전투 가능 영역은 그대로 */ D.LAT = 70; D.MOVE = 62; D.UNIT_SCALE = 1.09;   /* 2026-12-10 오너: 전장 유닛 · 몬스터 12~14% 작게(1.25 → 1.09 = −12.8%) — 전투 영역이 넓어 보이게. 모션 · 체력바도 같은 배율 */ D.MON_MOVE = 1.75; D.UNIT_MOVE = 1.8;   /* 몬스터 이동 속도 ×1.3(2026-12-02 · 공속은 그대로) */ D.UNIT_WAIT = 1.7;   /* 유닛은 몬스터의 70% 속도 · 전투 시작 1.2초 동안은 제자리(몬스터가 먼저 다가옴) */ D.ENGAGE = 180; D.ENGAGE_T = 8; D.REACT = 0.5;   /* 2026-12-09 오너(B-097): 몬스터 1.4 → 1.75 · 출발 대기 1.2 → 1.7 · 알아챈 뒤 0.5초 있다가 출발(REACT) · 알아채는 거리 300 → 180 → 첫 맞붙음 0.75 → 0.60(tools/meet5.js) */   /* v6.17: 유닛은 가장 가까운 적이 300 안에 들어오면 출발(8초가 지나면 거리와 상관없이 출발). 전진 한계선(ADV_MAX)은 없앰 — 사격형 몬스터가 선 밖에서 쏘면 근접 유닛이 못 닿기 때문 */
   // 전장 배경: path = 길 가운데 선(성문 앞 → 동굴 · 그림 좌표), half = 길 반폭
   /* v7.08 B-204 ① 새 화면(시안 G, art_src/screen_v1/screen_g.png) — 위에서 내려다보는 전투장. 길 = 아래(성문 · a 0)에서 위(문 · a FIELD)로 곧게. 그림 270 × 270(아래 7px는 주사위 판이 덮음) · 반폭 48(sim 1 l = 70 = 23px → 화면에선 약 2배로 넓게 벌림). 스테이지별 그림 = st, 보스 웨이브 = boss. 켜기 = D.UI_G 1 또는 주소 ?ui=g(끄기 ?ui=old) */
+  D.CHAR_V8 = 1;   /* v7.12 B-205 ② 새 캐릭터 그림 켬(0 = 옛 그림, 주소 ?ch=old) */
   D.UI_G = 1; D.BG_G = { src: 'img/g/ar_meadow.png', w: 270, h: 263, path: [[135, 258], [135, 26]], half: 48, st: ['ar_meadow', 'ar_cave', 'ar_waste', 'ar_meadow', 'ar_waste', 'ar_cave'], boss: 'ar_boss' };
   D.BG = { src: 'img/bg/meadow.png', w: 300, h: 224, path: [[44, 142], [100, 121], [150, 102], [200, 84], [256, 55]], half: 27 };   /* 2026-12-10 B-104 오너: 길을 더 길게(왼쪽 아래 · 오른쪽 위, 기울기는 옛 길과 A안 사이 · 폭은 그대로) — 새 구도 art_src/path_v2/path_C1.png를 tools/path_measure5.py로 잼(기울기 0.31 → 0.41 · 길이 +13%), 옛 좌표로 보정한 배율(반폭 ×1.33 · 끝을 길 방향으로 연장)을 그대로 씀. 옛 값 [[49,122],[91,118],[152,105],[202,91],[252,72]] half 28 */   /* v6.0: 길을 아래쪽으로 30% 더 넓힘(위 21.7 · 아래 34.7 → 중심선을 아래로 6.5 · 반폭 28). tools/widen_road5.py 1.4 2.24 */
   // 유닛 스킬(2성부터 · 쿨타임마다 알아서 씀 · 3성은 1.5배). 계열마다 하나
@@ -575,8 +577,15 @@
       { id: 'hell', name: '붉은 지옥', bg: 'img/bg/hell.png', ready: false, mul: 2.5, atk: 2.2, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
       { id: 'space', name: '갈라진 우주', bg: 'img/bg/space.png', ready: false, mul: 3, atk: 2.6, art: S3('snow', 'snowball', 'mirror'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
     ]; }
-  D.monArt = (stage, k, wave) => { const a = D.STAGES[stage].art[k] || D.MON[k].art; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
+  D.monArtOld = (stage, k, wave) => { const a = D.STAGES[stage].art[k] || D.MON[k].art; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
+  /* v7.12 B-205 ② 새 몬스터 그림(char_mini_v8 시안 4장 → tools/bake_mon8.py · CH8.mon, 07_몬스터_설계 3 · 4절 로스터): 스테이지 그림 갈래(숲 · 동굴 · 황야) × 역할 7칸 + 새 보스 4명(숲 10 · 30 · 동굴 10 · 황야 10).
+     새 그림이 아직 없는 보스(20웨이브 · 동굴/황야 30)는 옛 그림. 분열 조각 = 묵직 · 꼬마 = 빠름 · 주술사 = 투척 칸 그림. D.MON_V8 0 = 옛 그림(?ui=old · ?mon=old) */
+  D.MON_V8 = 1;
+  D.v8Theme = stage => { const a = String([].concat(D.STAGES[stage].art.grunt)[0]); return a.indexOf('snow') >= 0 ? 'cave' : a.indexOf('volcano') >= 0 ? 'waste' : 'forest'; };
+  D.V8_BOSS_N = { forest: ['늑대 기수 오크 대장', null, '오크 대주술사'], cave: ['해골 기사 왕', null, null], waste: ['뿔 악마 군주', null, null] };
+  D.monArt = (stage, k, wave) => { const old = D.monArtOld(stage, k, wave), M8 = D.MON_V8 && root.CH8 && root.CH8.mon; if (!M8) return old;
+    const t = D.v8Theme(stage), kk = { split: 'brute', mini: 'fast', shaman: 'shoot' }[k] || k, n = k === 'boss' ? 'v8m_' + t + '_boss' : k === 'boss3' ? 'v8m_' + t + '_boss3' : k === 'boss2' ? '' : 'v8m_' + t + '_' + kk; return M8[n] ? n : old; };
   D.bgOf = (stage, diff) => D.STAGES[stage].bg.replace('.png', ['', '_n', '_h'][diff || 0] + '.png');   /* 난이도마다 다른 장면(2026-12-10 오너): 쉬움 기본 · 보통 밤 · 어려움 불길(지옥은 심연) — 같은 배경에 톤만 바꾼 것이 아님 */
-  D.bossName = (stage, wave) => D.STAGES[stage].names[Math.min(2, Math.floor((wave - 1) / 10))];
+  D.bossName = (stage, wave) => { const i = Math.min(2, Math.floor((wave - 1) / 10)), n8 = D.MON_V8 && root.CH8 && root.CH8.mon && stage < 3 && D.V8_BOSS_N[D.v8Theme(stage)][i]; return n8 || D.STAGES[stage].names[i]; };   /* v7.12 새 보스 그림이면 새 이름(07 문서 4절) */
   root.D5 = D;
 })(typeof window !== 'undefined' ? window : globalThis);
