@@ -1,0 +1,2 @@
+// 자동 생성: tools/bake_atk8.py (유닛 뒷모습 공격 모션 — 오너 확정분)
+(typeof window !== "undefined" ? window : globalThis).ATK8 = {"cell":86,"ax":43,"ay":82,"knight_0_s1":{"src":"img/v8/atk/knight_0_s1.png","n":14,"fps":10,"hit":8},"fire_0_s1":{"src":"img/v8/atk/fire_0_s1.png","n":10,"fps":10,"hit":5,"tip":[[31.7,28.0],[31.7,25.9],[31.7,25.6],[31.7,28.0],[31.7,28.0],[27.6,14.8],[31.7,15.2],[31.7,15.2],[26.9,15.2],[24.6,23.6]]}};

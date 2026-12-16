@@ -75,9 +75,14 @@
   }
   /* v7.12 B-205 ② 새 캐릭터 그림(js/ch8.js · tools/bake_ch8.py): 대기 · 준비 = 정면, 전투(옆모습 자리) = 확정 뒷모습이 있으면 뒷모습(16종), 없으면 정면(B-206 모션 전까지).
      크기: 전장(o.field) = 그린 크기 그대로(키 64칸 × 전장 배율 ≈ 화면 높이 6.5%, 시안 G), 창 · 목록 칸 = 0.7배(옛 그림 칸 크기에 맞춤). 정면 대기 = 숨쉬기(세로 크기만 ±2.5%) — 코드는 크기 · 자리 값만 */
+  /* 공격 모션 시간: 그림 길이(n/fps)가 공격 간격(30/공속)보다 길면 간격의 92%로 줄여 다음 공격과 안 겹치게. ts = 시간 배율 · hitT = 시작 → 맞는 장 */
+  function atkTime(u, A) { const per = 30 / Math.max(1, u.asv || 30), d0 = A.n / A.fps, ts = Math.min(1, 0.92 * per / d0); return { ts, dur: d0 * ts, hitT: A.hit / A.fps * ts }; }
   function drawV8(key, x, y, mode, o) {
     const C8 = window.CH8, back = mode === 'side' && C8.back[key], at = back || C8.front[key], im = at && P.img(back ? C8.back_src : C8['front_src_' + key.slice(0, key.indexOf('_'))]); if (!im) return 20;
+    const A8 = o.af != null && mode === 'side' && window.ATK8 && window.ATK8[key], ai = A8 && P.img(A8.src);   /* 2026-12-17 오너 확정 공격 모션(그린 프레임, js/atk8.js · tools/bake_atk8.py) — 프레임 번호는 drawIt 가 sim 공격 시각에 맞춰 줌 */
     const ctx = P.ctx, k = (o.big ? 2 : 1) * (o.field ? 1 : 0.7), s0 = SPR_SC; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    if (ai) { const h = sprite(ai, o.af * window.ATK8.cell, 0, window.ATK8.cell, window.ATK8.cell, 0, 0, window.ATK8.ax, window.ATK8.ay, false, o.alpha, o.sil); SPR_SC = s0; ctx.restore(); return h * k * 0.8; }
+    if (back) o.flip = false;   /* 뒷모습 = 언제나 오른쪽 면이 보이게(뒤집으면 왼쪽 면이 됨 — 오너 2026-12-16) */
     if (!o.walk && (o.atkT == null || o.atkT > 0.45)) ctx.scale(1, 1 + 0.025 * Math.sin((o.t || 0) * 3.2));   /* v7.16 뒷모습도 숨쉬기(서 있을 때 · 공격 직후 0.45초 빼고) — 뒷모습 대기 8장은 디자인이 바뀌어 막다른 길(art_src/anim_auto/idle_back/README.md) */
     const h = sprite(im, at[0], at[1], C8.cell, C8.cell, 0, 0, C8.ax, C8.ay, o.flip, o.alpha, o.sil); SPR_SC = s0; ctx.restore(); return h * k * 0.8;
   }
@@ -107,11 +112,11 @@
     for (const m of G.mons) { if (m.dead && !(S.ma[m.id] && S.ma[m.id].die > S.t)) continue; const p = pos(m.x, m.y); list.push({ y: p.y, m, p }); }
     list.sort((a, b) => a.y - b.y);
     const drawIt = it => {   /* v6.59 B-133: 한 항목 그리기 — 보스는 UI(웨이브 띠 · 진영 · 흡수 단추) 위에 한 번 더 그림 */
-      if (it.u) { const u = it.u, p = it.p, a = S.ua[u.id] || (S.ua[u.id] = {}), dead = battle && u.dead, art = artOf(u);
+      if (it.u) { const u = it.u, p = it.p, a = S.ua[u.id] || (S.ua[u.id] = {}), dead = battle && u.dead, art = artOf(u), A8u = window.ATK8 && art.indexOf('v8_') === 0 && window.ATK8[art.slice(3)];
         let x = p.x, y = p.y, flip = false, sil = null;
         if (battle && !dead) { const tp = u.tx != null ? pos(u.tx, u.ty) : { x: p.x + 10, y: p.y - 5 }; flip = tp.x < p.x - 2; const dx = tp.x - p.x, dy = tp.y - p.y, dl = Math.hypot(dx, dy) || 1;
           if (u.mv && !FACE_SE() && !(SIDE[art] && SIDE[art].walk)) y -= GLIDE.test(art) ? Math.sin((S.t + u.id) * 5) * 0.5 : Math.abs(Math.sin((S.t + u.id) * 11)) * 1.5;   /* 떠다니거나 굴러가는 것은 미끄러지듯 */
-          if (a.atk != null) { const k = (S.t - a.atk) / 0.2, amp = !FACE_SE() && SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
+          if (a.atk != null && !A8u) { const k = (S.t - a.atk) / 0.2, amp = !FACE_SE() && SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
           if (u.mv && SIDE[art] && SIDE[art].walk) y = p.y; }
         if (a.hurt > S.t) x += 0.5;
         if (S.sel === u.id || (S.tip && S.tip.id === u.id) || (S.drag && S.drag.moved && S.drag.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.drag && S.drag.moved && S.drag.id === u.id ? '#e2574f' : S.drag && S.drag.over === u.id ? '#ffffff' : '#7ed06a';
@@ -123,8 +128,11 @@
         const hop = 0;   /* 전투 시작 때 폴짝 뛰지 않고 바로 옆모습으로 */
         if (!battle) { const sd = SIDE[art]; if (FACE_SE()) { if (DIR[art] && DIR[art].se) P.img(DIR[art].se.src); } else if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
         const sideNow = battle && (G.t >= D.UNIT_WAIT / D.speedMul(G.wave) || (a.atk != null && S.t - a.atk < 0.6));   /* 전투 시작 뒤 기다리는 동안은 앞모습 → 기다린 다음 옆으로 돌고 이동(먼저 쏘게 된 유닛만 바로 돎) */
+        let af = null; if (A8u && battle && !dead && sideNow) { const r = atkTime(u, A8u);   /* 2026-12-17 그린 공격 모션: 맞는 장(hit) = sim 공격 순간. 그 전 예비 동작은 다음 공격까지 남은 시간(u.cd)으로 미리 재생 */
+          if (a.atkG != null && G.t - a.atkG >= 0 && G.t - a.atkG < r.dur - r.hitT) af = Math.min(A8u.n - 1, A8u.hit + Math.floor((G.t - a.atkG) / r.ts * A8u.fps));
+          else if (!u.mv && u.tx != null && u.cd > 0 && u.cd <= r.hitT && Math.hypot(u.x - u.tx, (u.y - u.ty) * D.LAT) <= u.rng) af = Math.max(0, Math.min(A8u.hit - 1, Math.floor((r.hitT - u.cd) / r.ts * A8u.fps))); }
         if (bsq) { ctx.save(); ctx.translate(x, y); ctx.scale(bsq[0], bsq[1]); ctx.translate(-x, -y); }
-        SPR_SC = D.UNIT_SCALE; const h = drawUnitArt(art, x, y + hop, sideNow ? 'side' : 'front', { field: 1, t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv }); SPR_SC = 1; FLASH_A = 0.75; if (bsq) ctx.restore();
+        SPR_SC = D.UNIT_SCALE; const h = drawUnitArt(art, x, y + hop, sideNow ? 'side' : 'front', { af, field: 1, t: S.t + u.id * 0.37, alpha: dead ? 0.25 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv }); SPR_SC = 1; FLASH_A = 0.75; if (bsq) ctx.restore();
         /* 머리 위 등급 글자는 넣지 않음 — 착지 자리 바로 위에 이름 (등급) · 확률 알림이 같은 때 뜸(겹쳐 가려짐, 2026-12-09 c3 캡처) */
         if (!dead) { if (battle) { if (UIG) hpG(x, Math.round(y - h - 9), 26, 6, u.hp / u.mhp, 0); else P.bar(Math.round(x - 4.5), Math.round(y - h - 3), 9, 1, u.hp / u.mhp, '#7ed06a'); let sx = x - 5; for (const [on, col] of [[u.chillT > 0, '#7fd6f2'], [u.emberT > 0, '#ef8a2a'], [u.guardT > 0, '#f2c84b']]) if (on) { P.rect(sx, y - h - (UIG ? 13 : 6), 2, 2, col); sx += 3; } } if (u.lock && prep) P.icon('lock', x + 4, y - h - 2, 0.5);
           if (prep && G.pending.some(q2 => q2.uid === u.id)) P.icon('aup', x - 2.5, y - h - 5 - (Math.floor(S.t * 3) % 2), 1, true);
@@ -529,11 +537,16 @@
       else if (e.t === 'absorb') { snd('merge'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.4, col: '#7ed06a', r: 12 }); flo(e.choice === 'conv' ? '레벨로!' : e.k, p.x, p.y - 26, '#7ed06a'); (S.ua[u.id] || (S.ua[u.id] = {})).born = S.t; } }
       else if (e.t === 'promo') { snd('tierup'); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'pillar', x: p.x, y: p.y, w: 6, col: '#f2c84b', d: 0.6 }); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.6, col: '#fff', r: 18 }); S.toast = { s: D.unitName(u.fam, u.g, u.star, u.br) + ' ' + '★'.repeat(u.star), sub: u.star + '성 전직', g: u.g, t0: S.t }; } }
       else if (e.t === 'battle') { if (D.waveKind(G.wave).boss && UIG) { snd('boss'); S.bw = { t0: S.t }; S.hstop = Math.max(S.hstop || 0, S.t + BW_HOLD); } else if (D.waveKind(G.wave).boss) { snd('boss'); sysToast(D.bossName(G.stage, G.wave) + ' 등장', 'warn'); } for (const u of G.units) (S.ua[u.id] || (S.ua[u.id] = {})).turn = S.t + rr(u.id) * 0.15; S.sel = null; S.absorb = null; }
-      else if (e.t === 'atk') { const u = G.unit(e.u), m = G.mons.find(x => x.id === e.m); if (!u || !m) continue; (S.ua[u.id] || (S.ua[u.id] = {})).atk = S.t; snd({ knight: 'strike', fire: 'shot_flame', frost: 'shot_sharp', mech: 'shot_bullet', storm: 'shot_electric' }[u.fam], 110); const p = uPos(u), mp = pos(m.x, m.y);
+      else if (e.t === 'atk') { const u = G.unit(e.u), m = G.mons.find(x => x.id === e.m); if (!u || !m) continue; const ua = S.ua[u.id] || (S.ua[u.id] = {}); ua.atk = S.t; ua.atkG = G.t; snd({ knight: 'strike', fire: 'shot_flame', frost: 'shot_sharp', mech: 'shot_bullet', storm: 'shot_electric' }[u.fam], 110); const p = uPos(u), mp = pos(m.x, m.y);
         const gs = 0.85 + u.g * 0.13 + (u.star - 1) * 0.12, fl = mp.x < p.x;   /* 등급 · 별이 높을수록 타격 이펙트가 커짐 */
         const ft = u.g + (u.star - 1) * 0.5, fs = e.m * 7 + u.id * 13 + Math.floor(S.t * 10), lite = S.speed >= 4, hd = u.rng >= 100 ? 0.17 : 0.08;   /* v6.35 B-107 계열 고유 타격(M-16): ft = 등급 + 별 단계 → 크기 · 알 수 · 빛 */
-        if (u.rng >= 100) { if (!lite) fx({ type: 'fam', k: 'muzz', f: u.fam, x: p.x, y: p.y - 8, d: 0.12, g: ft, delay: 0.04 }); fx({ type: 'fam', k: 'proj', f: u.fam, x0: p.x, y0: p.y - 8, x1: mp.x, y1: mp.y - 6, d: 0.13, g: ft, s: fs, delay: 0.06 }); sfx(HITFX[u.fam] || 'spark', mp.x, mp.y - 7, { delay: 0.17, sc: gs, flip: fl }); }
-        else { sfx(HITFX[u.fam] || 'slash', mp.x, mp.y - 7, { delay: 0.06, sc: gs, flip: fl }); }   /* 2026-12-10 코드로 그린 베기 · 착탄 원 대신 그린 타격 그림(오너: '원형 도형을 잘라 만든 느낌') */
+        /* 2026-12-17 오너 '이펙트가 캐릭터 뒤쪽에서 겹쳐 날아감 · 탄은 총구 끝 · 타격은 행동 후': 새 그림(v8)은 키가 커서 옛 자리(발 위 8)가 배 · 다리 쪽이었음.
+           그린 공격 모션(ATK8)이 있으면 이 순간이 그림의 맞는 장 → 탄은 그 장의 무기 끝(tip)에서 바로, 근접 타격은 지연 없이. 모션이 없는 v8 유닛은 머리 위(키 85%)에서 */
+        const art8 = artOf(u), v8 = art8.indexOf('v8_') === 0, A8 = v8 && window.ATK8 && window.ATK8[art8.slice(3)];
+        let ox = p.x, oy = p.y - (v8 ? (ua.h ? ua.h * 0.85 : 22) : 8), d0 = 0.04, d1 = 0.06, d2 = 0.17, dm = 0.06;
+        if (A8) { d0 = 0; d1 = 0.01; d2 = 0.12; dm = 0; if (A8.tip) { const tp = A8.tip[A8.hit], sc = D.UNIT_SCALE; ox = p.x + (tp[0] - window.ATK8.ax) / 2 * sc; oy = p.y + (tp[1] - window.ATK8.ay) / 2 * sc; } }
+        if (u.rng >= 100 || (A8 && A8.tip)) { if (!lite) fx({ type: 'fam', k: 'muzz', f: u.fam, x: ox, y: oy, d: 0.12, g: ft, delay: d0 }); fx({ type: 'fam', k: 'proj', f: u.fam, x0: ox, y0: oy, x1: mp.x, y1: mp.y - 6, d: 0.13, g: ft, s: fs, delay: d1 }); sfx(HITFX[u.fam] || 'spark', mp.x, mp.y - 7, { delay: d2, sc: gs, flip: fl }); }
+        else { sfx(HITFX[u.fam] || 'slash', mp.x, mp.y - 7, { delay: dm, sc: gs, flip: fl }); }   /* 2026-12-10 코드로 그린 베기 · 착탄 원 대신 그린 타격 그림(오너: '원형 도형을 잘라 만든 느낌') */
         if (false) fx({ type: 'fam', k: 'halo', f: u.fam, x: mp.x, y: mp.y - 7, d: 0.3, g: ft + (e.big ? 1 : 0), s: fs, delay: hd });   /* 전설 이상 · 큰 한 방: 착탄 자리에 계열 색 고리 한 겹 더 */
         if (u.g >= 2 || u.star >= 3) sfx('crit', mp.x, mp.y - 7, { delay: 0.1, sc: 0.55 + u.g * 0.08, a: 0.7 });   /* 영웅 등급 이상 · 3성은 매 타격에 빛 고리가 한 겹 더 */
         if (e.big) { sfx('crit', mp.x, mp.y - 7, { delay: 0.08, sc: 1 + u.g * 0.1 }); hitStop(0.06); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
@@ -1267,7 +1280,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.16 · 2026-12-17', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.17 · 2026-12-17', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
