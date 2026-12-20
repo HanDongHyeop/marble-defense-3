@@ -1152,7 +1152,7 @@
   }
   // ───── 유닛 정보(아래 영역 · 전장을 가리지 않음)
   const statIcon = ['s_hp', 's_atk', 's_as', 's_rng'], statName = ['생명력', '공격력', '공속', '사거리'], ROM = 'ⅠⅡⅢⅣⅤ';
-  const TF = {}; for (const f of D.FAMS) for (const l of D.LINE[f]) TF[l.tr] = f;
+  const TF = {}; for (const f of D.FAMS6 || D.FAMS) for (const l of D.LINE[f]) TF[l.tr] = f;   /* v7.35 플레이 테스트 2026-12-21: 검객 흔적(일격 · 쌍격 · 거합 · 선혈 · 무쌍)도 — 빠져서 흡수 창 · 상세 창에서 그리기 오류 */
   function drawDetail() {
     if (S.selRef !== S.sel) { S.selRef = S.sel; S.selT = S.t; } const dk = easeO((S.t - S.selT) / 0.18), ctxd = P.ctx; ctxd.save(); if (dk < 1) ctxd.translate(0, Math.round((1 - dk) * 40));   /* 아래에서 올라옴 */
     try { return drawDetailIn(); } finally { ctxd.restore(); }
@@ -1299,7 +1299,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.34 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.35 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1673,7 +1673,7 @@
   }
   let last = 0, avg = 4, slow = false, skip = false;
   /* 그리기 중 오류가 나도 고리는 계속 돈다(전에는 한 번의 오류로 화면이 까맣게 영원히 멈췄다 — 2026-12-09 QA). 같은 오류는 한 번만 밖으로 던져 시험(pageerror)에는 그대로 잡힌다 */
-  function drawFail(e) { const k = String(e && e.message || e); S.drawErrs = S.drawErrs || {}; if (S.drawErrs[k]) return; S.drawErrs[k] = 1; setTimeout(() => { throw e; }); }
+  function drawFail(e) { { const c = P.ctx; for (let i = 0; i < 64; i++) c.restore(); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }   /* v7.35 오류 난 프레임의 save · clip 이 남아 다음 프레임부터 그림이 다 잘려 사라지던 것(플레이 테스트 2026-12-21) */ const k = String(e && e.message || e); S.drawErrs = S.drawErrs || {}; if (S.drawErrs[k]) return; S.drawErrs[k] = 1; setTimeout(() => { throw e; }); }
   function loop(ts) {
     const raw = (ts - last) / 1000 || 0.016, dt = Math.min(0.05, raw); last = ts; S.t += dt; S.fps = (S.fps || 60) * 0.95 + (1 / Math.max(0.004, raw)) * 0.05;
     const pf0 = performance.now();
