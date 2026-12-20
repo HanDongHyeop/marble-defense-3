@@ -36,6 +36,8 @@
      만든 법 = tools/unit_v2_gen5.js(갈래 역할 쏠림 + 그림 덧씌움 → 계보마다 두 갈래 힘을 옛 평균에 맞춤 · 갈래마다 1성보다 내려가는 능력치 1개 이상) · 설계 = ../_기획/복권바운드/06_유닛_스펙_설계.md 「능력치 v2」.
      표를 손으로 고쳐도 됨(고친 뒤 node tools/unit_v2_gen5.js 로 점검). 되돌리기 = D.UNIT_V2 = 0(옛 D.ROLE 배율) */
   D.UNIT_V2 = 1;
+  /* v7.40 B-202 ② 1성 덧씌움 'fam.g' = [생명력 배, 공격력 배, 사거리] — 그림 = 근접인데 계열 기본이 원거리(tools/unit_pic_match5.js). 앞에 서므로 생명력 ×1.6(사거리를 내준 몫, 2성 생성기 힘 식과 같은 크기) */
+  D.ONE_OV = { 'frost.4': [1.6, 1, 55], 'mech.1': [1.6, 1, 55] };   // 머리띠 북극곰(얼음 망치) · 딱정벌레 포탑(주먹)
   D.CLS2 = {
     'knight.0.0': [243, 9.8, 19, 45], 'knight.0.1': [116, 26.4, 18, 50],
     'knight.1.0': [251, 27.3, 23, 45], 'knight.1.1': [128, 26.4, 34, 50],
@@ -179,6 +181,7 @@
   // 기본 능력치(레벨 보너스 전). star 1~3, br 0/1
   D.baseStats = function (fam, g, star, br) {
     const b = D.FAM[fam].base; let s = [b[0] * D.G_HP[g], b[1] * D.G_ATK[g], b[2], b[3]];
+    if (star < 2 && D.UNIT_V2 && D.ONE_OV) { const o = D.ONE_OV[fam + '.' + g]; if (o) s = [s[0] * o[0], s[1] * o[1], s[2], o[2]]; }   /* v7.40 B-202 ②: 1성 그림이 근접(휘두르기 · 주먹)인데 계열 기본 사거리가 원거리인 것 */
     if (star >= 2 && D.UNIT_V2 && D.CLS2) { const c = (star >= 3 ? D.CLS3 : D.CLS2)[fam + '.' + g + '.' + br]; if (c) return c.slice(); }   /* v7.04 B-202 클래스별 표 */
     if (star >= 2) { const r = D.ROLE[D.LINE[fam][g].br[br].role]; s = [s[0] * r[0], s[1] * r[1], s[2] * r[2], s[3] + r[3]];
       if (star >= 3) s = [s[0] * (1.3 + (r[0] - 1) * 0.6), s[1] * (1.25 + (r[1] - 1) * 0.6), s[2] * (1.04 + (r[2] - 1) * 0.5), s[3] + r[3] * 0.5]; }

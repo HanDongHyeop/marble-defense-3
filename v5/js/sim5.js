@@ -302,7 +302,7 @@
     // ───── 유닛
     unit(id) { return this.units.find(u => u.id === id); }
     addUnit(f, g, cell) {
-      const u = { id: this.uid++, fam: f, g, star: 1, br: 0, lv: 1, traces: [], traits: [], awake: [], lock: false, pos: this.freeSpot(D.FAM[f].base[3] < 100) };
+      const u = { id: this.uid++, fam: f, g, star: 1, br: 0, lv: 1, traces: [], traits: [], awake: [], lock: false, pos: this.freeSpot(D.baseStats(f, g, 1, 0)[3] < 100) };   /* v7.40: 1성 덧씌움(D.ONE_OV) 사거리로 앞/뒤 자리 */
       this.units.push(u); this.unstack(u); this.stat.unitsMade++; this.emit({ t: 'unit', id: u.id, cell }); return u;
     }
     // 자리 = 길 위 아무 곳(a = 성문에서 거리 30~PLACE_MAX, l = 길 폭 −1~1). 전투 시작 전까지 마음대로 옮김
