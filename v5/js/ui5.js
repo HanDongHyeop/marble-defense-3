@@ -1299,7 +1299,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.37 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.38 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1375,8 +1375,8 @@
   function markSeen() { if (!G) return; if (!META.seen) META.seen = {}; let ch = false; for (const u of G.units) { const k = seenKey(u.fam, u.g, u.star, u.br); if (!META.seen[k]) { META.seen[k] = 1; ch = true; } } if (ch) save(); }
   function drawCodex() {
     const seen = META.seen || {}, fam = S.cxFam || D.FAMS[0], tot = Object.keys(seen).length;
-    P.rect(0, 0, W, H, '#17131c'); P.panel(1, 1, W - 2, 30, '#3b3142'); P.text('도감', 8, 6, C.y, { f: 'big', ol: 'full' }); P.inset(150, 8, 68, 14, '#241d2b'); P.text('모은 유닛 ' + tot + '/125', 184, 11, C.tx, { a: 'c' }); P.btn(W - 44, 7, 40, 16, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } });
-    const tw = (W - 8) / 5; D.FAMS.forEach((f, i) => { const on = f === fam, x = 4 + i * tw, n = Object.keys(seen).filter(k => k.startsWith(f + '_')).length; P.panel(x, 34, tw - 1, 22, on ? '#4a3f53' : '#2b2431', on ? D.FAM[f].col : '#463c4f'); P.icon(D.FAM[f].sym, x + 4, 39, 1, true); P.text(D.FAM[f].name, x + 16, 37, on ? '#fff' : C.dim); P.text(n + '/25', x + 16, 46, on ? C.y : '#cdbb98'); P.hit(x, 34, tw - 1, 22, () => { S.cxFam = f; S.cxSel = null; }, 1); });
+    P.rect(0, 0, W, H, '#17131c'); P.panel(1, 1, W - 2, 30, '#3b3142'); P.text('도감', 8, 6, C.y, { f: 'big', ol: 'full' }); P.inset(150, 8, 68, 14, '#241d2b'); P.text('모은 유닛 ' + tot + '/' + D.FAMS6.length * 25, 184, 11, C.tx, { a: 'c' });   /* v7.38 B-208: 6계열(검객 포함) 150 */ P.btn(W - 44, 7, 40, 16, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } });
+    const tw = (W - 8) / D.FAMS6.length; D.FAMS6.forEach((f, i) => { const on = f === fam, x = 4 + i * tw, n = Object.keys(seen).filter(k => k.startsWith(f + '_')).length; P.panel(x, 34, tw - 1, 22, on ? '#4a3f53' : '#2b2431', on ? D.FAM[f].col : '#463c4f'); P.icon(D.FAM[f].sym, x + 4, 39, 1, true); P.text(D.FAM[f].name, x + 16, 37, on ? '#fff' : C.dim); P.text(n + '/25', x + 16, 46, on ? C.y : '#cdbb98'); P.hit(x, 34, tw - 1, 22, () => { S.cxFam = f; S.cxSel = null; }, 1); });
     const dH = 118, gy = 60, cw = (W - 8) / 5, ch = Math.min(64, Math.floor((H - gy - dH - 6) / 5));
     const cols = [[1, 0], [2, 0], [3, 0], [2, 1], [3, 1]], head = ['1성', 'A 2성', 'A 3성', 'B 2성', 'B 3성'];
     for (let g = 0; g < 5; g++) cols.forEach(([star, br], c) => {
