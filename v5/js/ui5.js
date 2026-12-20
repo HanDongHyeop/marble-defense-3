@@ -25,6 +25,7 @@
   const treeCan = n => !treeOwn(n.id) && (!n.req || treeOwn(n.req)) && treeCond(n) && treeGate(n);
   const buyable = () => D.TREE.filter(n => treeCan(n) && META.orig >= n.c).length + D.FAMS.filter(f => mastCan(f) && META.orig >= D.MAST.cost[mastLv(f)]).length;   /* 지금 기원석으로 살 수 있는 것 수(로비 · 결과 화면 알림) */
   const save = () => { try { localStorage.setItem(META_KEY, JSON.stringify(META)); } catch (e) { } };
+  const tipOnce = (k, n) => { const T = META.tips || (META.tips = {}); if ((T[k] || 0) >= (n || 2)) return false; T[k] = (T[k] || 0) + 1; save(); return true; };   /* B-224 사용법 안내는 처음 n번(기본 2)만 — 계정에 남김(오너 '당연한 알림 금지 · 사용법은 처음 1회') */
   const q = new URLSearchParams(location.search);
   if (q.get('draw') === '1') D.DRAW3 = 1; if (q.get('draw') === '0') D.DRAW3 = 0;   /* v6.68 기본 = 카드 뽑기(B-135 ④). ?draw=0 = 옛 한 칸 긁기(비교 · 옛 시험용) */
   const snd = (n, gap) => { if (window.SND5 && n) SND5.play(n, gap); };
@@ -478,7 +479,7 @@
     if (g >= 3) { sfx(SFX.summon ? 'summon' : 'rise', p.x, p.y + 2, { delay: L - 0.2, sc: 0.8 + g * 0.15 }); fx({ type: 'oval', x: p.x, y: p.y, col: gc, r: g >= 4 ? 52 : 34, d: 0.6, delay: L }); fx({ type: 'shake', d: g >= 4 ? 0.5 : 0.3, delay: L + 0.08 });   /* 전설부터: 소환 마법진 · 바닥 충격파 · 흔들림 · 색종이 */
       for (let i = 0; i < 20 + g * 12; i++) S.conf.push({ x: W / 2 + (rr(i * 3.1 + S.t) - 0.5) * 220, y: BOT - 4 - rr(i * 7.7) * 30, vx: (rr(i * 1.3) - 0.5) * 60, vy: -60 - rr(i * 2.9) * 90, col: ['#f2c84b', '#e2574f', '#62b0f0', '#7ed06a', '#b98af0', '#fff'][i % 6], t0: S.t + L + rr(i) * 0.3, d: 1.6 }); }
     if (g >= 4) { fx({ type: 'mark', x: p.x, y: p.y, col: gc, d: 0.34, delay: 0.42 }); fx({ type: 'pillar', x: p.x, y: p.y, w: 14, col: gc, d: 1.5, delay: L - 0.1, drop: 1 }); fx({ type: 'flash', d: 0.12, delay: L }); }   /* 신화: 구슬이 닿은 자리에 금빛 표시가 맥박 치며 0.3초 뜸 → 하늘에서 기둥이 내리꽂힘 → 전장 번쩍 */
-    S.toast = { s: (lk ? '행운! ' : up ? '잭팟! ' : '') + D.unitName(u.fam, u.g, u.star, u.br) + (up ? '' : ' (' + D.GRADES[u.g] + ')'), sub: lk ? (D.LUCK_RULE === 'push3' ? '행운 · 세 번째 칸' : '행운 적중 · 두 명') : up ? '같은 그림 3장 · Lv +1' : (gradeOdds(u.g) >= 99.95 ? (G.has('g1') ? '' : '더 높은 등급은 성장 트리에서') : '확률 ' + gradeOdds(u.g).toFixed(u.g >= 3 ? 2 : 1) + '%'), g: up ? Math.max(u.g, 3) : u.g, t0: S.t + L - 0.1 };   /* v6.53 B-085: 한 등급만 나올 때 '확률 100.0%'(빈 정보) 대신 다음 등급이 열리는 곳 */   /* 행운으로 나온 유닛은 확률 대신 행운 표시 · 이름은 착지 때 */
+    S.toast = { s: (lk ? '행운! ' : up ? '잭팟! ' : '') + D.unitName(u.fam, u.g, u.star, u.br) + (up ? '' : ' (' + D.GRADES[u.g] + ')'), sub: lk ? (D.LUCK_RULE === 'push3' ? '행운 · 세 번째 칸' : '행운 적중 · 두 명') : up ? '같은 그림 3장 · Lv +1' : (gradeOdds(u.g) >= 99.95 ? (G.has('g1') || !tipOnce('g1tree') ? '' : '더 높은 등급은 성장 트리에서') : '확률 ' + gradeOdds(u.g).toFixed(u.g >= 3 ? 2 : 1) + '%'), g: up ? Math.max(u.g, 3) : u.g, t0: S.t + L - 0.1 };   /* v6.53 B-085: 한 등급만 나올 때 '확률 100.0%'(빈 정보) 대신 다음 등급이 열리는 곳 */   /* 행운으로 나온 유닛은 확률 대신 행운 표시 · 이름은 착지 때 */
     if (g >= 1) S.sq.push({ n: g >= 2 ? 'jackpot' : 'tierup', at: S.t + L });   /* 소리도 착지에 */
   }
   // 새 판 연출: 9칸을 보여 준다(DA초) → 은박으로 덮는다(DB초) → 섞는다(DC초). 섞는 그림은 연출일 뿐이고 실제 자리는 규칙 엔진이 따로 정해 둔 것이라, 느리게 봐도 따라갈 수 없다.
@@ -684,7 +685,7 @@
     const end = land[2] + 0.1, wi = S.dAnim.win.length ? S.dAnim.win : [1];
     if (e.same >= 3) { S.sq.push({ n: 'jackpot', at: end }); S.dly = S.dly || []; S.dly.push({ at: end, fn: () => { S.shake = S.t + 0.25; sysToast('잭팟! ' + D.FAM[e.fam].name + ' ' + e.got + '명', 'good'); } }); }
     else if (e.same === 2) { S.sq.push({ n: 'build', at: pair01 ? land[1] : end }); S.dly = S.dly || []; S.dly.push({ at: pair01 ? land[1] : end, fn: () => sysToast(D.FAM[e.fam].name + ' 소환 +' + e.got, 'good') }); }
-    else { S.dly = S.dly || []; S.dly.push({ at: end, fn: () => sysToast(G.nudgeLeft() > 0 ? '셋 다 다름 · 화살표로 넛지!' : '꽝 — 셋 다 다름', 'info') }); }
+    else { S.dly = S.dly || []; S.dly.push({ at: end, fn: () => sysToast(G.nudgeLeft() > 0 ? (tipOnce('nudge') ? '셋 다 다름 · 화살표로 넛지!' : '') : (tipOnce('miss') ? '꽝 — 셋 다 다름' : ''), 'info') }); }
     let k = 0; for (const q of S.sumq) if (e.units.includes(q.id)) { q.at = end + 0.2 + k * 0.15; q.cell = 'd' + wi[k % wi.length]; S.hide[q.id] = q.at + 0.5; k++; }
   }
   function nudgeStart(e) {
@@ -809,7 +810,7 @@
     const ctx = P.ctx, menu = S.screen === 'lobby' || S.screen === 'mast' || S.screen === 'tree' || S.screen === 'codex' || !G;
     const by = menu ? (S.screen === 'lobby' && !S.lob ? Math.round(H * 0.69 - 40) : S.screen === 'mast' ? H - 36 : Math.round(H * 0.5)) : S.modal ? FY + 16 : G.phase === 'battle' ? FY + Math.round(FH * 0.3) : FY + FH - 36;   /* 자리: 로비 = 게임 시작 단추 위 · 숙련 = 아래 · 그 밖 메뉴 = 가운데 · 준비 중 = 전장 아래 끝 위(카드 판 · 단추를 가리지 않음) · 전투 중 = 전장 위쪽 3분의 1 */
     const n = S.toasts.length;
-    S.toasts.forEach((q, i) => { const slot = n - 1 - i; if (slot !== q.slot) { q.ps = q.ps + (q.slot - q.ps) * Math.min(1, (S.t - q.st) / 0.12); q.slot = slot; q.st = S.t; } const so = (q.ps + (q.slot - q.ps) * Math.min(1, (S.t - q.st) / 0.12)) * 18;   /* 먼저 것은 0.12초에 한 줄(18) 위로 밀려 올라감 */
+    S.toasts.forEach((q, i) => { const slot = n - 1 - i; if (slot !== q.slot) { q.ps = q.ps + (q.slot - q.ps) * Math.min(1, (S.t - q.st) / 0.12); q.slot = slot; q.st = S.t; } const so = (q.ps + (q.slot - q.ps) * Math.min(1, (S.t - q.st) / 0.12)) * 21;   /* B-224 줄 간격 18 → 21(띠 16 + 맥박 1.04배에도 안 겹침) · 먼저 것은 0.12초에 한 줄 위로 밀려 올라감 */
       const age = S.t - q.t0; if (age < 0) return; const e = Math.min(1, age / T_IN), fo = age > T_IN + q.hold ? (age - T_IN - q.hold) / T_OUT : 0, al = age < T_IN ? 1 - Math.pow(1 - e, 2) : 1 - fo, dy = age < T_IN ? (1 - (1 - Math.pow(1 - e, 3))) * 6 : -10 * fo;
       const pk = q.pk && S.t - q.pk < 0.12 ? 1 + 0.04 * Math.sin((S.t - q.pk) / 0.12 * Math.PI) : 1, w = Math.min(W - 8, P.tw(q.s) + 22) * pk, h = 16 * pk, x = W / 2 - w / 2, y = by - so + dy - (h - 16) / 2;
       toastPill(x, y, w, h, Math.max(0, al) * (menu ? 0.94 : 0.86)); ctx.globalAlpha = Math.max(0, al); P.text(q.s, W / 2, y + 4 + (h - 16) / 2, TCOL[q.kind], { a: 'c', ol: true }); ctx.globalAlpha = 1; });
@@ -1299,7 +1300,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.41 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.42 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
