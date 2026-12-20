@@ -1299,7 +1299,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.36 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.37 · 2026-12-21', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1555,6 +1555,7 @@
     const ctx = P.ctx; P.hits.length = 0; ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.imageSmoothingEnabled = false; if (P.textBegin) P.textBegin(); P.rect(0, 0, W, H, '#17131c');
     if (!S.uiOK && /[?&]seed=/.test(location.search)) S.uiOK = true;   /* 시험 주소(?seed=)는 불러오는 중 화면을 건너뜀 — 기능 시험이 켜자마자 누름 */
     if (!S.uiOK) { const all = UIPRE.map(n => P.img('img/ui/' + n + '.png')), got = all.filter(Boolean).length; if (got === UIPRE.length || S.t > 4) S.uiOK = true; else { P.rect(0, 0, W, H, '#1a120f'); P.text('불러오는 중 ' + Math.round(got / UIPRE.length * 100) + '%', W / 2, H / 2 - 4, '#e8d6b0', { a: 'c' }); return; } }   /* 2026-12-10 UI 그림이 다 올 때까지(최대 4초) — 그 사이 옛 코드 모양이 보이지 않게 */
+    if ((S.gpuWarm = (S.gpuWarm || 0) + 1) <= 3) { for (const op of ['source-over', 'lighter']) for (const a of [1, 0.5]) { ctx.save(); ctx.globalCompositeOperation = op; ctx.globalAlpha = a; const g = ctx.createRadialGradient(0.6, 0.6, 0, 0.6, 0.6, 0.6); g.addColorStop(0, '#ff5a24'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1.2, 1.2); ctx.restore(); } }   /* v7.37 B-209: 첫 공격 0.5초 멈춤 막기 — Chrome(Graphite)은 '불투명도 정확히 1인 원형 그라데이션'을 처음 그릴 때 GPU shader를 새로 만들며 0.5초 멈춤(전투 첫 불빛 fxGlow). 켜진 뒤 첫 3프레임에 왼쪽 위 1px로 같은 종류(보통 · 더하기 × 불투명도 1 · 0.5)를 미리 한 번 그려 둠 — 화면에 보이는 그림이 아님(곧 덮임). 원인 기록 autodev/log/perf_20261221_c4.md */
     if (window.SND5) SND5.bgm(S.screen === 'lobby' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mast' || !G ? 'bgm_lobby' : G.phase === 'battle' && D.waveKind(G.wave).boss ? 'bgm_boss' : ['bgm_battle', 'bgm_battle_ch2', 'bgm_battle_ch3'][G.stage] || 'bgm_battle');   /* 배경음: 로비 · 스테이지별 · 보스 */
     if (S.screen === 'lobby') drawLobby(); else if (S.screen === 'mast') drawMast(); else if (S.screen === 'tree') drawTree(); else if (S.screen === 'codex') drawCodex();
     if (S.screen === 'lobby' || S.screen === 'mast' || S.screen === 'tree' || S.screen === 'codex') drawMenuBanner();   /* B-137(QA 20261211_0922 c3): 잠긴 숙련 · 도감 · 스테이지 · 난이도를 누르면 이유 문구가 로비 쪽 화면에서도 보이게(전에는 판 화면에서만 그림) */
