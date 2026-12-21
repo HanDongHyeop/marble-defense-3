@@ -1,6 +1,6 @@
 LBSans-Bold.woff2 — 복권 바운드에서 쓰는 글꼴 (2026-12-13, B-181)
 
-원본: Pretendard Bold 1.3.9 (Copyright (c) 2021-2023 Kil Hyung-jin, https://github.com/orioncactus/pretendard)
+원본: Pretendard Bold 1.3.9 (+ 2026-12-21 오너 4차: LBSans-Semi.woff2 = Pretendard SemiBold 1.3.9, LBSans-Black.woff2 = Pretendard Black — 같은 OFL 1.1, npm pretendard@1.3.9 에서 받음) (Copyright (c) 2021-2023 Kil Hyung-jin, https://github.com/orioncactus/pretendard)
 바꾼 것: 게임에 쓰는 글자(약 930자)만 남긴 하위 세트 + 글꼴 이름을 LBSans로 바꿈(OFL의 예약 글꼴 이름 규칙을 지키려고).
 라이선스: SIL Open Font License, Version 1.1 — https://openfontlicense.org
 이 글꼴 파일은 OFL 1.1에 따라 배포되며, 단독으로 판매할 수 없다.

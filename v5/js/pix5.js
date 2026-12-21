@@ -59,7 +59,22 @@
   const SKIN = /[?&]skin=v743/.test(location.search) ? {} : { m_inset: 'lb4_tile', m_chip: 'lb4_sq', m_slot: 'lb4_sq', m_stitch: 'lb4_panel', m_blue: 'lb4_btn2_blue', m_green: 'lb4_btn2_go', m_red: 'lb4_btn2_red', m_gold: 'lb4_btn2_or', m_off: 'lb4_btn2_off', m_gray: 'lb4_btn2',
     inset: 'lb4_tile', slot: 'lb4_sq', chip: 'lb4_chip', banner: 'lb4_chip', stitch: 'lb4_panel', frame: 'lb4_panel', tab_on: 'lb4_btn_on', tab_off: 'lb4_btn', btn_blue: 'lb4_btn2_blue', btn_green: 'lb4_btn2_go', btn_gold: 'lb4_btn2_or', btn_red: 'lb4_btn2_red', btn_off: 'lb4_btn2_off',
     t_on: 'lb4_btn_on', t_off: 'lb4_btn', r_wave: 'lb4_chip', r_boss: 'lb4_btn2_red', r_tut: 'lb4_chip_on', r_warn: 'lb4_btn2_red', r_tag: 'lb4_chip', m_tray: 'lb4_tile', '../g/hud_plate': 'lb4_chip', '../g/wave_strip': 'lb4_chip' };
-  P.SKIN = SKIN;
+  /* v7.45 오너 3차(2026-12-21) '인게임도 제대로 된 스팀형 · 한 줄 선 상자 나열은 스팀형이 아님 · 금 대신 은색' → 은색 강철 키트(img/ui/ig5_*, PixelLab · tools/ingame5_cut.py)를 한 겹 더 얹음.
+     창 · 단추 · 칸 · 띠가 같은 강철 판(두께 · 리벳 · 안쪽 홈 · 위 빛 · 아래 그림자). 로비 큰 판 · PLAY 도 같은 키트(한 풍). ?ig=v744 = 바로 전 무광 자주 키트 */
+  const IG5 = !/[?&](skin=v743|ig=v744)/.test(location.search);
+  if (IG5) Object.assign(SKIN, { m_inset: 'ig5_inset', m_chip: 'ig5_inset', m_slot: 'ig5_inset', m_stitch: 'ig5_panel', m_blue: 'ig5_blue', m_green: 'ig5_green', m_red: 'ig5_red', m_gold: 'ig5_or', m_off: 'ig5_off', m_gray: 'ig5_btn',
+    inset: 'ig5_inset', slot: 'ig5_inset', chip: 'ig5_plate', banner: 'ig5_plate', stitch: 'ig5_panel', frame: 'ig5_panel', tab_on: 'ig5_blue', tab_off: 'ig5_btn', btn_blue: 'ig5_blue', btn_green: 'ig5_green', btn_gold: 'ig5_or', btn_red: 'ig5_red', btn_off: 'ig5_off',
+    t_on: 'ig5_blue', t_off: 'ig5_btn', r_wave: 'ig5_lcd', r_boss: 'ig5_red', r_tut: 'ig5_blue', r_warn: 'ig5_red', r_tag: 'ig5_plate', m_tray: 'ig5_inset', '../g/wave_strip': 'ig5_lcd',
+    lb4_panel: 'ig5_panel', lb4_panel_on: 'ig5_panel_on', lb4_btn: 'ig5_btn', lb4_btn_go: 'ig5_green', lb4_btn2: 'ig5_btn', lb4_btn2_go: 'ig5_green', lb4_btn2_off: 'ig5_off', lb4_btn2_red: 'ig5_red', lb4_btn2_blue: 'ig5_blue', lb4_btn2_or: 'ig5_or',
+    lb4_btn_red: 'ig5_red', lb4_btn_blue: 'ig5_blue', lb4_btn_or: 'ig5_or' });
+  /* v7.46 오너 4차(2026-12-21 '버튼 디테일 위에 글자가 올라가 선 · 무늬가 비침 · 장식 과함 · 글자 둘레 여백 넉넉히'): 모든 단추 = 단순한 육각 판(ig5_h*, 가운데 무늬 없는 깨끗한 면 · 얇은 은색 안쪽 선).
+     ?btn=v745 = 바로 전 강철 단추(안쪽 테 · 리벳) 비교용 */
+  const HB = IG5 && !/[?&]btn=v745/.test(location.search);
+  if (HB) Object.assign(SKIN, { m_blue: 'ig5_hblue', m_green: 'ig5_hgo', m_red: 'ig5_hred', m_gold: 'ig5_hor', m_off: 'ig5_hoff', m_gray: 'ig5_hbtn', tab_on: 'ig5_hblue', tab_off: 'ig5_hbtn', btn_blue: 'ig5_hblue', btn_green: 'ig5_hgo', btn_gold: 'ig5_hor', btn_red: 'ig5_hred', btn_off: 'ig5_hoff',
+    t_on: 'ig5_hblue', t_off: 'ig5_hbtn', lb4_btn: 'ig5_hbtn', lb4_btn_go: 'ig5_hgo', lb4_btn2: 'ig5_hbtn', lb4_btn2_go: 'ig5_hgo', lb4_btn2_off: 'ig5_hoff', lb4_btn2_red: 'ig5_hred', lb4_btn2_blue: 'ig5_hblue', lb4_btn2_or: 'ig5_hor', lb4_btn_red: 'ig5_hred', lb4_btn_blue: 'ig5_hblue', lb4_btn_or: 'ig5_hor' });
+  Object.assign(P.UI, { ig5_tray: { c: 2 }, ig5_panel: { c: 28 }, ig5_panel_on: { c: 28 }, ig5_plate: { c: 22 }, ig5_inset: { c: 18 }, ig5_cream: { c: 8 }, ig5_btn: { c: 16 }, ig5_green: { c: 16 }, ig5_red: { c: 16 }, ig5_blue: { c: 16 }, ig5_or: { c: 16 }, ig5_off: { c: 16 },
+    ig5_lcd: { c: 16 }, ig5_bar: { c: 12 }, ig5_tab: { c: 24 }, ig5_tab_on: { c: 24 }, ig5_nudge: { c: 6 }, ig5_roll_go: { c: 12 }, ig5_roll_red: { c: 12 }, ig5_roll_off: { c: 12 }, ig5_hud_div: { c: 2 }, ig5_hbtn: { c: 17 }, ig5_hgo: { c: 17 }, ig5_hred: { c: 17 }, ig5_hblue: { c: 17 }, ig5_hor: { c: 17 }, ig5_hoff: { c: 17 } });
+  P.SKIN = SKIN; P.IG5 = IG5; P.HB = HB;
   P.nine = function nineBase(name, x, y, w, h, a) {
     { const sk = SKIN[name]; if (sk && P.UI[sk]) { const r = nineBase(sk, x, y, w, h, a); if (r) return r; } }   /* 새 키트가 아직 안 불렸으면 예전 그림으로(정렬 점검 기록은 바깥 이름 하나만) */
     const im = P.img('img/ui/' + name + '.png'), U = P.UI[name]; if (!im || !U) return false;
@@ -74,7 +89,9 @@
   P.pic = function (name, x, y, w, h) { const im = P.img('img/ui/' + name + '.png'); if (!im) return false; const sm = P.ctx.imageSmoothingEnabled; P.ctx.imageSmoothingEnabled = true; P.ctx.drawImage(im, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); P.ctx.imageSmoothingEnabled = sm; return true; };
   const UI_OLD = new Set([undefined, null, '#3b3142', '#4a3f53', '#2a2330', '#241d2b', '#1b1620', '#1a1520', '#17131c', '#2e2734']);   /* 예전 기본 보라 회색 = 그림 부품으로 바꿈. 그 밖의 색(초록 안내 · 빨강 경고 등)은 그 색을 살려 그림 위에 얹음 */
   P.panel = function (x, y, w, h, fill, edge) {   /* 창: 어두운 테 + 몸 + 위 밝은 줄 + 아래 그림자 */
-    if (!P.rawPanel && P.nine(w >= 110 && h >= 56 ? 'm_stitch' : 'm_inset', x, y, w, h)) { if (!UI_OLD.has(fill)) { const k = Math.min(3, h / 6); ctx.globalAlpha = 0.55; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
+    if (P.IG5 && !P.rawPanel && x <= 1 && x + w >= P.W - 1) { const t = y <= 1, b = y + h >= P.H - 1; if (P.nine(h >= 40 ? 'ig5_panel' : 'ig5_bar', x - 14, t ? y - 14 : y, w + 28, h + (t ? 14 : 0) + (b ? 14 : 0))) return; }   /* v7.45 오너 3차: 화면 폭 가득 판(아래 판 · 위 머리 띠)은 왼쪽 · 오른쪽(· 위/아래 끝) 테를 화면 밖으로 = 양옆 끝까지 이어짐 */
+    const big = w >= 110 && h >= 56, gr = P.IG5 && big ? 3 : 0;   /* v7.46 오너 5차 '글자 둘레 여백 · 장식 위 글자 금지': 강철 창 테가 예전보다 두꺼워 줄 글자가 테에 닿음 → 창 그림만 바깥으로 3px 키움(안 내용 자리는 그대로) */
+    if (!P.rawPanel && P.nine(big ? 'm_stitch' : 'm_inset', x - gr, y - gr, w + gr * 2, h + gr * 2)) { if (!UI_OLD.has(fill)) { const k = Math.min(3, h / 6); ctx.globalAlpha = 0.55; P.rect(x + k, y + k, w - k * 2, h - k * 2, fill); ctx.globalAlpha = 1; } return; }
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); P.rect(x + 1, y, w - 2, h, P.C.line); P.rect(x, y + 1, w, h - 2, P.C.line);
     P.rect(x + 1, y + 1, w - 2, h - 2, fill || P.C.pan); P.rect(x + 2, y + 1, w - 4, 1, edge || P.C.hi); P.rect(x + 2, y + h - 2, w - 4, 1, 'rgba(0,0,0,0.3)');
   };
@@ -155,7 +172,10 @@
        ?txt=old = 예전(굵기 700 · 평평한 채움). 세로 가운데 = o.vc(글 y가 글자 '가'의 가운데) — 글꼴 실제 잉크 높이로 맞춤 */
     const TXT_OLD = /[?&]txt=old/.test(location.search), TXT_GOLD = /[?&]txt=v743/.test(location.search);   /* v7.44 오너 2차 '황금색 · 서체 올드' → 기본 = 평평한 채움 + 짙은 자주 테(금속 그라데이션 · 갈색 테 없음), ?txt=v743 = 바로 전(금속 그라데이션) 비교용 */
     const PXF = /[?&]font=pix/.test(location.search) ? 'LBPix' : 'LBDisp';   /* v7.44 오너 2차 '서체 올드' → 영문 = 굵은 고딕 픽셀(LBDisp, PixelLab create_font) · ?font=pix = 첫 판 굵은 세리프 픽셀(LBPix) 비교용 */
-    const fnt = f => f === 'px' ? '16px ' + PXF + ', ' + FF : (f === 'big' && !TXT_OLD ? '900 ' : '700 ') + (FS[f] || FS.n) + 'px ' + FF;   /* px = v7.44 영문 픽셀 글꼴(그림 1칸 = 논리 1px, 키울 땐 ctx.scale 정수배) */
+    /* v7.46 오너 4차(2026-12-21 '글자가 너무 굵고 도트 글자라 읽기 어렵다 · 너무 볼드하지 않게 · 그림은 도트여도 글자는 읽기 쉬운 글꼴'): 기본 글 = Pretendard SemiBold(LBSans 600) · 큰 글 = Bold(700) · 영문 제목(px)도 같은 매끈한 글꼴 Bold, 테는 얇게.
+       ?txt=v745 = 바로 전(굵은 Black + 픽셀 영문 + 두꺼운 테) 비교용 */
+    const TXT45 = TXT_OLD || TXT_GOLD || /[?&]txt=v745/.test(location.search);
+    const fnt = f => f === 'px' ? (TXT45 ? '16px ' + PXF + ', ' + FF : '700 14px ' + FF) : (TXT45 ? (f === 'big' && !TXT_OLD ? '900 ' : '700 ') : f === 'big' ? '700 ' : '600 ') + (FS[f] || FS.n) + 'px ' + FF;   /* px = v7.44 영문 픽셀 글꼴(그림 1칸 = 논리 1px, 키울 땐 ctx.scale 정수배) */
     const VC = {}; const vcOf = f => { let v = VC[f]; if (v == null) { tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.font = fnt(f); const m = tx.measureText(f === 'px' ? 'H' : '가'); v = VC[f] = (m.actualBoundingBoxAscent != null ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : (FS[f] || FS.n) * 0.4); tx.restore(); } return v; };
     const GC = new Map(); const shade = (col, k) => { const key = col + '|' + k; let v = GC.get(key); if (v !== undefined) return v; let r, g, b, m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(col || ''); if (!m) { GC.set(key, null); return null; }
       let h = m[1]; if (h.length === 3) h = h.replace(/./g, c => c + c); r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
@@ -181,15 +201,16 @@
       if (o.a === 'c') x -= w / 2; else if (o.a === 'r') x -= w;
       const m = ctx.getTransform(), s = R / 2, big = f === 'big'; tx.setTransform(m.a * s, m.b * s, m.c * s, m.d * s, m.e * s, m.f * s);
       tx.globalAlpha = ctx.globalAlpha; tx.font = fnt(f); tx.textBaseline = 'alphabetic'; tx.textAlign = 'left';
-      const by = o.vc ? y + vcOf(f) : y + (BL[f] || BL.n); if (o.vc) y = by - (BL[f] || BL.n);
+      let vco = o.vc ? vcOf(f) : 0; if (o.vc === 'ink') { const mi = tx.measureText(str); if (mi.actualBoundingBoxAscent != null) vco = (mi.actualBoundingBoxAscent - mi.actualBoundingBoxDescent) / 2; }   /* 기호 한 자(− + ×)는 그 글자 잉크로 가운데(브라우저마다 기호 높이가 달라 '가' 기준이면 웹킷에서 1.5px 아래) */
+      const by = o.vc ? y + vco : y + (BL[f] || BL.n); if (o.vc) y = by - (BL[f] || BL.n);
       col = col || P.C.tx; tx.lineJoin = 'round'; tx.miterLimit = 2;
       if (TXT_OLD) { if (o.ol === 'full') { tx.lineWidth = big ? 3 : 2; tx.strokeStyle = P.C.line; tx.strokeText(str, x, by); } else if (o.ol) { tx.fillStyle = 'rgba(10,6,14,0.85)'; tx.fillText(str, x, by + (big ? 1 : 0.7)); } tx.fillStyle = col; tx.fillText(str, x, by); }
-      else if (f === 'px') {   /* 픽셀 글꼴: 둥근 테 대신 그림 1칸짜리 각진 테(8방향) + 아래 2칸 그림자 + 평평한 채움(스팀 인디 글자 결) */
+      else if (f === 'px' && TXT45) {   /* 픽셀 글꼴: 둥근 테 대신 그림 1칸짜리 각진 테(8방향) + 아래 2칸 그림자 + 평평한 채움(스팀 인디 글자 결) */
         if (o.ol) { const ink = o.ink || '#140a18'; tx.fillStyle = 'rgba(6,2,10,0.6)'; for (const [dx, dy] of [[-1, 2], [0, 2], [1, 2], [0, 3]]) tx.fillText(str, x + dx, by + dy); tx.fillStyle = ink; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) tx.fillText(str, x + dx, by + dy); }
         tx.fillStyle = col; tx.fillText(str, x, by); }
       else {
-        const lw = o.ol === 'full' ? (big ? 3.4 : 2.3) : o.ol ? (big ? 2.2 : 1.6) : 0, ink = o.ink || (TXT_GOLD ? '#24130a' : '#1a0f24');
-        if (lw) { tx.strokeStyle = 'rgba(8,4,10,0.55)'; tx.lineWidth = lw; tx.strokeText(str, x, by + (big ? 1.6 : 1)); tx.strokeStyle = ink; tx.strokeText(str, x, by); }   /* 아래 그림자 테 → 짙은 테 */
+        const hb = big || f === 'px', lw = TXT45 ? (o.ol === 'full' ? (big ? 3.4 : 2.3) : o.ol ? (big ? 2.2 : 1.6) : 0) : o.ol === 'full' ? (hb ? 2.2 : 1.5) : o.ol ? (hb ? 1.7 : 1.15) : 0,   /* v7.46 테 얇게 */ ink = o.ink || (TXT_GOLD ? '#24130a' : '#1a0f24');
+        if (lw) { tx.strokeStyle = 'rgba(8,4,10,0.55)'; tx.lineWidth = lw; tx.strokeText(str, x, by + (hb ? 1.3 : 0.8)); tx.strokeStyle = ink; tx.strokeText(str, x, by); }   /* 아래 그림자 테 → 짙은 테 */
         else if (!darkOf(col)) { tx.fillStyle = 'rgba(20,10,6,0.35)'; tx.fillText(str, x, by + 0.6); }   /* 테 없는 밝은 글도 얇은 그림자 */
         const hi = lw && TXT_GOLD ? shade(col, 0.42) : null, lo = lw && TXT_GOLD ? shade(col, -0.16) : null;
         if (hi && lo) { const fs = FS[f] || FS.n, gr = tx.createLinearGradient(0, by - fs * 0.78, 0, by); gr.addColorStop(0, hi); gr.addColorStop(0.5, col); gr.addColorStop(1, lo); tx.fillStyle = gr; } else tx.fillStyle = col;
@@ -217,7 +238,7 @@
     if (!P.nine(BN, x, y, w, h)) { P.rawPanel = 1; P.panel(x, y, w, h, st[0], st[1]); P.rawPanel = 0; P.rect(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,0.22)'); }
     const tc = on ? '#fff' : '#8f869a', f = o.f || 'n', ty = y + h / 2;   /* v7.44 정렬 점검(qa_align5): 글자 잉크 가운데 = 단추 가운데(vc) — 전엔 (h-8)/2-1 어림값이라 1px 위 */
     if (o.icon) { const sz = P.iconSize(o.icon, 1), tw = label ? P.tw(label, f) + 3 : 0, sx0 = Math.round(x + (w - sz[0] - tw) / 2); P.icon(o.icon, sx0, Math.round(y + (h - sz[1]) / 2), 1, true); if (label) P.text(label, sx0 + sz[0] + 3, ty, tc, { f, ol: true, vc: true }); }
-    else P.text(label, x + w / 2, ty, tc, { a: 'c', f, ol: true, vc: true });
+    else P.text(label, x + w / 2, ty, tc, { a: 'c', f, ol: true, vc: String(label).length === 1 && !/[\uAC00-\uD7A3A-Za-z0-9]/.test(label) ? 'ink' : true });
     if (o.fn) P.hits.push({ x, y, w, h, fn: o.fn, on, z: o.z || 0, label });
   };
   P.hit = (x, y, w, h, fn, z, label) => P.hits.push({ x, y, w, h, fn, on: true, z: z || 0, label });
