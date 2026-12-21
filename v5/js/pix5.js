@@ -144,11 +144,19 @@
   P.modern = !/[?&]font=old/.test(location.search);
   { const oText = P.text, oTw = P.tw; let tv = null, tx = null, R = 2; const pend = [], TW = new Map();
     const FS = { n: 8.6, b: 8.6, s: 8.6, big: 16.5, t: 7 }, BL = { n: 7.1, b: 7.1, s: 7.1, big: 14, t: 5.4 }, FF = 'LBSans, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
-    const fnt = f => '700 ' + (FS[f] || FS.n) + 'px ' + FF;
+    /* v7.43(오너 2026-12-21 '글자가 코드로 친 느낌 · 어긋남'): 디자인 글자 — 큰 글 = Pretendard Black(LBSans 900), 외곽선 = 둥근 짙은 고동 테 + 아래 그림자 + 위가 밝은 세로 그라데이션 채움(시안 screen_v1 · ref_full_screen 글자 결).
+       ?txt=old = 예전(굵기 700 · 평평한 채움). 세로 가운데 = o.vc(글 y가 글자 '가'의 가운데) — 글꼴 실제 잉크 높이로 맞춤 */
+    const TXT_OLD = /[?&]txt=old/.test(location.search);
+    const fnt = f => (f === 'big' && !TXT_OLD ? '900 ' : '700 ') + (FS[f] || FS.n) + 'px ' + FF;
+    const VC = {}; const vcOf = f => { let v = VC[f]; if (v == null) { tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.font = fnt(f); const m = tx.measureText('가'); v = VC[f] = (m.actualBoundingBoxAscent != null ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : (FS[f] || FS.n) * 0.4); tx.restore(); } return v; };
+    const GC = new Map(); const shade = (col, k) => { const key = col + '|' + k; let v = GC.get(key); if (v !== undefined) return v; let r, g, b, m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(col || ''); if (!m) { GC.set(key, null); return null; }
+      let h = m[1]; if (h.length === 3) h = h.replace(/./g, c => c + c); r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
+      const t = k > 0 ? 255 : 0, a = Math.abs(k); v = 'rgb(' + Math.round(r + (t - r) * a) + ',' + Math.round(g + (t - g) * a) + ',' + Math.round(b + (t - b) * a) + ')'; GC.set(key, v); return v; };
+    const darkOf = col => { const m = /^#([0-9a-f]{6})$/i.exec(col || ''); if (!m) return null; const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 0.3 + g * 0.59 + b * 0.11) < 110; };
     P.textInit = function (canvas) { if (!P.modern || !canvas) return; tv = canvas; tx = tv.getContext('2d'); };
     P.textSize = function (r, wpx, hpx) { if (!tv) return; R = r; tv.width = Math.round(P.W * R); tv.height = Math.round(P.H * R); };
     P.textBegin = function () { pend.length = 0; if (!tx) return; tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.clearRect(0, 0, tv.width, tv.height); };
-    P.textReset = function () { TW.clear(); };
+    P.textReset = function () { TW.clear(); for (const k in VC) delete VC[k]; };
     P.cover = function (x, y, w, h) {   /* 이 네모 안에 먼저 그려 둔 글자를 그림 캔버스로 옮김(그 위를 덮을 그림이 오기 직전에 부름) */
       if (!pend.length) return; const m = ctx.getTransform(), X0 = (m.a * x + m.e) / 2, Y0 = (m.d * y + m.f) / 2, X1 = X0 + w * m.a / 2, Y1 = Y0 + h * m.d / 2;
       const cx0 = Math.min(X0, X1), cx1 = Math.max(X0, X1), cy0 = Math.min(Y0, Y1), cy1 = Math.max(Y0, Y1); let ux0 = 1e9, uy0 = 1e9, ux1 = -1e9, uy1 = -1e9;
@@ -163,11 +171,18 @@
     P.text = function (str, x, y, col, o) {
       if (!tx) return oText(str, x, y, col, o); o = o || {}; str = String(str); if (!str) return; const f = o.f || 'n', w = P.tw(str, f);
       if (o.a === 'c') x -= w / 2; else if (o.a === 'r') x -= w;
-      const m = ctx.getTransform(), s = R / 2, by = y + (BL[f] || BL.n), big = f === 'big'; tx.setTransform(m.a * s, m.b * s, m.c * s, m.d * s, m.e * s, m.f * s);
+      const m = ctx.getTransform(), s = R / 2, big = f === 'big'; tx.setTransform(m.a * s, m.b * s, m.c * s, m.d * s, m.e * s, m.f * s);
       tx.globalAlpha = ctx.globalAlpha; tx.font = fnt(f); tx.textBaseline = 'alphabetic'; tx.textAlign = 'left';
-      if (o.ol === 'full') { tx.lineJoin = 'round'; tx.lineWidth = big ? 3 : 2; tx.strokeStyle = P.C.line; tx.strokeText(str, x, by); }
-      else if (o.ol) { tx.fillStyle = 'rgba(10,6,14,0.85)'; tx.fillText(str, x, by + (big ? 1 : 0.7)); }
-      tx.fillStyle = col || P.C.tx; tx.fillText(str, x, by);
+      const by = o.vc ? y + vcOf(f) : y + (BL[f] || BL.n); if (o.vc) y = by - (BL[f] || BL.n);
+      col = col || P.C.tx; tx.lineJoin = 'round'; tx.miterLimit = 2;
+      if (TXT_OLD) { if (o.ol === 'full') { tx.lineWidth = big ? 3 : 2; tx.strokeStyle = P.C.line; tx.strokeText(str, x, by); } else if (o.ol) { tx.fillStyle = 'rgba(10,6,14,0.85)'; tx.fillText(str, x, by + (big ? 1 : 0.7)); } tx.fillStyle = col; tx.fillText(str, x, by); }
+      else {
+        const lw = o.ol === 'full' ? (big ? 3.4 : 2.3) : o.ol ? (big ? 2.2 : 1.6) : 0, ink = o.ink || '#24130a';
+        if (lw) { tx.strokeStyle = 'rgba(8,4,10,0.55)'; tx.lineWidth = lw; tx.strokeText(str, x, by + (big ? 1.6 : 1)); tx.strokeStyle = ink; tx.strokeText(str, x, by); }   /* 아래 그림자 테 → 짙은 테 */
+        else if (!darkOf(col)) { tx.fillStyle = 'rgba(20,10,6,0.35)'; tx.fillText(str, x, by + 0.6); }   /* 테 없는 밝은 글도 얇은 그림자 */
+        const hi = lw ? shade(col, 0.42) : null, lo = lw ? shade(col, -0.16) : null;
+        if (hi && lo) { const fs = FS[f] || FS.n, gr = tx.createLinearGradient(0, by - fs * 0.78, 0, by); gr.addColorStop(0, hi); gr.addColorStop(0.5, col); gr.addColorStop(1, lo); tx.fillStyle = gr; } else tx.fillStyle = col;
+        tx.fillText(str, x, by); }
       const ax = (m.a * x + m.c * y + m.e) / 2, ay = (m.b * x + m.d * y + m.f) / 2, sw = w * m.a / 2, sh = ((FS[f] || FS.n) + 4) * m.d / 2;
       pend.push([ax - 2, ay - 2, ax + sw + 2, ay + sh + 2]);
     };
