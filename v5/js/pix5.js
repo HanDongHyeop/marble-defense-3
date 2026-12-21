@@ -54,7 +54,14 @@
      그림 1px = 캔버스 뒷면 1px = 논리 0.5px. c = 모서리(그림 px), 작은 칸에서는 모서리를 비율대로 줄임. 그림이 아직 안 왔으면 예전 코드 그리기로 */
   P.UI = { m_inset: { c: 7 }, m_chip: { c: 6 }, m_slot: { c: 6 }, m_stitch: { c: 8 }, m_blue: { c: 8 }, m_green: { c: 8 }, m_red: { c: 8 }, m_gold: { c: 8 }, m_off: { c: 8 }, m_gray: { c: 6 },   /* 시안 A에서 직접 자른 부품(tools/ui_mock5.py, 2026-12-10 오너 '황동 · 디테일 과함' 뒤) */
     inset: { c: 16 }, slot: { c: 16 }, chip: { c: 13 }, banner: { c: 18 }, stitch: { c: 18 }, frame: { c: 26, m: 10 }, tab_on: { c: 14 }, tab_off: { c: 14 }, t_on: { c: 6 }, t_off: { c: 6 }, btn_blue: { c: 15 }, btn_green: { c: 15 }, btn_gold: { c: 15 }, btn_red: { c: 15 }, btn_off: { c: 15 }, grade: { c: 12 }, unit: { c: 16 } };
-  P.nine = function (name, x, y, w, h, a) {
+  /* v7.44 오너 2차(2026-12-21) '월계관 · 황금 테두리 · 옛 판타지풍 장식이 올드' → 갈색 + 금테 판 · 단추 · 띠를 스팀형 무광 자주 키트(img/ui/lb4_*, PixelLab create_ui_asset · tools/lobby4_cut5.py)로 바꿔 끼움.
+     같은 자리 · 같은 크기, 그림만 바뀜(코드 도형 아님). ?skin=v743 = 바로 전 갈색 + 금테 비교용 */
+  const SKIN = /[?&]skin=v743/.test(location.search) ? {} : { m_inset: 'lb4_tile', m_chip: 'lb4_sq', m_slot: 'lb4_sq', m_stitch: 'lb4_panel', m_blue: 'lb4_btn2_blue', m_green: 'lb4_btn2_go', m_red: 'lb4_btn2_red', m_gold: 'lb4_btn2_or', m_off: 'lb4_btn2_off', m_gray: 'lb4_btn2',
+    inset: 'lb4_tile', slot: 'lb4_sq', chip: 'lb4_chip', banner: 'lb4_chip', stitch: 'lb4_panel', frame: 'lb4_panel', tab_on: 'lb4_btn_on', tab_off: 'lb4_btn', btn_blue: 'lb4_btn2_blue', btn_green: 'lb4_btn2_go', btn_gold: 'lb4_btn2_or', btn_red: 'lb4_btn2_red', btn_off: 'lb4_btn2_off',
+    t_on: 'lb4_btn_on', t_off: 'lb4_btn', r_wave: 'lb4_chip', r_boss: 'lb4_btn2_red', r_tut: 'lb4_chip_on', r_warn: 'lb4_btn2_red', r_tag: 'lb4_chip', m_tray: 'lb4_tile', '../g/hud_plate': 'lb4_chip', '../g/wave_strip': 'lb4_chip' };
+  P.SKIN = SKIN;
+  P.nine = function nineBase(name, x, y, w, h, a) {
+    { const sk = SKIN[name]; if (sk && P.UI[sk]) { const r = nineBase(sk, x, y, w, h, a); if (r) return r; } }   /* 새 키트가 아직 안 불렸으면 예전 그림으로(정렬 점검 기록은 바깥 이름 하나만) */
     const im = P.img('img/ui/' + name + '.png'), U = P.UI[name]; if (!im || !U) return false;
     x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); if (w <= 0 || h <= 0) return true;
     const iw = im.naturalWidth, ih = im.naturalHeight, c = U.c, cl = Math.min(c / 2, w / 2, h / 2), ctx2 = P.ctx;   /* cl = 그릴 모서리(논리 px) */
@@ -84,7 +91,7 @@
   P.icon = function (name, x, y, s, outline) {
     if (name === 'sword' && !BM.sword) name = 'swords';   /* v7.38 B-208: 검객 계열 심볼 = 그린 엇갈린 칼 아이콘(img/icon/swords.png · 주사위 검객 심볼과 같은 그림) */
     if (!BM[name]) return; s = s || 1; x = Math.round(x); y = Math.round(y);
-    { const im = P.iconImg(name === 'gold5' ? 'gold' : name); if (im) { const b = BM[name], w = b[0].length * s, h = b.length * s, z = Math.max(w, h) * 1.3, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, x + w / 2 - z / 2, y + h / 2 - z / 2, z, z); ctx.imageSmoothingEnabled = sm; return; } }   /* 같은 자리 · 조금 크게(그림 아이콘은 가장자리 여백이 있음) */
+    { const im = P.iconImg(name === 'gold5' ? 'gold' : name); if (im) { const b = BM[name], w = b[0].length * s, h = b.length * s, z = Math.max(w, h) * 1.3, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, x + w / 2 - z / 2, y + h / 2 - z / 2, z, z); ctx.imageSmoothingEnabled = sm; if (P.qaBox) P.qaBox('p', 'icon:' + name, x + w / 2 - z / 2, y + h / 2 - z / 2, z, z, im.src); return; } }   /* 같은 자리 · 조금 크게(그림 아이콘은 가장자리 여백이 있음) */
     const o = iconPaths(name, s);
     ctx.translate(x, y); if (outline) { ctx.fillStyle = PAL.k; ctx.fill(o.ol, 'nonzero'); } for (const [col, p] of o.cols) { ctx.fillStyle = col; ctx.fill(p); } ctx.translate(-x, -y);
   };
@@ -143,19 +150,20 @@
      ?font=old = 예전 픽셀 글꼴(NeoDGM · Galmuri11) */
   P.modern = !/[?&]font=old/.test(location.search);
   { const oText = P.text, oTw = P.tw; let tv = null, tx = null, R = 2; const pend = [], TW = new Map();
-    const FS = { n: 8.6, b: 8.6, s: 8.6, big: 16.5, t: 7 }, BL = { n: 7.1, b: 7.1, s: 7.1, big: 14, t: 5.4 }, FF = 'LBSans, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+    const FS = { n: 8.6, b: 8.6, s: 8.6, big: 16.5, t: 7, px: 16 }, BL = { n: 7.1, b: 7.1, s: 7.1, big: 14, t: 5.4, px: 14 }, FF = 'LBSans, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
     /* v7.43(오너 2026-12-21 '글자가 코드로 친 느낌 · 어긋남'): 디자인 글자 — 큰 글 = Pretendard Black(LBSans 900), 외곽선 = 둥근 짙은 고동 테 + 아래 그림자 + 위가 밝은 세로 그라데이션 채움(시안 screen_v1 · ref_full_screen 글자 결).
        ?txt=old = 예전(굵기 700 · 평평한 채움). 세로 가운데 = o.vc(글 y가 글자 '가'의 가운데) — 글꼴 실제 잉크 높이로 맞춤 */
-    const TXT_OLD = /[?&]txt=old/.test(location.search);
-    const fnt = f => (f === 'big' && !TXT_OLD ? '900 ' : '700 ') + (FS[f] || FS.n) + 'px ' + FF;
-    const VC = {}; const vcOf = f => { let v = VC[f]; if (v == null) { tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.font = fnt(f); const m = tx.measureText('가'); v = VC[f] = (m.actualBoundingBoxAscent != null ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : (FS[f] || FS.n) * 0.4); tx.restore(); } return v; };
+    const TXT_OLD = /[?&]txt=old/.test(location.search), TXT_GOLD = /[?&]txt=v743/.test(location.search);   /* v7.44 오너 2차 '황금색 · 서체 올드' → 기본 = 평평한 채움 + 짙은 자주 테(금속 그라데이션 · 갈색 테 없음), ?txt=v743 = 바로 전(금속 그라데이션) 비교용 */
+    const PXF = /[?&]font=pix/.test(location.search) ? 'LBPix' : 'LBDisp';   /* v7.44 오너 2차 '서체 올드' → 영문 = 굵은 고딕 픽셀(LBDisp, PixelLab create_font) · ?font=pix = 첫 판 굵은 세리프 픽셀(LBPix) 비교용 */
+    const fnt = f => f === 'px' ? '16px ' + PXF + ', ' + FF : (f === 'big' && !TXT_OLD ? '900 ' : '700 ') + (FS[f] || FS.n) + 'px ' + FF;   /* px = v7.44 영문 픽셀 글꼴(그림 1칸 = 논리 1px, 키울 땐 ctx.scale 정수배) */
+    const VC = {}; const vcOf = f => { let v = VC[f]; if (v == null) { tx.save(); tx.setTransform(1, 0, 0, 1, 0, 0); tx.font = fnt(f); const m = tx.measureText(f === 'px' ? 'H' : '가'); v = VC[f] = (m.actualBoundingBoxAscent != null ? (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 : (FS[f] || FS.n) * 0.4); tx.restore(); } return v; };
     const GC = new Map(); const shade = (col, k) => { const key = col + '|' + k; let v = GC.get(key); if (v !== undefined) return v; let r, g, b, m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(col || ''); if (!m) { GC.set(key, null); return null; }
       let h = m[1]; if (h.length === 3) h = h.replace(/./g, c => c + c); r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
       const t = k > 0 ? 255 : 0, a = Math.abs(k); v = 'rgb(' + Math.round(r + (t - r) * a) + ',' + Math.round(g + (t - g) * a) + ',' + Math.round(b + (t - b) * a) + ')'; GC.set(key, v); return v; };
     const darkOf = col => { const m = /^#([0-9a-f]{6})$/i.exec(col || ''); if (!m) return null; const n = parseInt(m[1], 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 0.3 + g * 0.59 + b * 0.11) < 110; };
     P.textInit = function (canvas) { if (!P.modern || !canvas) return; tv = canvas; tx = tv.getContext('2d'); };
     P.textSize = function (r, wpx, hpx) { if (!tv) return; R = r; tv.width = Math.round(P.W * R); tv.height = Math.round(P.H * R); };
-    P.textBegin = function () { pend.length = 0; if (!tx) return; tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.clearRect(0, 0, tv.width, tv.height); };
+    P.textBegin = function () { pend.length = 0; if (P.qa) P.qa = { t: [], n: [], p: [] }; if (!tx) return; tx.setTransform(1, 0, 0, 1, 0, 0); tx.globalAlpha = 1; tx.clearRect(0, 0, tv.width, tv.height); };
     P.textReset = function () { TW.clear(); for (const k in VC) delete VC[k]; };
     P.cover = function (x, y, w, h) {   /* 이 네모 안에 먼저 그려 둔 글자를 그림 캔버스로 옮김(그 위를 덮을 그림이 오기 직전에 부름) */
       if (!pend.length) return; const m = ctx.getTransform(), X0 = (m.a * x + m.e) / 2, Y0 = (m.d * y + m.f) / 2, X1 = X0 + w * m.a / 2, Y1 = Y0 + h * m.d / 2;
@@ -176,13 +184,18 @@
       const by = o.vc ? y + vcOf(f) : y + (BL[f] || BL.n); if (o.vc) y = by - (BL[f] || BL.n);
       col = col || P.C.tx; tx.lineJoin = 'round'; tx.miterLimit = 2;
       if (TXT_OLD) { if (o.ol === 'full') { tx.lineWidth = big ? 3 : 2; tx.strokeStyle = P.C.line; tx.strokeText(str, x, by); } else if (o.ol) { tx.fillStyle = 'rgba(10,6,14,0.85)'; tx.fillText(str, x, by + (big ? 1 : 0.7)); } tx.fillStyle = col; tx.fillText(str, x, by); }
+      else if (f === 'px') {   /* 픽셀 글꼴: 둥근 테 대신 그림 1칸짜리 각진 테(8방향) + 아래 2칸 그림자 + 평평한 채움(스팀 인디 글자 결) */
+        if (o.ol) { const ink = o.ink || '#140a18'; tx.fillStyle = 'rgba(6,2,10,0.6)'; for (const [dx, dy] of [[-1, 2], [0, 2], [1, 2], [0, 3]]) tx.fillText(str, x + dx, by + dy); tx.fillStyle = ink; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]]) tx.fillText(str, x + dx, by + dy); }
+        tx.fillStyle = col; tx.fillText(str, x, by); }
       else {
-        const lw = o.ol === 'full' ? (big ? 3.4 : 2.3) : o.ol ? (big ? 2.2 : 1.6) : 0, ink = o.ink || '#24130a';
+        const lw = o.ol === 'full' ? (big ? 3.4 : 2.3) : o.ol ? (big ? 2.2 : 1.6) : 0, ink = o.ink || (TXT_GOLD ? '#24130a' : '#1a0f24');
         if (lw) { tx.strokeStyle = 'rgba(8,4,10,0.55)'; tx.lineWidth = lw; tx.strokeText(str, x, by + (big ? 1.6 : 1)); tx.strokeStyle = ink; tx.strokeText(str, x, by); }   /* 아래 그림자 테 → 짙은 테 */
         else if (!darkOf(col)) { tx.fillStyle = 'rgba(20,10,6,0.35)'; tx.fillText(str, x, by + 0.6); }   /* 테 없는 밝은 글도 얇은 그림자 */
-        const hi = lw ? shade(col, 0.42) : null, lo = lw ? shade(col, -0.16) : null;
+        const hi = lw && TXT_GOLD ? shade(col, 0.42) : null, lo = lw && TXT_GOLD ? shade(col, -0.16) : null;
         if (hi && lo) { const fs = FS[f] || FS.n, gr = tx.createLinearGradient(0, by - fs * 0.78, 0, by); gr.addColorStop(0, hi); gr.addColorStop(0.5, col); gr.addColorStop(1, lo); tx.fillStyle = gr; } else tx.fillStyle = col;
         tx.fillText(str, x, by); }
+      if (P.qa) { const mm = tx.measureText(str), X0 = x - (mm.actualBoundingBoxLeft || 0), X1 = x + (mm.actualBoundingBoxRight || w), Y0 = by - (mm.actualBoundingBoxAscent || 6), Y1 = by + (mm.actualBoundingBoxDescent || 0);
+        P.qa.t.push({ q: P.qa.q = (P.qa.q || 0) + 1, s: str, f, a: o.a || 'l', x0: (m.a * X0 + m.c * Y0 + m.e) / 2, y0: (m.b * X0 + m.d * Y0 + m.f) / 2, x1: (m.a * X1 + m.c * Y1 + m.e) / 2, y1: (m.b * X1 + m.d * Y1 + m.f) / 2 }); }   /* 정렬 점검(tools/qa_align5.py)만: 글자 실제 잉크 상자(논리 좌표) */
       const ax = (m.a * x + m.c * y + m.e) / 2, ay = (m.b * x + m.d * y + m.f) / 2, sw = w * m.a / 2, sh = ((FS[f] || FS.n) + 4) * m.d / 2;
       pend.push([ax - 2, ay - 2, ax + sw + 2, ay + sh + 2]);
     };
@@ -191,8 +204,9 @@
     P.tinyW = str => tx ? P.tw(str, 't') : oTinyW(str);
     const oRect = P.rect, oNine = P.nine, oPic = P.pic;
     P.rect = (x, y, w, h, c) => { if (pend.length && w * h >= 24) P.cover(x, y, w, h); oRect(x, y, w, h, c); };
-    P.nine = function (name, x, y, w, h, a) { if (pend.length) P.cover(x, y, w, h); return oNine(name, x, y, w, h, a); };
-    P.pic = function (name, x, y, w, h) { if (pend.length) P.cover(x, y, w, h); return oPic(name, x, y, w, h); };
+    const qaBox = (k, name, x, y, w, h, src) => { if (!P.qa) return; const m = ctx.getTransform(); P.qa[k].push({ q: P.qa.q = (P.qa.q || 0) + 1, n: name, src, x0: (m.a * x + m.e) / 2, y0: (m.d * y + m.f) / 2, x1: (m.a * (x + w) + m.e) / 2, y1: (m.d * (y + h) + m.f) / 2 }); }; P.qaBox = qaBox;
+    P.nine = function (name, x, y, w, h, a) { if (pend.length) P.cover(x, y, w, h); const r = oNine(name, x, y, w, h, a); if (r) qaBox('n', name, x, y, w, h); return r; };
+    P.pic = function (name, x, y, w, h) { if (pend.length) P.cover(x, y, w, h); const r = oPic(name, x, y, w, h); if (r) qaBox('p', name, x, y, w, h, 'img/ui/' + name + '.png'); return r; };
   }
   /* 은박(안 긁은 칸) 그림: 칸 크기마다 한 번만 만들어 그림으로 찍는다(매 프레임 네모 64개씩 칠하던 것) */
   const CK = {}; P.checker = function (sz) { let im = CK[sz]; if (!im) { const c = document.createElement('canvas'); c.width = sz * 2; c.height = sz * 2; const x2 = c.getContext('2d'), n = 8, bs = sz / n; for (let k = 0; k < n * n; k++) { const bx = k % n, by = (k / n) | 0; x2.fillStyle = (bx + by) % 2 ? P.C.silver : P.C.silver3; x2.fillRect(Math.round(bx * bs) * 2, Math.round(by * bs) * 2, Math.ceil(bs) * 2, Math.ceil(bs) * 2); } x2.fillStyle = P.C.silver2; x2.fillRect(0, (sz - 2) * 2, sz * 2, 4); x2.fillStyle = '#fff'; x2.fillRect(0, 0, sz * 2, 2); im = CK[sz] = new Image(); im.src = c.toDataURL(); } return im.complete && im.naturalWidth ? im : null; };
@@ -201,9 +215,9 @@
   P.btn = function (x, y, w, h, label, o) {
     o = o || {}; const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off'], BN = { green: 'm_green', blue: 'm_blue', red: 'm_red', gold: 'm_gold', gray: 'm_gray', off: 'm_off' }[on ? (o.col || 'gray') : 'off'] || 'm_gray';
     if (!P.nine(BN, x, y, w, h)) { P.rawPanel = 1; P.panel(x, y, w, h, st[0], st[1]); P.rawPanel = 0; P.rect(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,0.22)'); }
-    const tc = on ? '#fff' : '#8f869a', f = o.f || 'n', ty = y + ((h - 8) >> 1) - 1;
-    if (o.icon) { const sz = P.iconSize(o.icon, 1), tw = label ? P.tw(label, f) + 3 : 0, sx0 = Math.round(x + (w - sz[0] - tw) / 2); P.icon(o.icon, sx0, y + ((h - sz[1]) >> 1) - 1, 1, true); if (label) P.text(label, sx0 + sz[0] + 3, ty, tc, { f, ol: true }); }
-    else P.text(label, x + w / 2, ty, tc, { a: 'c', f, ol: true });
+    const tc = on ? '#fff' : '#8f869a', f = o.f || 'n', ty = y + h / 2;   /* v7.44 정렬 점검(qa_align5): 글자 잉크 가운데 = 단추 가운데(vc) — 전엔 (h-8)/2-1 어림값이라 1px 위 */
+    if (o.icon) { const sz = P.iconSize(o.icon, 1), tw = label ? P.tw(label, f) + 3 : 0, sx0 = Math.round(x + (w - sz[0] - tw) / 2); P.icon(o.icon, sx0, Math.round(y + (h - sz[1]) / 2), 1, true); if (label) P.text(label, sx0 + sz[0] + 3, ty, tc, { f, ol: true, vc: true }); }
+    else P.text(label, x + w / 2, ty, tc, { a: 'c', f, ol: true, vc: true });
     if (o.fn) P.hits.push({ x, y, w, h, fn: o.fn, on, z: o.z || 0, label });
   };
   P.hit = (x, y, w, h, fn, z, label) => P.hits.push({ x, y, w, h, fn, on: true, z: z || 0, label });

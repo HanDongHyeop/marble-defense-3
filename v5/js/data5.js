@@ -350,7 +350,7 @@
   D.ORIG_MUL = [1, 2, 4, 6, 9, 13];   /* v6.49 B-127: Slotbound 스테이지 기준값 그대로(전엔 1 · 2 · 3 · 4 · 5 · 6) */
   D.ORIG_WAVE = { normal: 0, judge: 4, boss: 7 };   /* v6.49 B-127: 웨이브 기원석 — 일반 웨이브 0(Slotbound처럼 심판 · 보스만). 전엔 일반 1 · 심판 4 · 보스 7 */
   // ── v6.11 난이도(슬롯바운드처럼): 스테이지마다 쉬움 10 · 보통 20 · 어려움 30웨이브. 몬스터 능력치는 같고 웨이브 수 · 마릿수 · 기원석 배수만 다르다. 앞 난이도를 깨야 다음 난이도, 보통을 깨야 다음 스테이지
-  D.DIFF = [{ id: 'easy', name: '쉬움', waves: 10, orig: 1, cnt: 1 }, { id: 'normal', name: '보통', waves: 20, orig: 2, cnt: 1.1 }, { id: 'hard', name: '어려움', waves: 30, orig: 3, cnt: 1.2 }];
+  D.DIFF = [{ id: 'easy', name: '쉬움', en: 'EASY', waves: 10, orig: 1, cnt: 1 }, { id: 'normal', name: '보통', en: 'NORMAL', waves: 20, orig: 2, cnt: 1.1 }, { id: 'hard', name: '어려움', en: 'HARD', waves: 30, orig: 3, cnt: 1.2 }];
   /* v6.49 B-127: '첫 클리어 보너스'(30 × 배율 × 난이도)를 없애고 Slotbound식 '최초 도달' — 그 스테이지 · 난이도에서 처음 닿은 심판 · 보스 웨이브를 이기면 같은 값을 한 번 더(sim5 winWave · this.reach) */
   D.waveOrig = (K, stage, diff) => (K.boss ? D.ORIG_WAVE.boss : K.judge ? D.ORIG_WAVE.judge : D.ORIG_WAVE.normal) * (D.ORIG_MUL[stage] || 1) * D.DIFF[diff].orig;
   D.condOf = c => ({ s: Math.floor(c / 3), d: c % 3 });
@@ -572,13 +572,13 @@
   // art = 종류마다 그림(배열이면 1~10 · 11~20 · 21~30웨이브 순서 = 기본 → 금 간 → 결정). names = 보스 이름(10 · 20 · 30웨이브)
   { const S3 = (st, sh, hd, bn) => ({ grunt: [1, 2, 3].map(i => st + '_normal_' + i), fast: [1, 2, 3].map(i => st + '_fast_' + i), brute: [1, 2, 3].map(i => st + '_giant_' + i), shoot: 'new_' + st + '_' + sh, shield: 'new_' + st + '_' + hd, laser: 'new_' + st + '_' + sh, rush: [1, 2, 3].map(i => st + '_fast_' + i), boss: st + '_boss', boss2: st + '_boss2', boss3: st + '_boss3' });
     D.STAGES = [
-      { id: 'meadow', name: '열린 숲', bg: 'img/bg/meadow.png', mul: 1, atk: 1, art: S3('meadow', 'acorn', 'shield'), names: ['돌뱀 석판', '고목 거인', '붉은 왕관 석상왕'], mn: { shoot: '도토리 투석꾼', shield: '이끼 방패석' } },
-      { id: 'snow', name: '깊은 동굴', bg: 'img/bg/cave.png', tmpMon: 1, mul: 1.35, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, art: S3('snow', 'snowball', 'mirror'), names: ['얼음뱀 석판', '서리 매머드', '보라 수정 여왕'], mn: { shoot: '눈덩이', shield: '얼음 거울' } },
-      { id: 'volcano', name: '메마른 황야', bg: 'img/bg/wasteland.png', tmpMon: 1, mul: 1.7, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['용암뱀 석판', '용암 거북', '흑요석 결정 거인'], mn: { shoot: '용암 풍선', shield: '숯 화로' } },
+      { id: 'meadow', name: '열린 숲', en: 'OPEN FOREST', bg: 'img/bg/meadow.png', mul: 1, atk: 1, art: S3('meadow', 'acorn', 'shield'), names: ['돌뱀 석판', '고목 거인', '붉은 왕관 석상왕'], mn: { shoot: '도토리 투석꾼', shield: '이끼 방패석' } },
+      { id: 'snow', name: '깊은 동굴', en: 'DEEP CAVE', bg: 'img/bg/cave.png', tmpMon: 1, mul: 1.35, atk: 1.35, abil: { k: 'chill', name: '냉기', d: '맞은 아군 2초 동안 공속 −25%' }, art: S3('snow', 'snowball', 'mirror'), names: ['얼음뱀 석판', '서리 매머드', '보라 수정 여왕'], mn: { shoot: '눈덩이', shield: '얼음 거울' } },
+      { id: 'volcano', name: '메마른 황야', en: 'DRY BADLANDS', bg: 'img/bg/wasteland.png', tmpMon: 1, mul: 1.7, atk: 1.6, abil: { k: 'ember', name: '불씨', d: '맞은 아군 3초 화상(1초마다 최대 생명력 2%)' }, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['용암뱀 석판', '용암 거북', '흑요석 결정 거인'], mn: { shoot: '용암 풍선', shield: '숯 화로' } },
       /* 2026-12-10 오너: Slotbound처럼 6스테이지(숲 · 동굴 · 황야 · 폐허 · 지옥 · 우주). 저장 번호를 지키려고 앞 셋은 자리 유지(동굴 = 설원 몬스터 · 황야 = 화산 몬스터를 임시로, tmpMon) · 뒤 셋은 몬스터 그림이 생길 때까지 준비 중(ready: false) */
-      { id: 'ruins', name: '고대 폐허', bg: 'img/bg/ruins.png', ready: false, mul: 2.1, atk: 1.9, art: S3('meadow', 'acorn', 'shield'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
-      { id: 'hell', name: '붉은 지옥', bg: 'img/bg/hell.png', ready: false, mul: 2.5, atk: 2.2, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
-      { id: 'space', name: '갈라진 우주', bg: 'img/bg/space.png', ready: false, mul: 3, atk: 2.6, art: S3('snow', 'snowball', 'mirror'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
+      { id: 'ruins', name: '고대 폐허', en: 'ANCIENT RUINS', bg: 'img/bg/ruins.png', ready: false, mul: 2.1, atk: 1.9, art: S3('meadow', 'acorn', 'shield'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
+      { id: 'hell', name: '붉은 지옥', en: 'CRIMSON HELL', bg: 'img/bg/hell.png', ready: false, mul: 2.5, atk: 2.2, art: S3('volcano', 'lavaballoon', 'brazier'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
+      { id: 'space', name: '갈라진 우주', en: 'SHATTERED VOID', bg: 'img/bg/space.png', ready: false, mul: 3, atk: 2.6, art: S3('snow', 'snowball', 'mirror'), names: ['?', '?', '?'], mn: { shoot: '?', shield: '?' } },
     ]; }
   D.monArtOld = (stage, k, wave) => { const a = D.STAGES[stage].art[k] || D.MON[k].art; return Array.isArray(a) ? a[Math.min(2, Math.floor(((wave || 1) - 1) / 10))] : a; };
   /* v7.12 B-205 ② 새 몬스터 그림(char_mini_v8 시안 4장 → tools/bake_mon8.py · CH8.mon, 07_몬스터_설계 3 · 4절 로스터): 스테이지 그림 갈래(숲 · 동굴 · 황야) × 역할 7칸 + 새 보스 4명(숲 10 · 30 · 동굴 10 · 황야 10).
