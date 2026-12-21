@@ -139,7 +139,7 @@
           if (a.atk != null && !A8u) { const k = (S.t - a.atk) / 0.2, amp = !FACE_SE() && SIDE[art] && SIDE[art].atk ? 0.35 : 1; if (k < 1) { const e = (k < 0.25 ? -k * 4 : Math.sin((k - 0.25) / 0.75 * Math.PI) * 3) * amp; x += dx / dl * e; y += dy / dl * e; } }
           if (u.mv && SIDE[art] && SIDE[art].walk) y = p.y; }
         if (a.hurt > S.t) x += 0.5; x += noShake('u' + u.id);   /* v7.43 잠긴 유닛을 먹이려 함 = 그 유닛이 옆으로 흔들림(글 대신) */
-        if (S.sel === u.id || (S.tip && S.tip.id === u.id) || (S.drag && S.drag.moved && S.drag.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.drag && S.drag.moved && S.drag.id === u.id ? '#e2574f' : S.drag && S.drag.over === u.id ? '#ffffff' : '#7ed06a';
+        if (S.sel === u.id || (S.tip && S.tip.id === u.id) || (S.drag && S.drag.moved && S.drag.id === u.id)) sil = '#ffffff'; if (S.absorb) sil = S.drag && S.drag.moved && S.drag.id === u.id ? '#e2574f' : S.drag && S.drag.over === u.id ? '#ffffff' : '#7ed06a'; else if (S.drag && S.drag.moved && S.drag.over === u.id) sil = '#7ed06a';   /* B-222 ② 모드가 아닐 때 받을 유닛 = 초록 테 */
         if (a.kb != null && S.t - a.kb < D.KB.slide + D.KB.stag) { const k = S.t - a.kb; if (k < 0.12) { sil = 'flash'; FLASH_A = 1.6; } else if (k > D.KB.slide) x += Math.sin(k * 45) * 1.5; }   /* v6.61 B-134 밀린 유닛: 맞는 순간 흰 번쩍 0.12초 → 경직 동안 좌우로 떨림(검토 2026-12-11 '누가 밀렸는지 모름') */
         const bk = a.land ? S.t - a.land : 9; let bsq = null; if (a.born && S.t - a.born < 0.4) sil = D.GCOL[u.g];   /* born = 흡수 · 스킬 때 등급색 테 */   /* B-073 착지: 12px 위에서 작게 시작해 커지며 떨어지는 흰 실루엣(0.1초) → '착' 눌렸다 돌아옴 + 색이 차오름(0.2초) → 희귀 이상은 등급색 테 0.4초 */
         if (bk >= 0 && bk < 0.6) { if (bk < 0.1) { const q = bk / 0.1; y -= 12 * (1 - q * q); bsq = [0.6 + 0.3 * q, 0.75 + 0.45 * q]; } else if (bk < 0.3) { const q = (bk - 0.1) / 0.2, e = Math.sin(q * Math.PI) * (1 - q * 0.5); bsq = [1 + 0.22 * e, 1 - 0.2 * e]; }
@@ -1392,7 +1392,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.53 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.54 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1434,7 +1434,7 @@
     if (logoH) { const [lw, lh] = lsize('l2_logo'), h = logoH, w = lw ? Math.min(W - 30, h / lh * lw) : 0, hh = lw ? w / lw * lh : 0; lpic('l2_logo', (W - w) / 2, y + (h - hh) / 2 + Math.round(Math.sin(S.t * 1.4) * 1.5), w, hh); y += h + g * 0.9; }   /* 로고: 천천히 떠오름 */
     // 재화 · 판 번호
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 14, '#f3e3bd', { ol: true, vc: true });
-    P.text('v7.53 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.54 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 스테이지 판: ◀ 이름 ▶ (열린 곳까지만 넘김, 잠긴 다음 스테이지도 보여 줌 = 자물쇠)
     { const rowH = Math.max(plH, arH), px = (W - plW) / 2, py = y + (rowH - plH) / 2, sx = lbShakeX('stage');
       const canL = si > 0, canR = si + 1 < D.STAGES.length && sOpen;   /* 잠긴 곳은 바로 다음 하나까지만 넘겨 봄 */
@@ -1795,7 +1795,8 @@
       if (UIG) { drawTop(); drawField(); drawBossWarnG(); drawTrayG(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawHudFx(); }   /* B-204 ② */
       else { drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawField(); drawCellFx(); drawLuckFx(); drawHudFx(); if (D.DRAW3) drawRoulFx(); }   /* B-072 행운 그림은 전장 위에(하늘 문장 · 날아가는 그림) */
       { const sk = G.phase === 'prep' ? shopK() : 0; if (sk > 0.001) drawShopTab(sk); }   /* 상점 판은 전장 위로 올라온다 */
-      if (S.drag && S.drag.moved) { const u = G.unit(S.drag.id); if (u) { const v = unpos(S.drag.x, S.drag.y + 6), ok = S.absorb ? false : placeOk(S.drag.x, S.drag.y + 6); SPR_SC = D.UNIT_SCALE; drawUnitArt(artOf(u), S.drag.x, S.drag.y + 6, 'front', { t: S.t, alpha: 0.9, sil: S.absorb ? (S.drag.over ? '#ffffff' : '#e2574f') : ok ? '#ffffff' : '#e2574f' }); SPR_SC = 1; } }
+      if (S.drag && S.drag.moved && !S.absorb) updOver();   /* B-222 ② 손가락이 멈춰 있어도 머묾 시간이 흐름 */
+      if (S.drag && S.drag.moved) { const u = G.unit(S.drag.id); if (u) { const v = unpos(S.drag.x, S.drag.y + 6), ok = S.absorb ? false : placeOk(S.drag.x, S.drag.y + 6); SPR_SC = D.UNIT_SCALE; drawUnitArt(artOf(u), S.drag.x, S.drag.y + 6, 'front', { t: S.t, alpha: 0.9, sil: S.absorb ? (S.drag.over ? '#ffffff' : '#e2574f') : S.drag.over ? '#7ed06a' : ok ? '#ffffff' : '#e2574f' }); SPR_SC = 1; } }
       if (S.ab && S.ab.phase !== 'pick') drawAbPanel();
       drawMiniTips(); drawTip(); drawOver();
       if (!S.modal && G.phase === 'prep' && G.pending.length && !(S.ab && S.ab.phase === 'done') && !roulBusy(S.roul && S.roul.kind === 'lunch' ? 1.5 : 0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
@@ -1813,6 +1814,7 @@
   function abDo(choice, idx) {   /* 확인: 규칙 적용 → 결과 움직임 */
     const A = S.ab; if (!A) return; const s = G.unit(A.src), d = G.unit(A.dst); if (!s || !d) { S.ab = null; S.modal = null; return; }
     const r = G.absorb(s.id, d.id, choice, idx); S.modal = null; if (!r.ok) { S.ab = null; return; }
+    if (S.absorb && G.units.length <= G.cap) { S.absorb = null; S.absT = S.t; }   /* B-222 ①(slot '흡수가 끝나도 화면이 계속 어둡고 초록 테 · 안내 글이 남음'): 흡수로 한도 안에 들어오면 흡수 모드가 저절로 꺼짐 — 한도를 넘은 채면 켜 둠(이어서 흡수). 모드 없이도 끌어서 흡수됨(②) */
     A.phase = 'done'; A.t0 = S.t; A.choice = r.choice; A.row = r.choice === 'conv' ? -1 : r.choice === 'swap' ? (idx || 0) : A.row; A.lv1 = d.lv; S.dirty = true;
   }
   function abY0() { return UIG ? H - 236 : BOT; }   /* (첫 판 안내 말풍선도 흡수 판이 열린 동안은 안 그림 — 판 위 받는 유닛 칸을 덮었음) B-221(플레이 테스트 20261221 세 사람): 새 화면은 아래 판(185)이 흡수 판 내용(약 225)보다 낮아 받기 · 레벨로 · 흡수 취소 단추가 화면 밖으로 잘림 → 상세 창(H - 254)처럼 필요한 높이만큼 위로 */
@@ -1883,13 +1885,18 @@
     if (S.ab && S.ab.phase === 'done' && S.t - S.ab.t0 > 0.25) S.ab = null;   /* 결과를 보는 중에 다른 곳을 누르면 바로 닫힘 */
     const uid = h && h.fn && (h.fn.unit && h.z >= 1 ? h.fn.unit : (h.fn.unit || h.fn.field) ? unitAt(p.x, p.y) : null);   /* 겹쳐 있으면 누른 곳에 가장 가까운 유닛 */ if (S.tip && S.tip.id !== uid && p.y >= FY && p.y < FY + FH) S.tip = null; if (uid) { S.tip = { id: uid, t0: S.t }; if (G.phase === 'prep') S.drag = { id: uid, x: p.x, y: p.y, sx: p.x, sy: p.y, moved: false }; } }
   function move(e) { if (S.screen === 'tree' && S.tdrag) { treeMove(e, ptr(e)); return; }
-    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (!S.drag.moved && Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) { S.drag.moved = true; if (S.tip && S.tip.id === S.drag.id) S.tip = null; }   /* B-175(오너 2026-12-12 20:35, Slotbound와 같음) 끌기가 시작되면(자리 옮기기 · 흡수 모두) 능력치 창을 닫고 끌기 중엔 안 띄움 — 2026-12-01 '손가락을 따라다님'을 대체. 되돌리기 = 조건 앞에 S.absorb && (v6.76 B-174) */ if (S.drag.moved) { S.drag.over = S.absorb ? unitAt(p.x, p.y + 2, S.drag.id) : null; const ov = S.drag.over, s0 = ov && G.unit(S.drag.id), d0 = ov && G.unit(ov);   /* 겹치는 순간 흡수 판이 열린다(다시 빼면 닫힘) */
-      if (s0 && d0 && !s0.lock && (!S.ab || S.ab.phase !== 'peek' || S.ab.dst !== ov || S.ab.src !== s0.id)) { const op = S.ab && S.ab.phase === 'peek' ? S.ab.open : 0; S.ab = Object.assign(abSnap(s0, d0), { phase: 'peek', t0: S.t, open: op }); snd('card'); } } }
+    if (!S.drag) return; const p = ptr(e); S.drag.x = p.x; S.drag.y = p.y; if (!S.drag.moved && Math.abs(p.x - S.drag.sx) + Math.abs(p.y - S.drag.sy) > 5) { S.drag.moved = true; if (S.tip && S.tip.id === S.drag.id) S.tip = null; }   /* B-175(오너 2026-12-12 20:35, Slotbound와 같음) 끌기가 시작되면(자리 옮기기 · 흡수 모두) 능력치 창을 닫고 끌기 중엔 안 띄움 — 2026-12-01 '손가락을 따라다님'을 대체. 되돌리기 = 조건 앞에 S.absorb && (v6.76 B-174) */ if (S.drag.moved) updOver(); }
+  /* B-222 ②(플레이 테스트 20261220 c2 · 20261222 c7 — 흡수 = 단추 켜기 → 끌기 → 확인 → 끄기 4단계, 모드가 아닐 때 끌면 반응 없음): Slotbound 처럼 흡수 단추 없이도 유닛을 다른 유닛 위에 끌어 '잠깐(D.ABS_DWELL 초) 멈추면' 흡수 판이 열리고 그대로 떼면 흡수. 자리 옮기기 중 다른 유닛 위를 스쳐 지나가는 것은 흡수가 아님(머묾 시간). 흡수 모드에서는 예전대로 겹치는 순간. 자물쇠 유닛은 흡수 안 함(자리 옮기기). 되돌리기 = D.ABS_DWELL = 0 */
+  function updOver() { const dr = S.drag; if (!dr || !dr.moved || !G || G.phase !== 'prep') return; const c = unitAt(dr.x, dr.y + 2, dr.id), su = G.unit(dr.id);
+    if (S.absorb) dr.over = c; else if (!D.ABS_DWELL || !su || su.lock) dr.over = null; else { if (c !== dr.cand) { dr.cand = c; dr.candT = S.t; } dr.over = c && S.t - dr.candT >= D.ABS_DWELL ? c : null; }
+    const ov = dr.over, s0 = ov && su, d0 = ov && G.unit(ov);   /* 겹치는 순간(모드) · 머문 뒤(모드 아님) 흡수 판이 열린다(다시 빼면 닫힘) */
+    if (s0 && d0 && !s0.lock && (!S.ab || S.ab.phase !== 'peek' || S.ab.dst !== ov || S.ab.src !== s0.id)) { const op = S.ab && S.ab.phase === 'peek' ? S.ab.open : 0; S.ab = Object.assign(abSnap(s0, d0), { phase: 'peek', t0: S.t, open: op }); snd('card'); } }
   function up(e) {
     const p = ptr(e), h = at(p.x, p.y), d = S.drag; S.drag = null; S.down = false;
     if (S.tdrag) { if (treeUp(e)) return; const td = S.tdrag; S.tdrag = null; if (td.moved) return; }   /* 트리를 끌던 손을 떼면 누르기로 치지 않음 */
     if (d && G) {
-      if (d.moved) { S.tip = null; if (S.absorb) { const tgt = unitAt(p.x, p.y + 2, d.id); if (tgt) { tryAbsorb(d.id, tgt); S.dirty = true; } }   /* 흡수 단추가 켜져 있을 때만 먹임 · 먹인 뒤에도 단추는 켜진 채(다시 눌러야 꺼짐) */
+      if (d.moved) { S.tip = null; const tg2 = unitAt(p.x, p.y + 2, d.id); if (S.absorb) { if (tg2) { tryAbsorb(d.id, tg2); S.dirty = true; } }   /* 흡수 모드: 겹치는 유닛에 먹임 */
+        else if (d.over && tg2 === d.over) { tryAbsorb(d.id, tg2); S.dirty = true; }   /* B-222 ② 모드가 아니어도 다른 유닛 위에 머물러 흡수 판이 열린 채 떼면 흡수 */
         else if (placeOk(p.x, p.y + 6)) { const v = freeSpot(p.x, p.y + 6, d.id); G.moveUnit(d.id, v.a, v.l); S.dirty = true; } }   /* 평소에는 그 자리에 놓음 — 다른 유닛 그림과 겹치면 가까운 빈자리로(freeSpot) */
       else if (S.absorb) toast('누른 채로 끌어서 받을 유닛에 놓으세요', 'info');   /* 흡수 모드: 누르기만 해서는 안 먹임 */
       else { S.sel = S.sel === d.id ? null : d.id; S.tip = { id: d.id, t0: S.t }; }
