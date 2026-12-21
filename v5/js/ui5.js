@@ -1379,7 +1379,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.51 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.52 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1421,7 +1421,7 @@
     if (logoH) { const [lw, lh] = lsize('l2_logo'), h = logoH, w = lw ? Math.min(W - 30, h / lh * lw) : 0, hh = lw ? w / lw * lh : 0; lpic('l2_logo', (W - w) / 2, y + (h - hh) / 2 + Math.round(Math.sin(S.t * 1.4) * 1.5), w, hh); y += h + g * 0.9; }   /* 로고: 천천히 떠오름 */
     // 재화 · 판 번호
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 14, '#f3e3bd', { ol: true, vc: true });
-    P.text('v7.51 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.52 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 스테이지 판: ◀ 이름 ▶ (열린 곳까지만 넘김, 잠긴 다음 스테이지도 보여 줌 = 자물쇠)
     { const rowH = Math.max(plH, arH), px = (W - plW) / 2, py = y + (rowH - plH) / 2, sx = lbShakeX('stage');
       const canL = si > 0, canR = si + 1 < D.STAGES.length && sOpen;   /* 잠긴 곳은 바로 다음 하나까지만 넘겨 봄 */
@@ -1484,7 +1484,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.51', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.52', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
@@ -1850,6 +1850,13 @@
     else P.text(A.kind === 'same' ? '같은 흔적 → 단계가 오릅니다(손을 떼면 바로)' : A.kind === 'empty' ? '빈 칸에 들어갑니다' : A.kind === 'full' ? '칸이 가득 → 바꿀 칸을 고르거나 레벨로' : '이미 최고 단계 → 레벨로 +' + A.conv, w / 2, by + 6, C.dim, { a: 'c' });
     ctx.restore();
   }
+  /* B-235(플레이 테스트 2026-12-22 casual · calc): 끌어 놓은 유닛이 다른 유닛 위에 그대로 겹쳐 한 명이 안 보임(유닛 수는 그대로 → '흡수됐나?' 헷갈림). sim unstack 은 거의 같은 자리(6 안쪽)만 10 비키는데 새 화면 그림(무기까지 폭 약 35 · 키 약 45)엔 모자람 → 화면 쪽에서 그림이 겹치면(가로 32 · 세로 36 안쪽 — 처음 20 · 24로 했더니 캡처에서 반쯤 겹쳐 키움) 놓은 곳에서 가까운 빈자리(가로 먼저)로. 빈자리가 없으면 그 자리 그대로. 되돌리기 = up() 에서 freeSpot 대신 unpos */
+  function freeSpot(x, y, id) {
+    const hit = (px, py) => G.units.some(o => o.id !== id && Math.abs(uPos(o).x - px) < 32 && Math.abs(uPos(o).y - py) < 36), fit = v => { const a = Math.max(D.PLACE_MIN, Math.min(D.PLACE_MAX, v.a)), l = Math.max(-1, Math.min(1, v.l)), q = pos(a, l); return { a, l, x: q.x, y: q.y }; };
+    const v0 = fit(unpos(x, y)); if (!UIG || !hit(v0.x, v0.y)) return v0;   /* 옛 화면(?ui=old)은 그림이 작아(폭 약 20) 예전대로 sim unstack 만 */
+    for (const r of [20, 28, 36, 44, 54, 66, 80]) for (const [cx, cy] of [[1, 0], [-1, 0], [1, 0.6], [-1, 0.6], [1, -0.6], [-1, -0.6], [0, 1], [0, -1]]) { const nx = x + cx * r, ny = y + cy * r; if (!placeOk(nx, ny)) continue; const v = fit(unpos(nx, ny)); if (!hit(v.x, v.y)) return v; }
+    return v0;
+  }
   function placeOk(x, y) { const v = unpos(x, y); return (UIG || x >= OX + PT[0][0] - 6) && v.a <= D.PLACE_MAX + 15 && Math.abs(v.l) <= 1.2 && y < FY + FH; }
   function tryAbsorb(srcId, dstId) {
     const s = G.unit(srcId), d = G.unit(dstId); if (!s || !d || s === d) return; if (s.lock) { noTap('u' + s.id); return; }
@@ -1870,7 +1877,7 @@
     if (S.tdrag) { if (treeUp(e)) return; const td = S.tdrag; S.tdrag = null; if (td.moved) return; }   /* 트리를 끌던 손을 떼면 누르기로 치지 않음 */
     if (d && G) {
       if (d.moved) { S.tip = null; if (S.absorb) { const tgt = unitAt(p.x, p.y + 2, d.id); if (tgt) { tryAbsorb(d.id, tgt); S.dirty = true; } }   /* 흡수 단추가 켜져 있을 때만 먹임 · 먹인 뒤에도 단추는 켜진 채(다시 눌러야 꺼짐) */
-        else if (placeOk(p.x, p.y + 6)) { const v = unpos(p.x, p.y + 6); G.moveUnit(d.id, v.a, v.l); S.dirty = true; } }   /* 평소에는 겹쳐도 그 자리에 놓음 */
+        else if (placeOk(p.x, p.y + 6)) { const v = freeSpot(p.x, p.y + 6, d.id); G.moveUnit(d.id, v.a, v.l); S.dirty = true; } }   /* 평소에는 그 자리에 놓음 — 다른 유닛 그림과 겹치면 가까운 빈자리로(freeSpot) */
       else if (S.absorb) toast('누른 채로 끌어서 받을 유닛에 놓으세요', 'info');   /* 흡수 모드: 누르기만 해서는 안 먹임 */
       else { S.sel = S.sel === d.id ? null : d.id; S.tip = { id: d.id, t0: S.t }; }
       return;
