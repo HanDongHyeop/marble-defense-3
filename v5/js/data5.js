@@ -373,7 +373,7 @@
     brute: { name: '큰바위', hp: 110, atk: 11, as: 16, rng: 50, spd: 38, art: 'meadow_giant_1', kb: 1 },   /* v6.61 B-134 넉백(밀치기) 몬스터 — 큰바위가 나오는 웨이브 = 전체의 약 55%(D.KB) */
     shoot: { name: '도토리 투석꾼', hp: 26, atk: 6, as: 20, rng: 110, spd: 50, art: 'meadow_fast_3' },
     shield:{ name: '방패돌', hp: 80, atk: 6, as: 20, rng: 45, spd: 45, art: 'meadow_giant_2', arm: 0.3 },
-    boss:  { name: '초원의 왕', hp: 2000, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true, ph: [0.7, 0.4] },   /* v6.34 ph = 체력 단계 문턱: 넘으면 D.BPH_CAST초 멈춰 울부짖고 졸개 2마리(흐름서 M-25, B-102) */
+    boss:  { name: '초원의 왕', hp: 2000, atk: 24, as: 18, rng: 70, spd: 26, art: 'meadow_boss', boss: true, ph: [0.75, 0.5, 0.25], phN: [1, 2, 1] },   /* v6.34 ph = 체력 단계 문턱: 넘으면 D.BPH_CAST초 멈춰 울부짖고 졸개 phN[단계]마리(흐름서 M-25, B-102) · v7.48 B-229: 70 · 40% 두 번(졸개 2 · 2) → 75 · 50 · 25% 세 번(졸개 1 · 2 · 1, 합 4 그대로) — 길어진 보스(27~36초)에서 보스 자신이 하는 일이 두 번뿐이던 것 */
     // v6.11: 20웨이브 · 30웨이브 보스. sk = 보스 기술(summon: 8초마다 졸개 2마리 · slam: 7초마다 주변 아군 모두에게 공격력 60% + 생명력이 절반 아래면 공속 +40%)
     boss2: { name: '둘째 보스', hp: 2600, atk: 28, as: 18, rng: 75, spd: 24, art: 'meadow_boss2', boss: true, sk: 'summon' },
     boss3: { name: '마지막 보스', hp: 3400, atk: 32, as: 18, rng: 80, spd: 24, art: 'meadow_boss3', boss: true, sk: 'slam' },

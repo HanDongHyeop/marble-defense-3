@@ -576,7 +576,7 @@
           continue; }
         if (m.bv) { if (this.bossV2(m, dt, al2)) continue; } else   /* v7.07 B-203 ② 보스 v2 기술(켰을 때 · 그 보스 표가 있을 때 — 옛 단계 소환 · 소환 · 내려치기 대신) */
         { const PH = D.MON[m.k].ph; if (PH) {   /* v6.34 보스 체력 단계(B-102 · 흐름서 M-25): 문턱을 넘으면 D.BPH_CAST초 멈춰 울부짖고(예고) → 졸개 2마리 */
-            if (m.cast > 0) { m.cast -= dt; if (m.cast <= 0) this.summonGrunts(m, 2); continue; }
+            if (m.cast > 0) { m.cast -= dt; if (m.cast <= 0) { const N = D.MON[m.k].phN; this.summonGrunts(m, N ? N[Math.max(0, (m.phI || 1) - 1)] || 2 : 2); } continue; }   /* v7.48 B-229 단계마다 졸개 수(phN) */
             m.phI = m.phI || 0; if (m.phI < PH.length && m.hp / m.mhp <= PH[m.phI]) { m.phI++; m.cast = D.BPH_CAST; this.emit({ t: 'bphase', m: m.id, i: m.phI }); continue; } } }
         if (!m.bv) { const sk = D.MON[m.k].sk; if (sk) { m.skT -= dt;   /* 보스 기술 */
             if (sk === 'slam' && !m.rage && m.hp < m.mhp / 2) { m.rage = true; m.as *= 1.4; this.emit({ t: 'bskill', m: m.id, k: 'rage' }); }
