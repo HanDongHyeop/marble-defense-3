@@ -1359,11 +1359,19 @@
   const plateBtn = (plate, ic, label, x, y, w, h) => { P.nine(plate, x, y, w, h) || P.panel(x, y, w, h); const tw = P.tw(label, 'big') * 1.5, [iw2, ih2] = lsize(ic), icw = Math.min(iw2, h * 0.8), ich = iw2 ? icw / iw2 * ih2 : 0, gap = 9, x0 = x + (w - icw - gap - tw) / 2; lpic(ic, x0, y + (h - ich) / 2, icw, ich); midText(label, x0 + icw + gap + tw / 2, y + h / 2, '#fff8e6', 1.5); };
   /* 스테이지 그림(B-126): 스테이지마다 따로 그린 풍경(img/ui/l2_st_*.png) — 없으면 전장 배경을 잘라 씀 */
   const stArt = (si, x, y, w, h, a) => { const St = D.STAGES[si], im = LB('l2_st_' + St.id); if (!im) return bgArt(St.bg, x, y, w, h, a); const ctx = P.ctx, sw = im.naturalWidth, sh = im.naturalHeight, k = Math.max(w / sw, h / sh), cw = w / k, ch = h / k; ctx.save(); if (a != null) ctx.globalAlpha = a; ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (sw - cw) / 2, (sh - ch) / 2, cw, ch, Math.round(x), Math.round(y), Math.round(w), Math.round(h)); ctx.restore(); };
+  /* v7.51 B-199: 진행 중인 판이 있을 때 PLAY = 확인 창(전엔 확인 없이 판을 지움). 창 = 은색 판 · 단추 = 그린 단추 판 */
+  function goPlay() { if (hasRun()) { S.lobConf = 1; return; } S.lob = null; startRun(); }
+  function drawRunConf() {
+    if (!S.lobConf || S.screen !== 'lobby') return; overlay(0.7); const w = 210, h = 96, x = Math.round((W - w) / 2), y = Math.round(H * 0.44 - h / 2), bw = 86, bh = 24;
+    P.panel(x, y, w, h, '#3b3142'); P.text('새 판을 시작할까요?', W / 2, y + 12, '#f2d27a', { a: 'c', f: 'big', ol: 'full' }); P.text('진행 중인 판은 지워져요', W / 2, y + 38, C.tx, { a: 'c' });
+    P.btn(W / 2 - bw - 6, y + h - bh - 12, bw, bh, '새 판', { col: 'red', fn: () => { S.lobConf = 0; S.lob = null; startRun(); }, z: 5 });
+    P.btn(W / 2 + 6, y + h - bh - 12, bw, bh, '이어 하기', { col: 'green', fn: () => { S.lobConf = 0; resumeRun(); }, z: 5 });
+  }
   function drawLobby() {
     if (!S.preB) { S.preB = 1; for (const T2 of D.STAGES) for (let d = 0; d < 3; d++) P.img(D.bgOf(D.STAGES.indexOf(T2), d)); }
     for (const n of LOBBY_IMGS) LB(n);   /* 로비 그림은 첫 화면에서 모두 미리 불러 둠(난이도 화면에 들어간 첫 순간 '출전' 크기가 0이 되지 않게) */
     if (S.stage == null) { let s0 = 0; for (let i = 0; i < D.STAGES.length; i++) if (stageOpen(i)) s0 = i; S.stage = s0; S.diff = Math.min(2, progOf(s0)); }
-    if (!LOBBY_OLD) return LOBBY_V3 ? drawLobby3() : drawLobby4();
+    if (!LOBBY_OLD) { if (LOBBY_V3) drawLobby3(); else drawLobby4(); return drawRunConf(); }
     if (S.lob === 'stages') return drawStages(); if (S.lob === 'diff') return drawDiff();
     const ctx = P.ctx; lobbyBg();
     // B-126(오너 2026-12-10): 통짜 시안 대신 층 — 장면(글자 · UI 없음) · 로고 · 재화 칸 · 메뉴 판 · 단추를 따로 그린 그림으로 조립. 코드는 배치 · 움직임 · 글꼴 글자만
@@ -1371,7 +1379,7 @@
     { const im = LB('l2_scene'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W * 2 / iw, sH * 2 / ih), cw = W * 2 / k, ch = sH * 2 / k; ctx.imageSmoothingEnabled = k > 1.01; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * (sH < 300 ? 0.75 : 0.12), cw, ch, 0, 0, W, sH); ctx.imageSmoothingEnabled = false; } }   /* 폭은 1:1(그림 1px = 뒷면 1px), 키 작은 화면은 주로 아래 풀밭을 자름(로고 자리 하늘을 남김) */
     { const [lw, lh] = lsize('l2_logo'), w = Math.min(W - 44, lw, (sH - 100) * 0.9), h = lw ? w / lw * lh : 0, ly = Math.max(24, Math.min(46, sH * 0.07)) + Math.round(Math.sin(S.t * 1.4) * 1.5); lpic('l2_logo', (W - w) / 2, ly, w, h); }   /* 로고: 천천히 1.5px 떠오름 */
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 10, '#f3e3bd', { ol: true });
-    P.text('v7.50 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.51 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 메뉴 판: 게임 시작 · (이어 하기) · 스테이지 줄
     P.nine('k_board', 4, by, W - 8, contH) || P.panel(4, by, W - 8, contH);
     let y = by + 9;
@@ -1413,7 +1421,7 @@
     if (logoH) { const [lw, lh] = lsize('l2_logo'), h = logoH, w = lw ? Math.min(W - 30, h / lh * lw) : 0, hh = lw ? w / lw * lh : 0; lpic('l2_logo', (W - w) / 2, y + (h - hh) / 2 + Math.round(Math.sin(S.t * 1.4) * 1.5), w, hh); y += h + g * 0.9; }   /* 로고: 천천히 떠오름 */
     // 재화 · 판 번호
     P.nine('l2_chip', 5, 5, 70, 18) || P.inset(5, 5, 70, 18); { const [gw, gh] = lsize('l2_gem'); lpic('l2_gem', 11, 14 - gh / 2, gw, gh); } P.text(String(META.orig), 29, 14, '#f3e3bd', { ol: true, vc: true });
-    P.text('v7.50 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
+    P.text('v7.51 · 2026-12-22', W - 5, 9, 'rgba(240,225,200,0.75)', { a: 'r', ol: true });
     // 스테이지 판: ◀ 이름 ▶ (열린 곳까지만 넘김, 잠긴 다음 스테이지도 보여 줌 = 자물쇠)
     { const rowH = Math.max(plH, arH), px = (W - plW) / 2, py = y + (rowH - plH) / 2, sx = lbShakeX('stage');
       const canL = si > 0, canR = si + 1 < D.STAGES.length && sOpen;   /* 잠긴 곳은 바로 다음 하나까지만 넘겨 봄 */
@@ -1442,7 +1450,7 @@
     { const x = (W - pyW) / 2, sx = lbShakeX('go'), ok = sOpen && diffOpen(si, di);
       pressPop('go', x, y, pyW, pyH, () => { lpic('lb3_play', x + sx, y, pyW, pyH, ok ? 1 : 0.55); if (ok) { ctx.globalCompositeOperation = 'lighter'; lpic('lb3_play', x, y, pyW, pyH, 0.08 + 0.07 * Math.sin(S.t * 3)); ctx.globalCompositeOperation = 'source-over'; }
         const wh = pyH * 0.62, ww = wh / lbAsp('lb3_w_go'); lpic('lb3_w_go', W / 2 - ww / 2 + sx, y + pyH / 2 - wh / 2 - 1, ww, wh, ok ? 1 : 0.6); });
-      lhit('go', x, y, pyW, pyH, () => { if (!ok) { lbNo('go'); return; } S.lob = null; startRun(); }, '출전');
+      lhit('go', x, y, pyW, pyH, () => { if (!ok) { lbNo('go'); return; } goPlay(); }, '출전');
       y += pyH; }
     if (hr) { y += 5; const w = Math.min(W - 110, 150), h = 21, x = (W - w) / 2; pressPop('resume', x, y, w, h, () => { lpic('lb3_plate', x, y, w, h); midText('이어 하기', W / 2, y + h / 2, '#a8f090', 0.72); }); lhit('resume', x, y, w, h, resumeRun, '이어 하기'); }
     // 아래 아이콘 4개(성장 · 숙련 · 도감 · 소리): 잠긴 메뉴 = 흐린 아이콘 + 자물쇠 그림, 누르면 흔들림
@@ -1476,7 +1484,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.46', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.51', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
@@ -1513,7 +1521,7 @@
     { const w = pw - pad * 2, x = px + pad, sx = lbShakeX('go'), ok = sOpen && diffOpen(si, di);
       pressPop('go', x, y, w, playH, () => { P.nine(ok ? 'lb4_btn2_go' : 'lb4_btn2_off', x + sx, y, w, playH); if (ok) { ctx.globalCompositeOperation = 'lighter'; P.nine('lb4_btn2_go', x, y, w, playH, 0.06 + 0.06 * Math.sin(S.t * 3)); ctx.globalCompositeOperation = 'source-over'; }
         const k = 1.125, tw2 = pxW('PLAY', k), ih = 15, iw = ih / (lbAsp('lb4_ic_play') || 1), gx = W / 2 - (iw + 7 + tw2) / 2 + sx; icAt('lb4_ic_play', gx + iw / 2, y + playH / 2, ih, ok ? 1 : 0.4); pxText('PLAY', gx + iw + 7 + tw2 / 2, y + playH / 2, ok ? '#fff2cf' : '#8d8297', k); });
-      lhit('go', x, y, w, playH, () => { if (!ok) { lbNo('go'); return; } S.lob = null; startRun(); }, '출전');
+      lhit('go', x, y, w, playH, () => { if (!ok) { lbNo('go'); return; } goPlay(); }, '출전');
       y += playH; }
     if (hr) { y += 6; const w = 132, h = 24, x = (W - w) / 2; pressPop('resume', x, y, w, h, () => { P.nine('lb4_btn', x, y, w, h); pxText('CONTINUE', W / 2, y + h / 2, '#a8f090', 0.625); }); lhit('resume', x, y, w, h, resumeRun, '이어 하기'); }
     // 아래 아이콘 4개(성장 · 숙련 · 도감 · 소리): 네모 판 + 아이콘 + 영문 이름, 잠김 = 회색 판 + 흐린 아이콘 + 자물쇠
