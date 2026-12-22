@@ -524,6 +524,65 @@
   D.DICE_TREE_CORE = { c_freshen: 'dc2_knight', c_joker: 'dc2_fire', c_peekone: 'dc2_frost', c_golden: 'dc2_mech', c_picky: 'dc2_storm', c_refund: 'dc2_sword', c_four: 'dnudge', c_feat: 'dfree', c_lastfree: 'dback', c_triple: 'dgold' };
   for (const id in D.DICE_TREE_CORE) D.CORE[D.DICE_TREE_CORE[id]].node = id;
   D.diceTreeCore = id => { const k = D.DICE_TREE_CORE[id], c = k && D.CORE[k]; return c ? { name: c.name, d: '코어 선택지에 ' + c.name + '이(가) 나옴 — ' + c.d } : null; };
+  /* v7.56 오너 2026-12-22 b — ① 굴림 = 횟수 한도가 아니라 재화 밸런스로(Slotbound와 같은 횟수 · 빈도) ② 주사위 코어 · 트리 복권 구역 = Slotbound 구성 그대로(다른 규칙만 우리 식).
+     근거 · 숫자표 = autodev/오너수정_20261222b_보고.md · 영상 분석 01_규칙_수치 2-5 · 05_판진행_밸런스 7절 · 03_콘텐츠 5절 · 04_콘텐츠 1-3 · 1-7절.
+     ① Slotbound: 스핀 100 · +50씩(웨이브마다 처음 값으로) · 웨이브 골드 약 520(+이자 · 현상금 ≈ 560~590) → 웨이브당 3~4번(보스 앞 6번).
+        우리 = 1/10: 굴림 10 · +5씩 끝없이 오름(15 · 20 · 25 · 30 · 35 · 40 …) · 웨이브 한도 없음(DICE_MAX 0) · 웨이브 1도 한도 없음(시작 골드 45 = 세 번).
+        웨이브 골드 = DICE_WG0 + w × DICE_WG1(Slotbound처럼 거의 일정, 이자 · 승리 보너스는 트리) — 값은 battle5로 맞춤(보고서 3절). 되돌리기 = D.DICE_MAX 6 · D.DICE_MAX_W [[1,1]] · D.DICE_ECO2 0 */
+  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 10; D.DICE_STEP = 5; D.DICE_WG0 = 52; D.DICE_WG1 = 1;
+  D.ECO_K = 0.36; D.WAVE_HPX[1] = 3.0;   /* v7.56 밸런스: 한도를 없애 웨이브마다 굴림이 늘어난 만큼(유닛 더 나옴) 몬스터 전체 생명력 0.42 → 0.36, 웨이브 1은 세 번 굴려 유닛 1 → 1.7명이 된 만큼 1.8 → 3.0 — battle5 6조건 × 30판 × 시드 2벌 승 197 → 197, 일반 1~5 전투 10.2 → 9.4초 · 보스 29.9 → 28.7초 · 웨이브 1 8.8 → 8.5초(목숨 잃는 판 최대 20% → 3%). 기록 autodev/log/eco56_20261222.md. 되돌리기 = D.setEco2(0) */
+  D.diceCost = k => D.DICE_ECO2 ? D.DICE_COST0 + D.DICE_STEP * k : D.DICE_COST[Math.min(k, D.DICE_COST.length - 1)];
+  D.diceWaveGold = w => D.DICE_ECO2 ? D.DICE_WG0 + Math.round(w * D.DICE_WG1) : D.WAVE_GOLD(w) + (D.DICE_GOLD_W || 0);
+  /* ② 주사위 코어 = Slotbound 코어 40종을 주사위로 옮김(폭파 · 장난꾸러기 큐브 · 메아리 껍데기 · 용병 계약서 · X2 · 동전 자루 · 복제 버섯 · 행운의 못 · 이중 장부 · 동조의 망원경 · 역회전 축 · 순환의 종은 우리에 없는 규칙/화면이라 뺌).
+     예전 주사위 코어(계열 면 +2 여섯 · 면 Ⅱ 여섯 · 한 번 더 밀기 · 공짜 굴림)는 '면 늘리기'만 열두 장이라 Slotbound(낡은 왕관 한 장)와 달랐음 → 낡은 왕관 한 장으로.
+     조커 = 주사위 하나가 아무 그림이나 되는 와일드(그 굴림에서 다른 주사위 그림을 따라감 — 3개 중 2개가 같아지거나 2개가 잭팟이 됨). Slotbound '칸마다 1.5%' = 주사위 셋 중 하나 약 4.5%.
+     ic = 아이콘(img/i/c_<ic>.png — 카드 판 코어 그림을 같이 씀) · r = Slotbound 등급(C 흔함 · U 고급 · R 희귀 · L 전설) · sb = Slotbound 원래 이름 */
+  const V55 = { tree: D.DICE_TREE, tcore: D.DICE_TREE_CORE, nodes: Object.fromEntries(Object.keys(D.CORE).filter(k => D.CORE[k].dice && D.CORE[k].node).map(k => [k, D.CORE[k].node])), names: { dback: [D.CORE.dback.name, D.CORE.dback.d], dgold: [D.CORE.dgold.name, D.CORE.dgold.d] } };   /* v7.55 값(되돌리기 · 옛 시험용 = D.setEco2(0)) */
+  Object.assign(D.CORE, {
+    crown:  { name: '낡은 왕관', d: '내 부대에 가장 많은 계열의 면이 주사위마다 +1', dice: 1, ic: 'rich', r: 'C', sb: '낡은 왕관' },
+    rewind: { name: '되감는 시계', d: '꽝이면 다음 굴림 값 −3', dice: 1, ic: 'refund', r: 'U', sb: '되감는 시계' },
+    bell:   { name: '뒤틀린 방울', d: '웨이브 첫 굴림이 꽝이면 다음 굴림 공짜', dice: 1, ic: 'first', r: 'C', sb: '뒤틀린 방울' },
+    tail:   { name: '욕심쟁이 꼬리', d: '웨이브 세 번째 굴림이 꽝이면 공짜로 다시(최대 2번)', dice: 1, ic: 'freshen', r: 'C', sb: '욕심쟁이 꼬리' },
+    cherry: { name: '쌍둥이 체리', d: '웨이브 첫 굴림이 꽝이면 오른쪽이 왼쪽 그림으로', dice: 1, ic: 'four', r: 'U', sb: '쌍둥이 체리' },
+    seed:   { name: '조커의 씨앗', d: '굴림마다 4.5%로 주사위 하나가 조커(아무 그림)', dice: 1, ic: 'joker', r: 'U', sb: '조커의 씨앗' },
+    torn:   { name: '찢어진 쪽지', d: '여섯 번째 굴림마다 조커 1개가 꼭 나옴', dice: 1, ic: 'regular', r: 'U', sb: '찢어진 쪽지' },
+    seal:   { name: '혈통의 인장', d: '웨이브 첫 흡수 뒤 다음 굴림은 그 계열 3배', dice: 1, ic: 'amp', r: 'U', sb: '혈통의 인장' },
+    echo:   { name: '메아리 등불', d: '바로 전에 소환한 계열로 다시 소환하면 1명 더', dice: 1, ic: 'twin', r: 'U', sb: '메아리 등불' },
+    leaf:   { name: '양분의 잎', d: '웨이브 첫 흡수 뒤 다음 굴림 값 절반', dice: 1, ic: 'noblank', r: 'C', sb: '양분의 잎' },
+    mirror: { name: '다중의 거울', d: '꽝이면 정수 +1(웨이브마다 한 번)', dice: 1, ic: 'triple', r: 'C', sb: '다중의 거울' },
+    ban:    { name: '금지 도장', d: '가장 적은 계열의 면이 주사위에서 빠짐(판 동안)', dice: 1, ic: 'picky', r: 'C', sb: '금지 도장' },
+    tooth:  { name: '금니', d: '웨이브 첫 소환 뒤 다음 굴림 공짜', dice: 1, ic: 'lastfree', r: 'U', sb: '금니' },
+    grail:  { name: '탐욕의 성배', d: '소환마다 10골드 적립(최대 30) · 꽝이면 잃음', dice: 1, ic: 'golden', r: 'U', sb: '탐욕의 성배' },
+    black:  { name: '검은 쪽지', d: '웨이브 첫 굴림에 조커 1개가 꼭 나옴', dice: 1, ic: 'black', r: 'R', sb: '검은 쪽지' },
+    anvil:  { name: '공명의 모루', d: '잭팟이면 1명 더(웨이브마다 한 번)', dice: 1, ic: 'big', r: 'R', sb: '공명의 모루' },
+    smile:  { name: '조커의 미소', d: '조커로 소환된 유닛은 등급을 두 번 뽑아 높은 쪽', dice: 1, ic: 'smile', r: 'U', sb: '조커의 미소' },
+    wild:   { name: '와일드카드', d: '굴림마다 6% 확률로 조커 · 조커로 소환되면 1명 더', dice: 1, ic: 'line', r: 'L', sb: '와일드카드' },
+    fang:   { name: '맞물린 송곳니', d: '웨이브 첫 꽝이면 오른쪽이 가운데 그림으로', dice: 1, ic: 'fang', r: 'R', sb: '맞물린 송곳니' },
+    torch:  { name: '마녀의 횃불', d: '웨이브 첫 2개 소환 뒤 남은 주사위 다시 굴림', dice: 1, ic: 'torch', r: 'U', sb: '마녀의 횃불' },
+    recoil: { name: '반동축', d: '빗나간 넛지를 한 번 더(웨이브마다 한 번)', dice: 1, r: 'R', sb: '반동축' },
+    candle: { name: '광대의 촛불', d: '넛지 주사위에 조커 면 — 넛지 적중 +20%p', dice: 1, r: 'R', sb: '광대의 촛불' },
+    crest:  { name: '황금 문장', d: '넛지로 소환하면 포인트 그대로(웨이브마다 한 번)', dice: 1, r: 'R', sb: '황금 문장' },
+  });
+  for (const k of ['crown', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'seal', 'echo', 'leaf', 'mirror', 'ban', 'tooth', 'grail', 'black', 'anvil', 'smile', 'wild', 'fang', 'torch', 'recoil', 'candle', 'crest']) D.CORE[k].v56 = 1;   /* 새 경제(DICE_ECO2)에서만 나오는 코어 */
+  D.CORE.dback.name = '예비 전지'; D.CORE.dback.r = 'C'; D.CORE.dback.sb = '예비 전지';
+  D.CORE.dgold.name = '황금 레버'; D.CORE.dgold.d = '다섯 번째 굴림마다 그 굴림 유닛 등급 +1'; D.CORE.dgold.r = 'L'; D.CORE.dgold.sb = '황금 레버';
+  /* 판 시작부터 나오는 것(Slotbound '초반부터' 15종 중 13) · 트리 코어 구역 12칸이 여는 것(Slotbound 코어 구역 해금 순서 · 값 비슷하게) */
+  D.DICE_CORE_POOL = ['crown', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'seal', 'echo', 'leaf', 'mirror', 'ban', 'dback'];
+  D.DICE_TREE_CORE = { c_freshen: 'tooth', c_joker: 'grail', c_peekone: 'black', c_golden: 'anvil', c_picky: 'smile', c_refund: 'recoil', c_amp: 'torch', c_four: 'fang', c_rich: 'wild', c_feat: 'candle', c_lastfree: 'dgold', c_triple: 'crest' };
+  for (const k in D.CORE) if (D.CORE[k].dice) delete D.CORE[k].node;
+  for (const id in D.DICE_TREE_CORE) { D.CORE[D.DICE_TREE_CORE[id]].node = id; D.DICE_CORE_POOL.push(D.DICE_TREE_CORE[id]); }
+  D.DICE_JOKER = { seed: 0.045, wild: 0.06 }; D.DICE_REWIND = 3; D.DICE_GRAIL = [10, 30]; D.DICE_CANDLE = 0.2; D.DICE_LEVER = 5; D.DICE_TORN = 6;
+  /* 트리 '복권' 구역 4칸(주사위 판) = Slotbound 폭파 구역(슬롯 장치 구역: 폭파 숙련 · 발파 광차) + 넛지 전용 칸 — 예전 '주력 면 · 보조 면'(면 늘리기) 대신 */
+  D.DICE_TREE = {
+    sp_peek:  { name: '넛지 숙련', d: '넛지가 빗나가면 다음 굴림 값 −5', eff: 'nmaster' },
+    sp_lunch: { name: '넛지 광차', d: '넛지로 잭팟을 만들면 골드 +15', eff: 'ncart' },
+    sp_bomb:  { name: '탐욕의 진주', d: '넛지가 빗나갈 때마다 골드 +5(웨이브마다 최대 +10)', eff: 'pearl' },
+    sp_up:    { name: '넛지 포인트 −1', d: '넛지에 필요한 포인트가 1 줄어듦', eff: 'nudge' },
+  };
+  D.DICE_TREE_NUDGE = 0;
+  const V56 = { tree: D.DICE_TREE, tcore: D.DICE_TREE_CORE, nodes: Object.fromEntries(Object.keys(D.CORE).filter(k => D.CORE[k].dice && D.CORE[k].node).map(k => [k, D.CORE[k].node])), names: { dback: [D.CORE.dback.name, D.CORE.dback.d], dgold: [D.CORE.dgold.name, D.CORE.dgold.d] } };
+  D.setEco2 = on => { const V = on ? V56 : V55; D.DICE_ECO2 = on ? 1 : 0; D.ECO_K = on ? 0.36 : 0.42; D.WAVE_HPX[1] = on ? 3.0 : 1.8; D.DICE_MAX = on ? 0 : 6; D.DICE_MAX_W = on ? null : [[1, 1]]; D.DICE_TREE = V.tree; D.DICE_TREE_CORE = V.tcore;
+    for (const k in D.CORE) if (D.CORE[k].dice) delete D.CORE[k].node; for (const k in V.nodes) D.CORE[k].node = V.nodes[k]; for (const k in V.names) [D.CORE[k].name, D.CORE[k].d] = V.names[k]; if (D.useDiceTree) D.useDiceTree(); };   /* 0 = v7.55 경제 · 코어 · 트리 그대로(굴림 9 · +5 · 34에서 멈춤 · 웨이브 6번 · 계열 면 코어) */
   D.useDiceTree();   /* 로비(판을 열기 전)에서도 지금 소환 방식의 트리 글 */
   D.DRAW_SAME = [0, 0, 0.5, 1]; D.DRAW_JOKER_ONLY = 0.25; D.DRAW_LV3 = 1;   /* 같은 그림 수(조커 포함)별 코인 = 묶음 값 × 이 몫(1 = 없음 · 2 = 50% · 3 이상 = 100%) · 조커만 = 25% · 같은 3 = 소환 유닛 Lv +1 */
   D.DRAW_FEAT_K = [[2, 0.45], [3, 0.4], [4, 0.15]]; D.DRAW_OTHER = [1, 2];   /* 새 규칙 판 구성: 주인공 계열 2~4칸 + 다른 계열 1~2칸(칸마다 다른 계열일 수 있음) — 룰렛 고민이 생기게(오너 원문 7 '3계열 넘게 나와도 됨') */

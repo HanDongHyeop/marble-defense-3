@@ -101,11 +101,11 @@
     if (!o.walk && (o.atkT == null || o.atkT > 0.45)) ctx.scale(1, 1 + 0.025 * Math.sin((o.t || 0) * 3.2));   /* v7.16 뒷모습도 숨쉬기(서 있을 때 · 공격 직후 0.45초 빼고) — 뒷모습 대기 8장은 디자인이 바뀌어 막다른 길(art_src/anim_auto/idle_back/README.md) */
     const h = sprite(im, at[0], at[1], C8.cell, C8.cell, 0, 0, C8.ax, C8.ay, o.flip, o.alpha, o.sil); SPR_SC = s0; ctx.restore(); return h * k * 0.8;
   }
-  function pic(key, cx, cy, size) { { const dc = key.indexOf('c_') === 0 && D.CORE[key.slice(2)]; if (dc && dc.dice) return picDice(key.slice(2), dc, cx, cy, size); } const im = P.img('img/i/' + key + '.png'); if (im) P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); return !!im; }
+  function pic(key, cx, cy, size) { { const dc = key.indexOf('c_') === 0 && D.CORE[key.slice(2)]; if (dc && dc.ic) key = 'c_' + dc.ic; else if (dc && dc.dice) return picDice(key.slice(2), dc, cx, cy, size); }   /* v7.56 Slotbound 코어 = 카드 판 코어 그림을 같이 씀(ic) */ const im = P.img('img/i/' + key + '.png'); if (im) P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); return !!im; }
   function picDice(k, o, cx, cy, size) {   /* v7.11 B-204 ④-나 QA: 주사위 코어(dc_* · dc2_* · dnudge · dfree · dback · dgold)는 img/i 아이콘이 없어 빈 칸이었음 → 시안 G 주사위 부품(img/g die_C · em_<계열> · arr_u · hi_gold)을 겹쳐 그림(그린 그림만, 자리 · 크기만 코드) */
     const X = P.ctx, die = P.img('img/g/die_C.png'); if (!die) return false; const dw = size, dh = size * 84 / 82; X.drawImage(die, Math.round(cx - dw / 2), Math.round(cy - dh / 2), Math.round(dw), Math.round(dh));
     const put = (n, s2, dx, dy) => { const im = P.img('img/g/' + n + '.png'); if (!im) return; const w = Math.round(size * s2), h = Math.round(w * im.naturalHeight / im.naturalWidth); X.drawImage(im, Math.round(cx - w / 2 + (dx || 0) * size), Math.round(cy - h / 2 - size * 0.06 + (dy || 0) * size), w, h); };
-    if (o.fam) { put('em_' + o.fam, 0.42); if (k.indexOf('dc2_') === 0) put('em_' + o.fam, 0.26, 0.28, 0.26); } else if (k === 'dnudge' || k === 'dback') put('arr_u', 0.3, 0, 0); else put('hi_gold', 0.42); return true; }
+    if (o.fam) { put('em_' + o.fam, 0.42); if (k.indexOf('dc2_') === 0) put('em_' + o.fam, 0.26, 0.28, 0.26); } else if (k === 'dnudge' || k === 'dback' || k === 'recoil' || k === 'candle') put('arr_u', 0.3, 0, 0); else if (k === 'crest') { put('arr_u', 0.3, 0, 0); put('hi_gold', 0.22, 0.26, 0.26); } else put('hi_gold', 0.42); return true; }
   const FACE_SE = () => q.get('face') === 'se';   /* 2026-12-02 사용자 확정: 전투는 옆모습(e). 비스듬한 그림은 주소에 ?face=se 를 붙였을 때만(보관용) */   /* 전투 방향: e = 완전 옆(걷기 · 공격 그림 있음) / se = 비스듬히(미리보기) */
   const GLIDE = /^(storm_[123]$|storm_[012]_|mech_[12]$|mech_[01]_|fire_1$|fire_0_|frost_1$|frost_0_)/;
   const artOf = u => D.unitArt(u.fam, u.g, u.star, u.br).art;
@@ -569,6 +569,7 @@
             for (let q = 0; q < n; q++) { const ang = rr(q * 2.7 + e.cell) * 6.283, sp = 40 + rr(q * 4.1) * (40 + K.g * 25); S.conf.push({ x: cx, y: cy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 50, col: q % 3 ? col : '#fff', t0: S.t + 0.19 + K.hold, d: 0.7 + K.g * 0.15, cell: e.cell }); } } }
         else if (u) { S.sumq.push({ id: u.id, cell: e.cell, at: S.t, nc: 1, t0: S.t, g: u.g }); const same = S.sumq.filter(q => q.nc && q.t0 === S.t).sort((x, y) => x.g - y.g || x.id - y.id); same.forEach((q, i) => { q.at = S.t + i * 0.15; S.hide[q.id] = q.at + 0.45; }); } }   /* B-073 E4 한꺼번에 여럿(한 줄 · 폭탄 · 행운 등): 낮은 등급부터 0.15초 간격, 가장 높은 등급이 마지막 */
       else if (e.t === 'fuse') { const LF = S.luckFx, d = LF && LF.push && LF.hit && LF.t0 === S.t ? 0.19 + LK_HOLD + 0.12 : 0.22; S.sq.push({ n: 'tierup', at: S.t + d }); const u = G.unit(e.id); if (u) { const p = uPos(u); fx({ type: 'ring', x: p.x, y: p.y - 6, d: 0.5, col: '#f2c84b', r: 16, delay: d }); sfx('crit', p.x, p.y - 8, { sc: 1.4, delay: d }); sysToast('같은 그림 3칸! 전직', 'good', d); } }   /* v6.51 칸 앞면이 보인 뒤에(뒤집기 0.19초 · 행운 뜸) — 전엔 뒤집히기 전에 전장이 먼저 알려 줌(검토 20261210_2002 c1) */
+      else if (e.t === 'corefire') S.coreBlink = { k: e.k, t0: S.t + 0.95 };   /* v7.56 작동한 코어 칸 반짝(주사위가 멈춘 뒤) */
       else if (e.t === 'dice' && UIG) diceStart(e);
       else if (e.t === 'nudge' && UIG) nudgeStart(e);
       else if (e.t === 'upmax') { snd('coin'); sysToast('이미 가장 높은 등급 · 정수 +2', 'good'); }
@@ -853,7 +854,7 @@
       else if (u >= 1.8) S.why = null; }
     // B-223 조각: 남은 굴림 칸(굴리기 단추 오른쪽 · 그린 LCD 칸 + 주사위 그림 + 남은 수) — 다 쓰기 전에 보이게(calc '굴림 한도가 화면에 없음 · 계획이 깨짐')
     if (V4) drawNudgeBtn(y0, prep, A, busy);   /* v7.55 오너 12-22: '남은 굴림' 칸 → 넛지 단추(5번 답 · 보고서) */
-    else if (G.dice && (IG || KIT)) { const mx = G.rollMax(), left = Math.max(0, mx - G.scrWave), dim = !prep, cx = 239, cy = y0 + 94.5, ic = GI('die_C'), ih = 14, iw = ic ? ih * ic.width / ic.height : 0, s2 = String(left), tw = P.tw(s2, 'big'), lw = 46, lh = 21;
+    else if (G.dice && (IG || KIT) && !D.DICE_ECO2) { const mx = G.rollMax(), left = Math.max(0, mx - G.scrWave), dim = !prep, cx = 239, cy = y0 + 94.5, ic = GI('die_C'), ih = 14, iw = ic ? ih * ic.width / ic.height : 0, s2 = String(left), tw = P.tw(s2, 'big'), lw = 46, lh = 21;
       P.nine('ig5_lcd', cx - lw / 2, cy - lh / 2, lw, lh, dim ? 0.6 : 1); const gx = Math.round(cx - (iw + 3 + tw) / 2); if (ic) { gDraw(ic, gx, cy - ih / 2, iw, ih, dim ? 0.5 : 1); const sy = GI('em_knight'); if (sy) gDraw(sy, gx + iw / 2 - 3.5, cy - 4.5, 7, 8, dim ? 0.5 : 1); }   /* 주사위 그림 = 판 주사위와 같은 몸통 + 심볼(그린 그림 겹침) */
       ctx.globalAlpha = dim ? 0.5 : 1; P.text(s2, gx + iw + 3, cy, left ? '#e8f4ff' : '#ff9a90', { f: 'big', vc: true, ol: 'full' }); ctx.globalAlpha = 1;
       P.hits.push({ x: cx - lw / 2, y: cy - lh / 2, w: lw, h: lh, on: true, z: 2, label: '남은 굴림', fn: () => { S.why = { k: 'left', t0: S.t }; } }); }
@@ -1423,7 +1424,7 @@
       if (!L.length) P.text('아직 유닛이 없어요 · [굴리기]', x + w / 2, yy + 4, C.dim, { a: 'c' });
       P.btn(x + w / 2 - 40, y + hh - 28, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'bag') { overlay(); const x = 12, y = 80, w = 246; P.panel(x, y, w, 270, '#3b3142'); P.text('코어 · 아이템', x + w / 2, y + 6, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); let yy = y + 28;
-      for (const k of G.cores) { P.inset(x + 8, yy, w - 16, 24, '#241d2b'); pic('c_' + k, x + 20, yy + 12, 16); P.text(D.CORE[k].name, x + 32, yy + 2, C.y); P.text(D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : ''), x + 32, yy + 12, C.tx); yy += 26; }
+      for (const k of G.cores) { P.inset(x + 8, yy, w - 16, 24, '#241d2b'); pic('c_' + k, x + 20, yy + 12, 16); P.text(D.CORE[k].name, x + 32, yy + 2, C.y); P.text(D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : k === 'crown' && G.crownFam ? ' → ' + D.FAM[G.crownFam].name : k === 'ban' && G.banFam ? ' → ' + D.FAM[G.banFam].name : ''), x + 32, yy + 12, C.tx); yy += 26; }
       const ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1; for (const k in ic) { P.inset(x + 8, yy, w - 16, 18, '#241d2b'); pic(k, x + 18, yy + 9, 16); P.text(D.ITEM[k].name + (ic[k] > 1 ? ' ×' + ic[k] : ''), x + 30, yy + 5, '#c0f0c8'); P.text(D.ITEM[k].d, x + 84, yy + 5, C.tx); yy += 19; }
       if (!G.cores.length && !G.items.length) P.text('아직 없습니다', x + w / 2, yy + 10, C.dim, { a: 'c' });
       P.btn(x + 83, y + 244, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
@@ -1583,7 +1584,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.55', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.56', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;

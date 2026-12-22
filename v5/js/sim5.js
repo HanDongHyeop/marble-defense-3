@@ -179,12 +179,12 @@
       ids.forEach((i, k) => { const j = this.dPick(i, Ts[k], i === lucky); this.dice[i].side = j >= 0 ? j : this.dPick(i, [], false); });
     }
     diceMatch() { const c = {}; for (const d of this.dice) { const s = d.faces[d.front]; c[s] = (c[s] || 0) + 1; } let f = null, n = 0; for (const k in c) if (c[k] > n) { n = c[k]; f = k; } return { f, n }; }
-    rollMax() { const W = D.DICE_MAX_W; if (W) for (const [k, v] of W) if (this.wave <= k) return v; return D.DICE_MAX; }
-    rollCost() { if (this.core('dfree') && this.scrWave === 0) return 0;   /* v7.01 B-197 ④ 코어 「공짜 굴림」 */ return this.freeNext ? 0 : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; }
+    rollMax() { if (D.DICE_ECO2 && !D.DICE_MAX) return Infinity;   /* v7.56 오너 12-22 b: 웨이브 굴림 한도 없음 — 값이 끝없이 올라 골드로만 막힘 */ const W = D.DICE_MAX_W; if (W) for (const [k, v] of W) if (this.wave <= k) return v; return D.DICE_MAX; }
+    rollCost() { if (this.core('dfree') && this.scrWave === 0) return 0;   /* v7.01 B-197 ④ 코어 「공짜 굴림」 */ if (this.freeNext) return 0; let c = D.diceCost ? D.diceCost(this.scrWave) : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; c -= this.cdisc || 0; if (this.halfNext) c = Math.ceil(c / 2); return Math.max(0, c); }   /* v7.56 코어 되감는 시계 · 트리 넛지 숙련(cdisc) · 코어 양분의 잎(halfNext) */
     canRoll() { if (!this.dice) return 'off'; if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.rollMax()) return 'max'; if (this.gold < this.rollCost()) return 'gold'; return ''; }
     nudgeMax() { const tn = D.diceTree && D.diceTree('nudge'); return D.DICE_NUDGE + (tn && this.has(tn) ? 1 : 0) + (this.core('dnudge') ? 1 : 0); }   /* v6.95 B-196 ③ 트리 '넛지 +1'(D.DICE_TREE) · 코어 '한 번 더 밀기' */
     canNudge() { if (D.DICE_V4) return this.canNudge4(); if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.nudgeUsed >= this.nudgeMax()) return 'none'; return ''; }   /* 그 웨이브에 굴린 주사위에만(지난 웨이브 주사위를 공짜로 다시 맞추지 못하게). 한도 초과여도 됨(오너 0절 6) */
-    diceSummon(f, k, R) { const gold = this.core('dgold') && (!this.diceMain || this.diceMain === f); for (let q = 0; q < k; q++) { let g = this.rollGrade(); if (gold) g = Math.min(this.maxGrade(), g + 1);   /* v7.01 B-197 ④ 코어 「금테 주사위」: 주력 계열(처음 소환한 계열) 등급 +1, 열어 둔 등급까지 */ if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; } const u = this.addUnit(f, g, -1); R.units.push(u.id); } R.got += k; if (k) this.diceFamGot(f); }
+    diceSummon(f, k, R, o) { const gold = D.DICE_ECO2 ? !!(o && o.gold) : this.core('dgold') && (!this.diceMain || this.diceMain === f); for (let q = 0; q < k; q++) { let g = this.rollGrade(); if (o && o.best2) g = Math.max(g, this.rollGrade());   /* v7.56 조커의 미소 */ if (gold) g = Math.min(this.maxGrade(), g + 1);   /* v7.01 B-197 ④ 코어 「금테 주사위」: 주력 계열(처음 소환한 계열) 등급 +1, 열어 둔 등급까지 */ if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; } const u = this.addUnit(f, g, -1); R.units.push(u.id); } R.got += k; if (k) this.diceFamGot(f); }
     diceFamGot(f) {   /* v6.95 B-196 ③ 트리 '주력 면' · '주력 면 Ⅱ' · '보조 면' · '보조 면 Ⅱ'(D.DICE_TREE): 그 판에서 처음 소환한 계열 = 주력, 두 번째로 소환한 다른 계열 = 보조 — 정해지는 순간 그 계열 면을 늘림(판 동안 그대로) */
       const T = k => { const n = D.diceTree && D.diceTree(k); return n && this.has(n); };
       if (!this.diceMain) { this.diceMain = f; const k = (T('main') ? 1 : 0) + (T('main2') ? 1 : 0); if (k) this.addFaces(f, k, null, 'main'); }
@@ -192,7 +192,8 @@
     }
     rollDice() {
       const why = this.canRoll(); if (why) return { ok: false, why };
-      const cost = this.rollCost(); this.gold -= cost; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
+      const cost = this.rollCost(); this.gold -= cost; const wasFree = !!this.freeNext; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
+      if (!wasFree) { this.cdisc = 0; this.halfNext = false; }   /* v7.56 할인은 다음 '돈 내는' 굴림에 한 번 */
       const s0 = this.scr; this.scr++; this.stat.scr++;
       if (D.DICE_V4) return this.rollDice4(cost, s0);   /* v7.55 주사위 v4(오너 2026-12-22) */
       if (D.DICE_V3) return this.rollDice3(cost, s0);   /* v6.97 굴림 · 넛지 v3(오너 2026-12-15) */
@@ -204,7 +205,7 @@
       this.roll = R; this.stat.dice = (this.stat.dice || 0) + 1; this.stat['dsame' + m.n] = (this.stat['dsame' + m.n] || 0) + 1;
       this.emit({ t: 'dice', faces: this.dice.map(d => d.faces[d.front]), fam: m.f, same: m.n, got: R.got, units: R.units.slice(), cost });
       if (D.CORE_AT.some(a => a > s0 && a <= this.scr) && this.cores.length < 4 + this.diff) {
-        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DICE_CORE_NO || []).includes(k)), opts = [];
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DICE_CORE_NO || []).includes(k) && !D.CORE[k].v56), opts = [];
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
         if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1 }); } }
       return { ok: true, cost, res: R };
@@ -245,7 +246,7 @@
       this.roll = R; this.stat.dice = (this.stat.dice || 0) + 1; this.stat['dsame' + r.n] = (this.stat['dsame' + r.n] || 0) + 1; if (r.tease >= 0) this.stat.dtease = (this.stat.dtease || 0) + 1;
       this.emit({ t: 'dice', faces: r.fr.slice(), sides: r.sd.slice(), fam: r.fam, same: r.n, got: R.got, units: R.units.slice(), cost, tease: r.tease });
       if (D.CORE_AT.some(a => a > s0 && a <= this.scr) && this.cores.length < 4 + this.diff) {
-        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DICE_CORE_NO || []).includes(k)), opts = [];
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DICE_CORE_NO || []).includes(k) && !D.CORE[k].v56), opts = [];
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
         if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1 }); } }
       return { ok: true, cost, res: R };
@@ -267,29 +268,65 @@
     npGain() { return 1 + (this.core('dnudge') ? 1 : 0); }
     canNudge4() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.roll.nd) return 'done'; if (this.diceMatch().n >= 3) return 'jack'; if ((this.np || 0) < this.npNeed()) return 'np'; return ''; }
     rollDice4(cost, s0) {
-      const safe = !this.units.length, r = root.DiceRule.roll4(this.dice.map(d => d.faces), root.DiceRule.params4(D), this.rnd, safe ? 'pair' : null);   /* 유닛이 하나도 없으면 꼭 2개(전투는 유닛이 있어야 시작) */
-      this.dice.forEach((d, i) => { d.front = r.front[i]; d.side = null; d.rot = 0; });
-      const R = { wave: this.wave, fam: r.fam, same: r.n, best: r.n, got: 0, units: [], nudge: [], safe, pos: r.pos, nd: null };
-      this.diceSummon(r.fam, r.units, R);
-      const np0 = this.np || 0; if (!r.units) this.np = Math.min(this.npNeed(), np0 + this.npGain());   /* 소환 실패 = 넛지 포인트 */
+      const R0 = {};
+      const safe = !this.units.length, wf = this.wf || (this.wf = {}); wf.rolls = (wf.rolls || 0) + 1; this.rollN = (this.rollN || 0) + 1;
+      let faces = this.dice.map(d => d.faces); const sealF = this.sealNext; this.sealNext = null;
+      if (sealF && faces.every(a => a.includes(sealF))) faces = faces.map(a => a.concat(a.filter(x => x === sealF), a.filter(x => x === sealF)));   /* v7.56 혈통의 인장: 흡수된 계열 3배 */
+      const r = root.DiceRule.roll4(faces, root.DiceRule.params4(D), this.rnd, safe ? 'pair' : null);   /* 유닛이 하나도 없으면 꼭 2개(전투는 유닛이 있어야 시작) */
+      const fr = r.fr.slice(); let n = r.n, fam = r.fam; const fire = [];
+      if (D.DICE_ECO2) { const M = () => { const c = {}; for (const f of fr) c[f] = (c[f] || 0) + 1; let ff = null, nn = 0; for (const k in c) if (c[k] > nn) { nn = c[k]; ff = k; } n = nn; fam = nn >= 2 ? ff : null; };
+        /* 조커(씨앗 · 와일드카드 · 검은 쪽지 · 찢어진 쪽지): 주사위 하나가 다른 그림을 따라감 */
+        const pj = (this.core('seed') ? D.DICE_JOKER.seed : 0) + (this.core('wild') ? D.DICE_JOKER.wild : 0), forceJ = (this.core('black') && wf.rolls === 1) || (this.core('torn') && this.rollN % D.DICE_TORN === 0);
+        if (n < 3 && (forceJ || (pj && this.rnd() < pj))) { if (n === 2) { const k = fr.findIndex(f => f !== fam); fr[k] = fam; } else { const j = (this.rnd() * 3) | 0, o = [0, 1, 2].filter(x => x !== j); fr[j] = fr[this.pick(o)]; } M(); R0.joker = true; fire.push(forceJ ? (this.core('black') && wf.rolls === 1 ? 'black' : 'torn') : this.core('wild') ? 'wild' : 'seed'); }
+        if (n === 1 && this.core('cherry') && wf.rolls === 1) { fr[2] = fr[0]; M(); fire.push('cherry'); }
+        else if (n === 1 && this.core('fang') && !wf.fang) { wf.fang = true; fr[2] = fr[1]; M(); fire.push('fang'); }
+        if (n === 2 && this.core('torch') && !wf.torch) { wf.torch = true; const k = fr.findIndex(f => f !== fam), a = this.dice[k].faces, hit = this.rnd() < a.filter(x => x === fam).length / a.length; if (hit) { fr[k] = fam; M(); } fire.push('torch'); }
+      }
+      this.dice.forEach((d, i) => { let j = d.faces.indexOf(fr[i]); if (j < 0) j = 0; d.front = j; d.side = null; d.rot = 0; });
+      let units = n >= 3 ? D.DICE_TRIPLE : n === 2 ? D.DICE_PAIR : 0;
+      if (units && D.DICE_ECO2) { if (n >= 3 && this.core('anvil') && !wf.anvil) { wf.anvil = true; units++; fire.push('anvil'); } if (R0.joker && this.core('wild')) units++; if (this.core('echo') && this.lastFam === fam) { units++; fire.push('echo'); } }
+      const R = Object.assign(R0, { wave: this.wave, fam, same: n, best: n, got: 0, units: [], nudge: [], safe, pos: r.pos, nd: null }); r.fr = fr; r.n = n; r.fam = fam; r.units = units;
+      const lever = this.core('dgold') && D.DICE_ECO2 && this.rollN % D.DICE_LEVER === 0; if (lever && units) fire.push('dgold');
+      this.diceSummon(fam, units, R, { gold: lever, best2: R.joker && this.core('smile') }); if (R.joker && units && this.core('smile')) fire.push('smile');
+      const np0 = this.np || 0; if (!units) this.np = Math.min(this.npNeed(), np0 + this.npGain());   /* 소환 실패 = 넛지 포인트 */
+      if (D.DICE_ECO2) { const wasTail = this.tailRoll; this.tailRoll = false;
+        if (units) { this.lastFam = fam; if (this.core('tooth') && !wf.tooth) { wf.tooth = true; this.freeNext = true; fire.push('tooth'); } if (this.core('grail')) this.grail = Math.min(D.DICE_GRAIL[1], (this.grail || 0) + D.DICE_GRAIL[0]); }
+        else { if (this.core('rewind')) { this.cdisc = (this.cdisc || 0) + D.DICE_REWIND; fire.push('rewind'); } if (this.core('mirror') && !wf.mirror) { wf.mirror = true; this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1 }); fire.push('mirror'); } if (this.core('grail')) this.grail = 0;
+          if (this.core('bell') && wf.rolls === 1) { this.freeNext = true; fire.push('bell'); }
+          if (this.core('tail')) { if (wf.rolls === 3 && wf.tail == null) wf.tail = 2; if ((wf.rolls === 3 || wasTail) && wf.tail > 0) { wf.tail--; this.freeNext = true; this.tailRoll = true; fire.push('tail'); } } } }
+      R.fire = fire;
       this.roll = R; this.stat.dice = (this.stat.dice || 0) + 1; this.stat['dsame' + r.n] = (this.stat['dsame' + r.n] || 0) + 1;
-      this.emit({ t: 'dice', faces: r.fr.slice(), sides: [null, null, null], fam: r.fam, same: r.n, got: R.got, units: R.units.slice(), cost, np: this.np, np0, pos: r.pos });
+      this.emit({ t: 'dice', faces: r.fr.slice(), sides: [null, null, null], fam: r.fam, same: r.n, got: R.got, units: R.units.slice(), cost, np: this.np, np0, pos: r.pos, fire: R.fire || [], joker: !!R.joker });
+      for (const k of (R.fire || [])) this.emit({ t: 'corefire', k });   /* v7.56 어느 코어가 작동했는지(코어 칸 반짝) */
       if (D.CORE_AT.some(a => a > s0 && a <= this.scr) && this.cores.length < 4 + this.diff) {
-        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DICE_CORE_NO || []).includes(k)), opts = [];
+        const pool = (D.DICE_ECO2 && D.DICE_CORE_POOL ? D.DICE_CORE_POOL : Object.keys(D.CORE)).filter(k => D.CORE[k] && !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && (D.DICE_ECO2 || (!(D.DICE_CORE_NO || []).includes(k) && !D.CORE[k].v56))), opts = [];   /* v7.56 주사위 코어 = Slotbound 구성(D.DICE_CORE_POOL) */
         while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
         if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1 }); } }
       return { ok: true, cost, res: R };
     }
     nudge4() {
       if (!this.ndie) this.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 };
-      const fr = this.dice.map(x => x.faces[x.front]), st = this.diceMatch().n, r = root.DiceRule.nudge4(fr, this.ndie.faces, root.DiceRule.params4(D), this.rnd); if (!r) return { ok: false, why: 'jack' };
-      this.np = 0; this.ndie.front = r.j; const R = this.roll; R.nd = { face: r.face, hit: r.hit, n: r.n }; this.nudgeUsed++;
-      if (!r.hit && this.core('dback') && this.dbackWave !== this.wave) { this.dbackWave = this.wave; this.np = this.npNeed(); }   /* 코어 「넛지 돌려받기」: 웨이브 첫 빗나간 넛지의 포인트를 돌려받음 */
-      const k0 = R.got; if (r.add) this.diceSummon(r.fam, r.add, R); if (r.n > R.best) R.best = r.n; R.nudge.push({ i: 3, face: r.face, add: r.add, hit: r.hit });
+      const fr = this.dice.map(x => x.faces[x.front]), st = this.diceMatch().n, P4 = root.DiceRule.params4(D), wf = this.wf || (this.wf = {}), fire = [];
+      if (D.DICE_ECO2 && this.core('candle')) { P4.NNONE += D.DICE_CANDLE; P4.NPAIR += D.DICE_CANDLE; fire.push('candle'); }   /* v7.56 광대의 촛불 */
+      let r = root.DiceRule.nudge4(fr, this.ndie.faces, P4, this.rnd); if (!r) return { ok: false, why: 'jack' };
+      if (D.DICE_ECO2 && !r.hit && this.core('recoil') && !wf.recoil) { wf.recoil = true; r = root.DiceRule.nudge4(fr, this.ndie.faces, P4, this.rnd) || r; fire.push('recoil'); }   /* v7.56 반동축: 빗나가면 한 번 더 */
+      const np1 = this.np; this.np = 0; this.ndie.front = r.j; const R = this.roll; R.nd = { face: r.face, hit: r.hit, n: r.n }; this.nudgeUsed++;
+      if (!r.hit && this.core('dback') && this.dbackWave !== this.wave) { this.dbackWave = this.wave; this.np = this.npNeed(); fire.push('dback'); }   /* 코어 「예비 전지」(옛 넛지 돌려받기): 웨이브 첫 빗나간 넛지의 포인트를 돌려받음 */
+      if (D.DICE_ECO2) { const T = k => { const id = D.diceTree && D.diceTree(k); return id && this.has(id); };
+        if (r.hit) { if (this.core('crest') && !wf.crest) { wf.crest = true; this.np = np1; fire.push('crest'); } if (r.n >= 3 && T('ncart')) { this.gold += 15; this.emit({ t: 'gain', i: -1, k: 'gold', v: 15 }); } }
+        else { if (T('nmaster')) this.cdisc = (this.cdisc || 0) + 5; if (T('pearl') && (wf.pearl || 0) < 10) { wf.pearl = (wf.pearl || 0) + 5; this.gold += 5; this.emit({ t: 'gain', i: -1, k: 'gold', v: 5 }); } } }
+      for (const k of fire) this.emit({ t: 'corefire', k });
+      const k0 = R.got; if (r.add) { this.diceSummon(r.fam, r.add, R); this.lastFam = r.fam; } if (r.n > R.best) R.best = r.n; R.nudge.push({ i: 3, face: r.face, add: r.add, hit: r.hit });
       this.stat.nudge = (this.stat.nudge || 0) + 1; if (r.add) this.stat.nudgeHit = (this.stat.nudgeHit || 0) + 1; this.stat['nudgeS' + st] = (this.stat['nudgeS' + st] || 0) + 1; if (r.add) this.stat['nudgeH' + st] = (this.stat['nudgeH' + st] || 0) + 1;
       this.emit({ t: 'nudge', i: 3, face: r.face, fam: r.fam || this.diceMatch().f, same: r.n, add: r.add, hit: r.hit, from: st, units: R.units.slice(k0), v4: true });
       return { ok: true, hit: r.hit, add: r.add, face: r.face, n: r.n };
     }
+    coreFace(k) {   /* v7.56 낡은 왕관 = 내 부대에 가장 많은 계열 면 +1 · 금지 도장 = 가장 적은 계열 면을 뺌(Slotbound는 손으로 고름 — 우리는 고르는 화면 없이 저절로, 판 동안) */
+      if (!this.dice) return; const cnt = {}; for (const f of D.FAMS6) cnt[f] = 0; for (const u of this.units) if (cnt[u.fam] != null) cnt[u.fam]++;
+      const fs = D.FAMS6.slice().sort((a, b) => k === 'crown' ? cnt[b] - cnt[a] : cnt[a] - cnt[b]), f = fs[0];
+      if (k === 'crown') { this.crownFam = f; this.addFaces(f, 1, null, 'core'); return; }
+      this.banFam = f; for (const d of this.dice.concat(this.ndie ? [this.ndie] : [])) { const was = d.faces[d.front]; if (d.faces.filter(x => x !== f).length >= 2) d.faces = d.faces.filter(x => x !== f); const j = d.faces.indexOf(was); d.front = j >= 0 ? j : 0; }
+      this.emit({ t: 'dicefaces', f, k: -1, why: 'ban' }); }
     addFaces(f, k, which, why) {   /* 면 수 늘리기(트리 · 코어 — 오너 0절 1 · 5): 주사위마다 그 계열 면 k개를 더하고 면 순서를 다시 섞음(판 동안 그대로). v6.95: 지금 앞면 그림은 그대로 둠(굴린 결과 · 넛지가 흔들리지 않게) */
       if (!this.dice) return; for (const i of which || [0, 1, 2]) { const d = this.dice[i], was = d.faces[d.front], ws = d.side != null ? d.faces[d.side] : null; for (let q = 0; q < (k || 2); q++) d.faces.push(f); const a = d.faces; for (let x = a.length - 1; x > 0; x--) { const j = (this.rnd() * (x + 1)) | 0; [a[x], a[j]] = [a[j], a[x]]; } d.front = Math.max(0, a.indexOf(was)); if (ws != null) d.side = a.findIndex((x, j) => j !== d.front && x === ws); }   /* v6.96: 보이는 옆면 그림도 그대로 */
       if (this.ndie && !which) { for (let q = 0; q < (k || 2); q++) this.ndie.faces.push(f); }   /* v7.55 v4: 넛지 주사위도 같은 면 수 */
@@ -367,6 +404,7 @@
     }
     absorb(srcId, dstId, choice, idx) {   // choice: take(받기 · 같은 흔적 올리기) | swap(바꾸기 idx) | conv(레벨로)
       const s = this.unit(srcId), d = this.unit(dstId); if (!s || !d || s === d || this.phase !== 'prep') return { ok: false };
+      if (D.DICE_ECO2 && this.dice) { const wf = this.wf || (this.wf = {}); if (!wf.absorbed) { wf.absorbed = true; if (this.core('leaf')) { this.halfNext = true; this.emit({ t: 'corefire', k: 'leaf' }); } if (this.core('seal')) { this.sealNext = s.fam; this.emit({ t: 'corefire', k: 'seal' }); } } }   /* v7.56 양분의 잎 · 혈통의 인장: 웨이브 첫 흡수 */
       const I = this.absorbInfo(s, d); if (I.kind === 'max' || (I.kind === 'full' && choice === 'take')) choice = choice === 'swap' ? 'swap' : 'conv';
       if (I.kind === 'max') choice = 'conv';
       if (choice === 'conv') d.lv += I.conv;
@@ -402,7 +440,7 @@
     resolve(choice) {   // 맨 앞 대기 카드 처리
       const p = this.pending[0]; if (!p) return; const u = p.uid && this.unit(p.uid);
       if (p.type === 'promo' && u) { const x = D.LINE[u.fam][u.g].br; if (p.to === 2) { u.star = 2; u.br = choice ? 1 : 0; u.traits.push(x[u.br].t2); this.stat.star2 = (this.stat.star2 || 0) + 1; } else { u.star = 3; u.traits.push(x[u.br].t3); this.stat.star3 = (this.stat.star3 || 0) + 1; } this.emit({ t: 'promo', id: u.id }); }
-      if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; if (k) this.cores.push(k); if (k && D.CORE[k].dice && D.CORE[k].fam) this.addFaces(D.CORE[k].fam, D.DICE_FACE_CORE, null, 'core'); if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } if (k) this.emit({ t: 'core', k }); }
+      if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; if (k) this.cores.push(k); if (k && D.CORE[k].dice && D.CORE[k].fam) this.addFaces(D.CORE[k].fam, D.DICE_FACE_CORE, null, 'core'); if (k === 'crown' || k === 'ban') this.coreFace(k);   /* v7.56 낡은 왕관 · 금지 도장 */ if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } if (k) this.emit({ t: 'core', k }); }
       if (p.type === 'awake' && u) u.awake.push(p.opts[choice] == null ? p.opts[0] : p.opts[choice]);
       this.pending.shift(); if (u) this.checkPromo(u);
     }
@@ -422,6 +460,7 @@
     canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (D.DRAW3 && this.ticket && this.ticket.on) return 'draw';   /* v6.63 B-135: 켠 묶음을 다 고르기 전엔 전투 못 함 */ if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
+      if (this.grail) { this.gold += this.grail; this.emit({ t: 'gain', i: -1, k: 'gold', v: this.grail }); this.emit({ t: 'corefire', k: 'grail' }); this.grail = 0; }   /* v7.56 탐욕의 성배 */
       this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
       const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul * (D.DICE ? (D.DICE_SMUL || [])[this.stage] || 1 : 1) * ((D.WAVE_HPX || [])[this.wave] || 1) * (this.diff ? (D.DIFF_HP || [])[this.diff] || 1 : 1), am = D.waveAtk(this.wave) * ST.atk * ((D.WAVE_ATX || [])[this.wave] || 1);   /* v6.72 B-166 웨이브별 곱 */ let n = 0; this.curMul = mul; this.curAtk = am;
       const set = D.waveSet ? D.waveSet(this.stage, this.wave) : D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt; this.jt = D.judgeType ? D.judgeType(this.stage, this.wave) : null; const JT = this.jt && set !== D.WAVE_SETS[this.wave] ? D.JUDGE_TYPES[this.jt] : null;   /* v6.89 B-109 ② 심판 타입(M-33) */
@@ -636,21 +675,21 @@
       for (const u of us) { u.kbT = D.KB.slide; u.kbV = D.KB.dist / D.KB.slide; u.kbS = D.KB.stag; } this.kbN++;
       this.hurtU(m, tg, m.atk); this.emit({ t: 'kb', m: m.id, us: us.map(u => u.id) }); }
     winWave() {
-      const w = this.wave; let g = D.WAVE_GOLD(w) + (D.DICE ? D.DICE_GOLD_W || 0 : 0) + 5 * this.item('piggy') + (this.has('win') ? 1 : 0) + (this.has('win2') ? 1 : 0), it = 0; const fail = this.escaped > 0; if (fail) g = Math.round(g * D.FAIL_GOLD);   /* 몬스터를 하나라도 놓친 웨이브 = 실패 → 골드 절반 */
+      const w = this.wave; let g = (D.DICE && D.diceWaveGold ? D.diceWaveGold(w) : D.WAVE_GOLD(w) + (D.DICE ? D.DICE_GOLD_W || 0 : 0)) + 5 * this.item('piggy') + (this.has('win') ? 1 : 0) + (this.has('win2') ? 1 : 0), it = 0; const fail = this.escaped > 0; if (fail) g = Math.round(g * D.FAIL_GOLD);   /* 몬스터를 하나라도 놓친 웨이브 = 실패 → 골드 절반 */
       if (this.has('int')) { it = Math.min((5 + (this.has('int2') ? 3 : 0)) * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
       const K = this.kind(w); this.gold += g + it; const EW = D.ESS_WAVE || { n: 2, j: 4, b: 4 }, e = K.boss ? EW.b : K.judge ? EW.j : EW.n; this.ess += e;   /* v6.87 B-180 */
       if (this.has('gate') && (K.judge || K.boss)) this.lives += 1;   /* 트리 '관문 회복' */
       const o1 = D.waveOrig(K, this.stage, this.diff), fr = o1 > 0 && w > (this.reach || 0), o = fr ? Math.round(o1 * (D.ORIG_FIRST || 2)) : o1; this.orig += o; if (fr) this.origFirst = (this.origFirst || 0) + (o - o1);   /* v6.64 B-146 ②: 처음 닿음 배수 D.ORIG_FIRST(1.5, 전 2) — first = 더 받은 몫 */   /* v6.49 B-127: 일반 웨이브 0 · 처음 닿은 심판 · 보스는 두 배(최초 도달) */
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
       this.reward = { gold: g, int: it, ess: e, orig: o, first: fr ? o - o1 : 0, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
-      this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.mons = []; this.nudgeUsed = 0;
+      this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.mons = []; this.nudgeUsed = 0; this.wf = {};   /* v7.56 웨이브마다 한 번인 코어 표시 */
       if (this.wave > this.waves) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();
       if (K.judge) this.fate = D.FATE.map(F => ({ base: this.stat.absorb, sb: this.stat[F.key] || 0, re: true, done: false }));
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np']) o[k] = this[k]; return JSON.stringify(o); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np', 'wf', 'cdisc', 'halfNext', 'sealNext', 'grail', 'lastFam', 'rollN', 'tailRoll', 'crownFam', 'banFam']) o[k] = this[k]; return JSON.stringify(o); }
     static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
       if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); if (D.DICE_V4 && !g.ndie) { g.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 }; g.np = g.np || 0; } }   /* v7.55 옛 저장 = 넛지 주사위 새로 */ else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
       g.ev = []; return g; }
