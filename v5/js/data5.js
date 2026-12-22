@@ -529,9 +529,10 @@
      ① Slotbound: 스핀 100 · +50씩(웨이브마다 처음 값으로) · 웨이브 골드 약 520(+이자 · 현상금 ≈ 560~590) → 웨이브당 3~4번(보스 앞 6번).
         우리 = 1/10: 굴림 10 · +5씩 끝없이 오름(15 · 20 · 25 · 30 · 35 · 40 …) · 웨이브 한도 없음(DICE_MAX 0) · 웨이브 1도 한도 없음(시작 골드 45 = 세 번).
         웨이브 골드 = DICE_WG0 + w × DICE_WG1(Slotbound처럼 거의 일정, 이자 · 승리 보너스는 트리) — 값은 battle5로 맞춤(보고서 3절). 되돌리기 = D.DICE_MAX 6 · D.DICE_MAX_W [[1,1]] · D.DICE_ECO2 0 */
-  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 12;   /* v7.57 owner 2026-12-22: first roll 10 -> 12 (new units in waves 1-5 about 2.0 -> 1.7, same as Slotbound 1.7) */ D.DICE_STEP = 5; D.DICE_WG0 = 52; D.DICE_WG1 = 1;
-  D.ECO_K = 0.36; D.WAVE_HPX[1] = 3.0;   /* v7.56 밸런스: 한도를 없애 웨이브마다 굴림이 늘어난 만큼(유닛 더 나옴) 몬스터 전체 생명력 0.42 → 0.36, 웨이브 1은 세 번 굴려 유닛 1 → 1.7명이 된 만큼 1.8 → 3.0 — battle5 6조건 × 30판 × 시드 2벌 승 197 → 197, 일반 1~5 전투 10.2 → 9.4초 · 보스 29.9 → 28.7초 · 웨이브 1 8.8 → 8.5초(목숨 잃는 판 최대 20% → 3%). 기록 autodev/log/eco56_20261222.md. 되돌리기 = D.setEco2(0) */
-  D.diceCost = k => D.DICE_ECO2 ? D.DICE_COST0 + D.DICE_STEP * k : D.DICE_COST[Math.min(k, D.DICE_COST.length - 1)];
+  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 13;   /* v7.57 owner 2026-12-22: first roll 10 -> 12 */ D.DICE_STEP = 6; D.DICE_WG0 = 58; D.DICE_WG1 = 0; D.DICE_COSTW = [[11, 5]];   /* v7.58 owner 2026-12-22 (more generous than Slotbound): roll 13 +6 each, wave gold flat 58, from wave 11 roll +5 -> new units per wave 1.96 / 2.43 / 3.31 -> 1.81 / 2.19 / 2.40 (Slotbound about 1.7 / 2.2 / 2.2-2.5), battle5 6 cond x 30 x 2 seeds */
+  D.ECO_K = 0.32; D.ECO_A = 0.55;   /* v7.58: fewer units -> monster hp 0.36 -> 0.32, attack 0.8 -> 0.55 (hp only made battles shorter than the F2-1 range), bot wins 150 -> 200 (v7.56 = 197) */ D.WAVE_HPX[1] = 3.0;   /* v7.56 밸런스: 한도를 없애 웨이브마다 굴림이 늘어난 만큼(유닛 더 나옴) 몬스터 전체 생명력 0.42 → 0.36, 웨이브 1은 세 번 굴려 유닛 1 → 1.7명이 된 만큼 1.8 → 3.0 — battle5 6조건 × 30판 × 시드 2벌 승 197 → 197, 일반 1~5 전투 10.2 → 9.4초 · 보스 29.9 → 28.7초 · 웨이브 1 8.8 → 8.5초(목숨 잃는 판 최대 20% → 3%). 기록 autodev/log/eco56_20261222.md. 되돌리기 = D.setEco2(0) */
+  D.diceCostW = w => { let a = 0; for (const [w0, v] of D.DICE_COSTW || []) if ((w || 1) >= w0) a = v; return a; };   /* v7.58 wave tier add */
+  D.diceCost = (k, w) => D.DICE_ECO2 ? D.DICE_COST0 + D.diceCostW(w) + D.DICE_STEP * k : D.DICE_COST[Math.min(k, D.DICE_COST.length - 1)];
   D.diceWaveGold = w => D.DICE_ECO2 ? D.DICE_WG0 + Math.round(w * D.DICE_WG1) : D.WAVE_GOLD(w) + (D.DICE_GOLD_W || 0);
   /* ② 주사위 코어 = Slotbound 코어 40종을 주사위로 옮김(폭파 · 장난꾸러기 큐브 · 메아리 껍데기 · 용병 계약서 · X2 · 동전 자루 · 복제 버섯 · 행운의 못 · 이중 장부 · 동조의 망원경 · 역회전 축 · 순환의 종은 우리에 없는 규칙/화면이라 뺌).
      예전 주사위 코어(계열 면 +2 여섯 · 면 Ⅱ 여섯 · 한 번 더 밀기 · 공짜 굴림)는 '면 늘리기'만 열두 장이라 Slotbound(낡은 왕관 한 장)와 달랐음 → 낡은 왕관 한 장으로.
@@ -581,7 +582,7 @@
   };
   D.DICE_TREE_NUDGE = 0;
   const V56 = { tree: D.DICE_TREE, tcore: D.DICE_TREE_CORE, nodes: Object.fromEntries(Object.keys(D.CORE).filter(k => D.CORE[k].dice && D.CORE[k].node).map(k => [k, D.CORE[k].node])), names: { dback: [D.CORE.dback.name, D.CORE.dback.d], dgold: [D.CORE.dgold.name, D.CORE.dgold.d] } };
-  D.setEco2 = on => { const V = on ? V56 : V55; D.DICE_ECO2 = on ? 1 : 0; D.ECO_K = on ? 0.36 : 0.42; D.WAVE_HPX[1] = on ? 3.0 : 1.8; D.DICE_MAX = on ? 0 : 6; D.DICE_MAX_W = on ? null : [[1, 1]]; D.DICE_TREE = V.tree; D.DICE_TREE_CORE = V.tcore;
+  D.setEco2 = on => { const V = on ? V56 : V55; D.DICE_ECO2 = on ? 1 : 0; D.ECO_K = on ? 0.32 : 0.42; D.ECO_A = on ? 0.55 : 0.8; D.WAVE_HPX[1] = on ? 3.0 : 1.8; D.DICE_MAX = on ? 0 : 6; D.DICE_MAX_W = on ? null : [[1, 1]]; D.DICE_TREE = V.tree; D.DICE_TREE_CORE = V.tcore;
     for (const k in D.CORE) if (D.CORE[k].dice) delete D.CORE[k].node; for (const k in V.nodes) D.CORE[k].node = V.nodes[k]; for (const k in V.names) [D.CORE[k].name, D.CORE[k].d] = V.names[k]; if (D.useDiceTree) D.useDiceTree(); };   /* 0 = v7.55 경제 · 코어 · 트리 그대로(굴림 9 · +5 · 34에서 멈춤 · 웨이브 6번 · 계열 면 코어) */
   D.useDiceTree();   /* 로비(판을 열기 전)에서도 지금 소환 방식의 트리 글 */
   D.DRAW_SAME = [0, 0, 0.5, 1]; D.DRAW_JOKER_ONLY = 0.25; D.DRAW_LV3 = 1;   /* 같은 그림 수(조커 포함)별 코인 = 묶음 값 × 이 몫(1 = 없음 · 2 = 50% · 3 이상 = 100%) · 조커만 = 25% · 같은 3 = 소환 유닛 Lv +1 */
