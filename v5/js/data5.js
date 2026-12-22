@@ -529,7 +529,7 @@
      ① Slotbound: 스핀 100 · +50씩(웨이브마다 처음 값으로) · 웨이브 골드 약 520(+이자 · 현상금 ≈ 560~590) → 웨이브당 3~4번(보스 앞 6번).
         우리 = 1/10: 굴림 10 · +5씩 끝없이 오름(15 · 20 · 25 · 30 · 35 · 40 …) · 웨이브 한도 없음(DICE_MAX 0) · 웨이브 1도 한도 없음(시작 골드 45 = 세 번).
         웨이브 골드 = DICE_WG0 + w × DICE_WG1(Slotbound처럼 거의 일정, 이자 · 승리 보너스는 트리) — 값은 battle5로 맞춤(보고서 3절). 되돌리기 = D.DICE_MAX 6 · D.DICE_MAX_W [[1,1]] · D.DICE_ECO2 0 */
-  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 10; D.DICE_STEP = 5; D.DICE_WG0 = 52; D.DICE_WG1 = 1;
+  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 12;   /* v7.57 owner 2026-12-22: first roll 10 -> 12 (new units in waves 1-5 about 2.0 -> 1.7, same as Slotbound 1.7) */ D.DICE_STEP = 5; D.DICE_WG0 = 52; D.DICE_WG1 = 1;
   D.ECO_K = 0.36; D.WAVE_HPX[1] = 3.0;   /* v7.56 밸런스: 한도를 없애 웨이브마다 굴림이 늘어난 만큼(유닛 더 나옴) 몬스터 전체 생명력 0.42 → 0.36, 웨이브 1은 세 번 굴려 유닛 1 → 1.7명이 된 만큼 1.8 → 3.0 — battle5 6조건 × 30판 × 시드 2벌 승 197 → 197, 일반 1~5 전투 10.2 → 9.4초 · 보스 29.9 → 28.7초 · 웨이브 1 8.8 → 8.5초(목숨 잃는 판 최대 20% → 3%). 기록 autodev/log/eco56_20261222.md. 되돌리기 = D.setEco2(0) */
   D.diceCost = k => D.DICE_ECO2 ? D.DICE_COST0 + D.DICE_STEP * k : D.DICE_COST[Math.min(k, D.DICE_COST.length - 1)];
   D.diceWaveGold = w => D.DICE_ECO2 ? D.DICE_WG0 + Math.round(w * D.DICE_WG1) : D.WAVE_GOLD(w) + (D.DICE_GOLD_W || 0);
