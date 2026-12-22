@@ -235,11 +235,13 @@
   P.hits = [];
   P.BTN = { green: ['#4f9a4a', '#8fdc7c'], red: ['#b8443a', '#f08a6a'], blue: ['#3f6aa8', '#7fb0f0'], gray: ['#51465a', '#7b6d86'], gold: ['#b98a2a', '#f2d06a'], off: ['#2e2734', '#463c4f'] };
   P.btn = function (x, y, w, h, label, o) {
-    o = o || {}; const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off'], BN = { green: 'm_green', blue: 'm_blue', red: 'm_red', gold: 'm_gold', gray: 'm_gray', off: 'm_off' }[on ? (o.col || 'gray') : 'off'] || 'm_gray';
+    o = o || {}; const pk = P.pressKey, prs = !!(o.fn && o.on !== false && pk && pk.x === x && pk.y === y && pk.w === w && pk.h === h); if (prs) { const c = P.ctx; c.save(); c.translate(x + w / 2, y + h / 2 + 1); c.scale(0.94, 0.94); c.translate(-x - w / 2, -y - h / 2); }   /* night 2026-12-23 M-55 B: the button under the finger shrinks to 0.94 and sinks 1px (motion only - no darkening) */
+    const on = o.on !== false, st = P.BTN[on ? (o.col || 'gray') : 'off'], BN = { green: 'm_green', blue: 'm_blue', red: 'm_red', gold: 'm_gold', gray: 'm_gray', off: 'm_off' }[on ? (o.col || 'gray') : 'off'] || 'm_gray';
     if (!P.nine(BN, x, y, w, h)) { P.rawPanel = 1; P.panel(x, y, w, h, st[0], st[1]); P.rawPanel = 0; P.rect(x + 1, y + h - 3, w - 2, 2, 'rgba(0,0,0,0.22)'); }
     const tc = on ? '#fff' : '#8f869a', f = o.f || 'n', ty = y + h / 2;   /* v7.44 정렬 점검(qa_align5): 글자 잉크 가운데 = 단추 가운데(vc) — 전엔 (h-8)/2-1 어림값이라 1px 위 */
     if (o.icon) { const sz = P.iconSize(o.icon, 1), tw = label ? P.tw(label, f) + 3 : 0, sx0 = Math.round(x + (w - sz[0] - tw) / 2); P.icon(o.icon, sx0, Math.round(y + (h - sz[1]) / 2), 1, true); if (label) P.text(label, sx0 + sz[0] + 3, ty, tc, { f, ol: true, vc: true }); }
     else P.text(label, x + w / 2, ty, tc, { a: 'c', f, ol: true, vc: String(label).length === 1 && !/[\uAC00-\uD7A3A-Za-z0-9]/.test(label) ? 'ink' : true });
+    if (prs) P.ctx.restore();
     if (o.fn) P.hits.push({ x, y, w, h, fn: o.fn, on, z: o.z || 0, label });
   };
   P.hit = (x, y, w, h, fn, z, label) => P.hits.push({ x, y, w, h, fn, on: true, z: z || 0, label });
