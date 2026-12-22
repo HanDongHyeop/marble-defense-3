@@ -483,7 +483,7 @@
      ② 넛지 = 넛지 주사위 하나 더 굴림. 소환 못 한 굴림마다 넛지 포인트 +1(최대 DICE_NP_NEED) · 가득이면 넛지 1번(포인트 0으로).
         셋 다 다름 → 앞 셋 중 하나와 같으면 2개(DICE_NU4.none) · 2개 → 짝 계열이면 잭팟(DICE_NU4.pair, +1명) · 이미 잭팟이면 못 굴림
      ③ 면이 늘어난 계열(코어 · 트리)은 그만큼 자주 — dice5.js roll4 · nudge4. 값 근거 = autodev/log/dice4_20261222.md(battle5 시드 1000 · 2000 × 6조건 × 30판: 옛 V3 190승 → v4 197승) */
-  D.DICE_V4 = 1; D.DICE_R4 = { pair: 0.35, jack: 0.02 }; D.DICE_NU4 = { none: 0.5, pair: 0.3 }; D.DICE_NP_NEED = 3;
+  D.DICE_V4 = 1; D.DICE_R4 = { pair: 0.20, jack: 0.023 }; D.DICE_NU4 = { none: 0.7, pair: 0.35 }; D.DICE_NP_NEED = 3;   /* v7.60 오너 2026-12-22 c: 2개 일치 35% → 20%(Slotbound 3×3 · 8줄 '정확히 한 줄' 20.4%에서 넛지 몫을 조금 뺀 값 — 넛지가 3칸 고정이라 몫이 작음) · 잭팟 2% → 2.3%(Slotbound '두 줄 이상' 2.32%) · 넛지 적중 50% → 70%(넉넉히 — Slotbound 넛지 관찰 적중 높음) · 2개 → 잭팟 30% → 35%. 계산 · 측정 = autodev/log/dice60_20261222.md */
   D.DICE_W1_NUDGE = 1; D.DICE_SAFE_LOCK = 0;   /* 웨이브 1 유닛 손잡이(B-196 ④ — Slotbound 웨이브 1 = 1명): W1_NUDGE 0 = 웨이브 1은 넛지 없음 · SAFE_LOCK 1 = '유닛 0이면 꼭 2개' 보장으로 맞춘 굴림은 넛지로 더 못 얻음 */
   /* v7.03 B-197 ③ 주사위 판 경제(자동 개발 20261215_1642 c2, autodev/log/dice_20261214.md 7절). 주사위 판은 Slotbound처럼 골드가 곧 유닛이라(전투 전 남은 골드 17 · 카드 판 63~300) 카드 판보다 쉬운 스테이지는 약하고 어려운 스테이지는 셌음(봇 160판: 초원 쉬움 118 대 144 · 화산 보통 66 대 47).
      ① DICE_GOLD_W = 주사위 판 웨이브 골드 +10 — 카드 판에서 금화 그림이 주던 몫을 웨이브 골드로 옮김(05 전환표 2절). 쉬운 스테이지 유닛이 모자라던 것을 메움(웨이브 2 유닛 1명 이하 10% → 4%)
@@ -519,7 +519,7 @@
   for (const f of D.FAMS6) D.CORE['dc2_' + f] = { name: D.FAM[f].name + ' 면 Ⅱ', d: '주사위마다 ' + D.FAM[f].name + ' 면 +' + D.DICE_FACE_CORE + ' 더', dice: 1, fam: f };
   D.CORE.dfree = { name: '공짜 굴림', d: '웨이브마다 첫 굴림 값 0', dice: 1 };
   D.CORE.dback = { name: '넛지 돌려받기', d: '웨이브마다 처음 빗나간 넛지를 한 번 돌려받음', dice: 1 };
-  if (D.DICE_V4) { D.CORE.dnudge.d = '꽝 굴림마다 넛지 포인트 +2'; D.CORE.dback.d = '웨이브마다 처음 빗나간 넛지의 포인트를 돌려받음'; D.DICE_TREE_ALT.sp_up = { name: '넛지 포인트 −1', d: '넛지에 필요한 포인트가 1 줄어듦', eff: 'nudge' }; }   /* v7.55 주사위 v4 */
+  if (D.DICE_V4) { D.CORE.dnudge.d = '꽝 굴림마다 넛지 포인트 +2'; D.CORE.dback.d = '웨이브마다 처음 빗나간 넛지의 포인트를 돌려받음'; D.DICE_TREE_ALT.sp_up = { name: '넛지 예열', d: '판을 시작할 때 넛지 게이지가 1칸 차 있음', eff: 'nudge' }; }   /* v7.55 주사위 v4 */
   D.CORE.dgold = { name: '금테 주사위', d: '처음 소환한 계열의 유닛이 한 등급 높게 나옴(열어 둔 등급까지)', dice: 1 };
   D.DICE_TREE_CORE = { c_freshen: 'dc2_knight', c_joker: 'dc2_fire', c_peekone: 'dc2_frost', c_golden: 'dc2_mech', c_picky: 'dc2_storm', c_refund: 'dc2_sword', c_four: 'dnudge', c_feat: 'dfree', c_lastfree: 'dback', c_triple: 'dgold' };
   for (const id in D.DICE_TREE_CORE) D.CORE[D.DICE_TREE_CORE[id]].node = id;
@@ -529,8 +529,8 @@
      ① Slotbound: 스핀 100 · +50씩(웨이브마다 처음 값으로) · 웨이브 골드 약 520(+이자 · 현상금 ≈ 560~590) → 웨이브당 3~4번(보스 앞 6번).
         우리 = 1/10: 굴림 10 · +5씩 끝없이 오름(15 · 20 · 25 · 30 · 35 · 40 …) · 웨이브 한도 없음(DICE_MAX 0) · 웨이브 1도 한도 없음(시작 골드 45 = 세 번).
         웨이브 골드 = DICE_WG0 + w × DICE_WG1(Slotbound처럼 거의 일정, 이자 · 승리 보너스는 트리) — 값은 battle5로 맞춤(보고서 3절). 되돌리기 = D.DICE_MAX 6 · D.DICE_MAX_W [[1,1]] · D.DICE_ECO2 0 */
-  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 13;   /* v7.57 owner 2026-12-22: first roll 10 -> 12 */ D.DICE_STEP = 6; D.DICE_WG0 = 58; D.DICE_WG1 = 0; D.DICE_COSTW = [[11, 5]];   /* v7.58 owner 2026-12-22 (more generous than Slotbound): roll 13 +6 each, wave gold flat 58, from wave 11 roll +5 -> new units per wave 1.96 / 2.43 / 3.31 -> 1.81 / 2.19 / 2.40 (Slotbound about 1.7 / 2.2 / 2.2-2.5), battle5 6 cond x 30 x 2 seeds */
-  D.ECO_K = 0.32; D.ECO_A = 0.55;   /* v7.58: fewer units -> monster hp 0.36 -> 0.32, attack 0.8 -> 0.55 (hp only made battles shorter than the F2-1 range), bot wins 150 -> 200 (v7.56 = 197) */ D.WAVE_HPX[1] = 3.0;   /* v7.56 밸런스: 한도를 없애 웨이브마다 굴림이 늘어난 만큼(유닛 더 나옴) 몬스터 전체 생명력 0.42 → 0.36, 웨이브 1은 세 번 굴려 유닛 1 → 1.7명이 된 만큼 1.8 → 3.0 — battle5 6조건 × 30판 × 시드 2벌 승 197 → 197, 일반 1~5 전투 10.2 → 9.4초 · 보스 29.9 → 28.7초 · 웨이브 1 8.8 → 8.5초(목숨 잃는 판 최대 20% → 3%). 기록 autodev/log/eco56_20261222.md. 되돌리기 = D.setEco2(0) */
+  D.DICE_ECO2 = 1; D.DICE_MAX = 0; D.DICE_MAX_W = null; D.DICE_COST0 = 12; D.DICE_STEP = 5; D.DICE_WG0 = 57; D.DICE_WG1 = 1.5; D.DICE_COSTW = [[11, 6]];   /* v7.60 owner 2026-12-22 c: pair chance 35 -> 20% so rolls must carry the unit count: roll 12 +5 each, wave gold 57 + 1.5 x wave, from wave 11 roll +6 -> rolls per wave 3.46 / 4.14 / 4.17 (Slotbound 3.2 / 4.2 / 3.5-5), new units 1.67 / 2.14 / 2.55 (Slotbound 1.7 / 2.2 / 2.2-2.5), bot wins 182 (v7.59 = 200). Before (v7.58): 13 +6, gold 58 flat, wave 11 +5 */   /* v7.58 owner 2026-12-22 (more generous than Slotbound): roll 13 +6 each, wave gold flat 58, from wave 11 roll +5 -> new units per wave 1.96 / 2.43 / 3.31 -> 1.81 / 2.19 / 2.40 (Slotbound about 1.7 / 2.2 / 2.2-2.5), battle5 6 cond x 30 x 2 seeds */
+  D.ECO_K = 0.32; D.ECO_A = 0.55;   /* v7.60: kept (0.30 gave bot wins 192 but knockback count per wave fell under the test_kb5 range) · v7.58: fewer units -> monster hp 0.36 -> 0.32, attack 0.8 -> 0.55 (hp only made battles shorter than the F2-1 range), bot wins 150 -> 200 (v7.56 = 197) */ D.WAVE_HPX[1] = 3.0;   /* v7.56 밸런스: 한도를 없애 웨이브마다 굴림이 늘어난 만큼(유닛 더 나옴) 몬스터 전체 생명력 0.42 → 0.36, 웨이브 1은 세 번 굴려 유닛 1 → 1.7명이 된 만큼 1.8 → 3.0 — battle5 6조건 × 30판 × 시드 2벌 승 197 → 197, 일반 1~5 전투 10.2 → 9.4초 · 보스 29.9 → 28.7초 · 웨이브 1 8.8 → 8.5초(목숨 잃는 판 최대 20% → 3%). 기록 autodev/log/eco56_20261222.md. 되돌리기 = D.setEco2(0) */
   D.diceCostW = w => { let a = 0; for (const [w0, v] of D.DICE_COSTW || []) if ((w || 1) >= w0) a = v; return a; };   /* v7.58 wave tier add */
   D.diceCost = (k, w) => D.DICE_ECO2 ? D.DICE_COST0 + D.diceCostW(w) + D.DICE_STEP * k : D.DICE_COST[Math.min(k, D.DICE_COST.length - 1)];
   D.diceWaveGold = w => D.DICE_ECO2 ? D.DICE_WG0 + Math.round(w * D.DICE_WG1) : D.WAVE_GOLD(w) + (D.DICE_GOLD_W || 0);
@@ -578,7 +578,7 @@
     sp_peek:  { name: '넛지 숙련', d: '넛지가 빗나가면 다음 굴림 값 −5', eff: 'nmaster' },
     sp_lunch: { name: '넛지 광차', d: '넛지로 잭팟을 만들면 골드 +15', eff: 'ncart' },
     sp_bomb:  { name: '탐욕의 진주', d: '넛지가 빗나갈 때마다 골드 +5(웨이브마다 최대 +10)', eff: 'pearl' },
-    sp_up:    { name: '넛지 포인트 −1', d: '넛지에 필요한 포인트가 1 줄어듦', eff: 'nudge' },
+    sp_up:    { name: '넛지 예열', d: '판을 시작할 때 넛지 게이지가 1칸 차 있음', eff: 'nudge' },   /* v7.60 오너 '꽝 3번에 넛지 1번' — 필요 수를 줄이는 칸이면 2번에 차 버려서, 3칸은 그대로 두고 처음 1칸만 채워 줌 */
   };
   D.DICE_TREE_NUDGE = 0;
   const V56 = { tree: D.DICE_TREE, tcore: D.DICE_TREE_CORE, nodes: Object.fromEntries(Object.keys(D.CORE).filter(k => D.CORE[k].dice && D.CORE[k].node).map(k => [k, D.CORE[k].node])), names: { dback: [D.CORE.dback.name, D.CORE.dback.d], dgold: [D.CORE.dgold.name, D.CORE.dgold.d] } };

@@ -161,7 +161,7 @@
     }
     // ───── v6.93 B-196 ② 주사위 소환(D.DICE — 규칙 = _기획/복권바운드/04_주사위_소환_규칙_초안.md 0절). 화면 없음(시안 확인 뒤)
     //   주사위 = { faces: [계열…], front: 앞면 번호, rot: 앞면 둘레 돌림 0~3 }. 면 i의 이웃 = i±1 · i±2(6면이면 정육면체 그대로 — 맞은편 = i+3), 둘레 순서 [위 · 오른쪽 · 아래 · 왼쪽]
-    newDice() { const mk = () => { const f = D.FAMS6.slice(); for (let i = f.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [f[i], f[j]] = [f[j], f[i]]; } return { faces: f, front: 0, rot: 0 }; }; this.dice = [0, 1, 2].map(mk); if (D.DICE_V4) { this.ndie = mk(); this.np = 0; }   /* v7.55 주사위 v4: 넛지 주사위(4번째) · 넛지 포인트 */ this.roll = null; this.nudgeUsed = 0; this.diceMain = null; this.diceSub = null; }
+    newDice() { const mk = () => { const f = D.FAMS6.slice(); for (let i = f.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [f[i], f[j]] = [f[j], f[i]]; } return { faces: f, front: 0, rot: 0 }; }; this.dice = [0, 1, 2].map(mk); if (D.DICE_V4) { this.ndie = mk(); const tn = D.diceTree && D.diceTree('nudge'); this.np = tn && this.has && this.has(tn) ? 1 : 0; }   /* v7.55 주사위 v4: 넛지 주사위(4번째) · 넛지 포인트 */ this.roll = null; this.nudgeUsed = 0; this.diceMain = null; this.diceSub = null; }
     dieNb(n, i) { const a = [(i + 1) % n, (i + 2) % n, (i + n - 2) % n, (i + n - 1) % n]; return i % 2 ? a.reverse() : a; }   /* 홀수 면은 둘레 순서를 뒤집어야 모든 면이 같은 손잡이(정육면체에서 확인 — test_dice5) */
     dieAt(d, pos) { if (pos === 'f') return d.front; const K = { u: 0, r: 1, d: 2, l: 3 }; return this.dieNb(d.faces.length, d.front)[(K[pos] + d.rot) % 4]; }   /* 그 자리(f · u · r · d · l)에 있는 면 번호 */
     diceView() { return (this.dice || []).map((d, i) => { const sp = D.DICE_SIDE[i]; return { front: d.faces[d.front], side: d.faces[(D.DICE_V2 || D.DICE_V3) && d.side != null ? d.side : this.dieAt(d, sp)], sidePos: sp, knownDir: { l: 'r', d: 'u', r: 'l' }[sp], n: d.faces.length }; }); }   /* knownDir = 보이는 옆면이 앞으로 오는 넛지 방향 */
@@ -264,7 +264,7 @@
     }
     // ───── v7.55 주사위 v4(오너 2026-12-22 — D.DICE_V4 = 1, 생성기 = js/dice5.js roll4 · nudge4). 옆면 없음 · 넛지 = 넛지 주사위(this.ndie) 하나 더 굴림.
     //   넛지 포인트 this.np: 소환 못 한 굴림마다 +npGain()(최대 npNeed()) · 가득이면 그 웨이브 마지막 굴림에 넛지 1번(포인트 0으로) · 잭팟이면 못 굴림 · 한 굴림에 넛지 한 번
-    npNeed() { const tn = D.diceTree && D.diceTree('nudge'); return Math.max(1, (D.DICE_NP_NEED || 3) - (tn && this.has(tn) ? 1 : 0)); }
+    npNeed() { return D.DICE_NP_NEED || 3; }   /* v7.60 오너: 꽝 3번에 넛지 1번 — 언제나 3칸(트리 '넛지 예열'은 판 시작 때 1칸 채워 줌, newDice) */
     npGain() { return 1 + (this.core('dnudge') ? 1 : 0); }
     canNudge4() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.roll.nd) return 'done'; if (this.diceMatch().n >= 3) return 'jack'; if ((this.np || 0) < this.npNeed()) return 'np'; return ''; }
     rollDice4(cost, s0) {
