@@ -492,12 +492,12 @@
   function drawTip() {
     const T = S.tip; if (!T || !G) return; if (S.ab) return;   /* 흡수 판이 떠 있는 동안은 능력치 창을 숨김(판이 같은 내용을 보여 줌) */ const u = G.unit(T.id), hold = S.drag && S.drag.id === T.id, age = S.t - T.t0; if (hold && !S.drag.moved && age < TIP_WAIT) return;   /* B-175 누른 채 0.12초 동안은 아직 안 그림 — 바로 끌면 창이 한 번 번쩍했다 사라지지 않게(탭 · 누르고 있기는 그대로 뜸) */ const TA = hold || age <= TIP_HOLD ? 1 : 1 - (age - TIP_HOLD) / TIP_FADE; if (!u || TA <= 0) { S.tip = null; return; }
     const s = G.phase === 'battle' && u.mhp ? { hp: Math.max(0, Math.round(u.hp)), atk: u.atk, as: Math.round(G.uAs(u)), rng: u.rng } : G.stats(u), name = D.unitName(u.fam, u.g, u.star, u.br);
-    const p = hold && S.drag.moved ? { x: S.drag.x, y: S.drag.y + 6 } : uPos(u), w = Math.max(46, P.tw(name) + 18), h = 62; let x = Math.round(p.x + 10), y = Math.round(p.y - h - 6); if (x + w > W - 4) x = Math.round(p.x - w - 10); x = Math.max(4, x); y = Math.max(FY + 2, Math.min(y, H - h - 4));
-    { const pk = easeB((age - (hold ? TIP_WAIT : 0)) / 0.12); if (pk !== 1) y += Math.round((1 - pk) * 6); }   /* 톡 튀어나옴 */ P.ctx.globalAlpha = TA; P.rect(x, y, w, h, '#17131c');   /* night 2026-12-23: 0.9 let the units behind show through under the numbers (WebKit overlap check) - now opaque */ P.ctx.globalAlpha = TA; P.frame(x, y, w, h, D.GCOL[u.g]); P.frame(x - 1, y - 1, w + 2, h + 2, C.line);
-    P.icon(D.FAM[u.fam].sym, x + 3, y + 3, 0.5); P.text(name, x + 10, y + 2, '#fff'); P.rect(x + 3, y + 12, w - 6, 1, '#4a3f53');
+    const p = hold && S.drag.moved ? { x: S.drag.x, y: S.drag.y + 6 } : uPos(u), w = Math.max(46, P.tw(name) + 18), h = 64; let x = Math.round(p.x + 10), y = Math.round(p.y - h - 6); if (x + w > W - 4) x = Math.round(p.x - w - 10); x = Math.max(4, x); y = Math.max(FY + 2, Math.min(y, H - h - 4));
+    { const pk = easeB((age - (hold ? TIP_WAIT : 0)) / 0.12); if (pk !== 1) y += Math.round((1 - pk) * 6); }   /* 톡 튀어나옴 */ P.ctx.globalAlpha = TA; if (!P.nine('ig5_lcd', x - 4, y - 5, w + 8, h + 9, TA)) { P.rect(x, y, w, h, '#17131c'); P.frame(x, y, w, h, D.GCOL[u.g]); P.frame(x - 1, y - 1, w + 2, h + 2, C.line); } P.ctx.globalAlpha = TA;   /* night 2026-12-23 v7.66: the unit tip sits on the drawn LCD plate (was a code box: rect + two frames) - grade colour is on the divider line */
+    P.icon(D.FAM[u.fam].sym, x + 3, y + 3, 0.5); P.text(name, x + 10, y + 2, '#fff'); P.rect(x + 3, y + 13, w - 6, 1, D.GCOL[u.g]);
     const rows = [['s_hp', s.hp, '#8fe07c'], ['s_atk', s.atk, '#f3ead6'], ['s_as', s.as, '#8fe07c'], ['s_rng', s.rng, '#f3ead6']];
     rows.forEach((r, i) => { P.iconC(r[0], x + 8, y + 19 + i * 9, 1, false); P.text(String(r[1]), x + 15, y + 15 + i * 9, r[2]); });
-    P.stars(x + (w - 23) / 2, y + 52, u.star, 3, 1); P.ctx.globalAlpha = 1;
+    P.stars(x + (w - 23) / 2, y + 54, u.star, 3, 1); P.ctx.globalAlpha = 1;
   }
   // ───── 엔진 사건 → 연출
   function cellRect(i) { return { x: 7 + (i % 3) * (CS + 2), y: BOT + TABH + 22 + ((i / 3) | 0) * (CS + 2), s: CS }; }
@@ -651,7 +651,7 @@
         if (G.reward && G.phase === 'win') { META.orig += G.reward.orig; reachSet(G.stage, G.diff, G.reward.wave); } save();
         if (!e.win && UIG) { const gp = S.lastEsc || { x: W / 2, y: BOT - 20 }; S.endBeat = { t0: S.t, x: gp.x, y: gp.y }; S.hstop = S.t + 0.45; S.shake = S.t + 0.5; snd('boom'); sfx('boom', gp.x, gp.y - 6, { sc: 2.4 }); sfx('smoke', gp.x, gp.y - 4, { sc: 2, delay: 0.18 }); sfx('death_dust', gp.x - 14, gp.y, { sc: 1.6, delay: 0.1 }); sfx('death_dust', gp.x + 14, gp.y, { sc: 1.6, delay: 0.16 });
           S.dly = S.dly || []; S.dly.push({ at: S.t + 1.8, fn: () => { snd('lose'); S.modal = { type: 'result', t0: S.t }; S.banner = null; S.toasts = []; } }); }   /* v7.55 오너 12-22 '결과 창이 너무 빨리 뜸' → 끝나는 박자 1.8초 */
-        else { snd(e.win ? 'win' : 'lose'); S.modal = { type: 'result', t0: S.t }; S.banner = null; S.toasts = []; } }   /* B-230: drop toasts on result (escape lines covered DEFEAT title + HUD) */   /* QA 2026-12-09: 결과 창이 뜨면 '뚫렸다' 띠가 결과 창 위 · 단추 아래로 비치던 것 지움 */
+        else { const hq = !e.win && S.lifeQ && S.lifeQ.length ? Math.max(0, S.lifeQ[S.lifeQ.length - 1].at + 0.9 - S.t) : 0, open = () => { snd(e.win ? 'win' : 'lose'); S.modal = { type: 'result', t0: S.t }; S.banner = null; S.toasts = []; }; if (hq > 0) { S.dly = S.dly || []; S.dly.push({ at: S.t + hq, fn: open }); } else open(); } }   /* night 2026-12-23 M-54 D: the last heart lands and breaks before the result window covers it */   /* B-230: drop toasts on result (escape lines covered DEFEAT title + HUD) */   /* QA 2026-12-09: 결과 창이 뜨면 '뚫렸다' 띠가 결과 창 위 · 단추 아래로 비치던 것 지움 */
     }
     G.ev.length = 0;
   }
@@ -904,13 +904,13 @@
       if (S.hudNo && (S.hudNo.k || 'gold') === k && S.t - S.hudNo.t0 < 0.35) { const u = S.t - S.hudNo.t0; red = (u * 12 | 0) % 2 === 0; sx = Math.round(Math.sin(u * 70) * 2); tint = C.r; }
       if (k === 'unit' && S.lands) for (const t of S.lands) { const v = S.t - t; if (v >= 0 && v < 0.22) { const ov = landed().length > G.cap; sc = Math.max(sc, 1 + (ov ? 0.4 : 0.2) * (1 - v / 0.22)); flash = Math.max(flash, 1 - v / 0.22); if (ov) red = true; } }
       for (const f of S.cfly) { const v = S.t - f.t0 - 0.5; if (k === 'gold' && v >= 0 && v < 0.12) sc = Math.max(sc, 1 + 0.15 * (1 - v / 0.12)); }
-      const crisis = k === 'lives' && G.lives === 1 && G.phase !== 'over';
+      const crisis = k === 'lives' && G.lives >= 1 && G.lives <= 2 && G.phase !== 'over', cp = G.lives === 1 ? 1.1 : 1.6, cw = G.lives === 1 ? 1 : 0.5;   /* night 2026-12-23 M-54 (8): danger breath starts at 2 lives (half strength, 1.6s), 1 life as before */
       if (!IGH && !P.nine('../g/hud_plate', x + sx, 3, w, 17)) P.rect(x + sx, 3, w, 17, '#2a1d14');
-      if (red || crisis) { ctx.globalAlpha = crisis ? 0.25 + 0.3 * Math.max(0, 1 - (S.t % 1.1) / 0.4) : 0.4; P.rect(x + 3 + sx, 5, w - 6, 13, '#e2574f'); ctx.globalAlpha = 1; }
+      if (red || crisis) { ctx.globalAlpha = Math.max(red ? 0.4 : 0, crisis ? (0.25 + 0.3 * Math.max(0, 1 - (S.t % cp) / 0.4)) * cw : 0); P.rect(x + 3 + sx, 5, w - 6, 13, '#e2574f'); ctx.globalAlpha = 1; }
       if (flash) { ctx.globalAlpha = flash * 0.35; P.rect(x + 3 + sx, 5, w - 6, 13, '#fff8e0'); ctx.globalAlpha = 1; }
       if (S.hudTip && S.hudTip.k === k && S.t - S.hudTip.t0 < 2.2) { ctx.globalAlpha = 0.25; P.rect(x + 3, 5, w - 6, 13, '#ffffff'); ctx.globalAlpha = 1; }
       const hb = k === 'lives' && S.hudFx && S.hudFx.some(f => f.k === 'lives' && f.d < 0 && S.t - f.t0 >= 0 && S.t - f.t0 < 0.28);
-      const hs = crisis ? (ph => 1 + 0.4 * Math.max(0, 1 - ph / 0.14) + 0.25 * Math.max(0, 1 - Math.abs(ph - 0.26) / 0.1))(S.t % 1.1) : 1; if (crisis) tint = '#ff7a70';
+      const hs = crisis ? (ph => 1 + cw * (0.4 * Math.max(0, 1 - ph / 0.14) + 0.25 * Math.max(0, 1 - Math.abs(ph - 0.26) / 0.1)))(S.t % cp) : 1; if (crisis && G.lives === 1) tint = '#ff7a70';
       const gw = IGH ? 12 + P.tw(s) : 0, gx = IGH ? Math.round(x + (w - gw) / 2) : 0;   /* v7.46 칸 상자가 없는 띠: 아이콘 + 숫자 묶음을 칸 가운데로(qa_align5) */
       const ix = (IGH ? gx : x + 5) + sx, iw = 10, iy = 6.5; if (!hb) { if (hs > 1.001) { ctx.save(); ctx.translate(ix + iw / 2, iy + 5); ctx.scale(hs, hs); ctx.translate(-ix - iw / 2, -iy - 5); } GPIC('hi_' + icon, ix, iy, iw, 10); if (hs > 1.001) ctx.restore(); }
       const tx0 = x + 16 + sx, tcx = IGH ? gx + 12 + P.tw(s) / 2 + sx : (tx0 + x + w - 4) / 2; if (sc > 1.001) { ctx.save(); ctx.translate(tcx, 11.5); ctx.scale(sc, sc); ctx.translate(-tcx, -11.5); } P.text(s, tcx, 7, tint, { a: 'c', ol: 'full' }); if (sc > 1.001) ctx.restore();
@@ -1637,7 +1637,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.65', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.66', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
