@@ -1394,8 +1394,10 @@
   }
   function drawModal() {
     const M0 = S.modal; if (!M0) { S.modalRef = null; return; } if (S.modalRef !== M0) { S.modalRef = M0; S.modalT = S.t; }
-    const mk = M0.type === 'absorb' ? 1 : easeB((S.t - S.modalT) / 0.16), ctx0 = P.ctx; ctx0.save(); if (mk !== 1) { const sc = 0.9 + 0.1 * mk; ctx0.translate(W / 2, H * 0.45); ctx0.scale(sc, sc); ctx0.translate(-W / 2, -H * 0.45); }   /* 창이 열릴 때 0.16초 동안 살짝 커지며 자리 잡음 */
-    try { drawModalIn(); } finally { ctx0.restore(); }
+    const ko = M0.out != null && M0.type === 'quit' ? (S.t - M0.out) / 0.12 : 0; if (ko >= 1) { S.modal = null; S.modalRef = null; return; }   /* night 2026-12-23 M-55 C: the pause window closes in 0.12s (shrinks to 0.94 and fades) instead of vanishing in one frame */
+    const mk = M0.type === 'absorb' ? 1 : easeB((S.t - S.modalT) / 0.16), ctx0 = P.ctx; if (M0.type === 'quit') { const da = 0.55 * Math.min(1, (S.t - S.modalT) / 0.13) * (1 - ko); P.rect(0, 0, W, H, 'rgba(10,6,14,' + da.toFixed(3) + ')'); M0.dim = 0.001; }   /* M-55 A: the dark layer fades in over 0.13s to 0.55 (was 0.78 from the first frame); drawn before the window scale so it always covers the screen */
+    ctx0.save(); if (ko > 0) { const sc = 1 - 0.06 * ko; ctx0.translate(W / 2, H * 0.45); ctx0.scale(sc, sc); ctx0.translate(-W / 2, -H * 0.45); ctx0.globalAlpha = 1 - ko; } else if (mk !== 1) { const sc = 0.9 + 0.1 * mk; ctx0.translate(W / 2, H * 0.45); ctx0.scale(sc, sc); ctx0.translate(-W / 2, -H * 0.45); }   /* 창이 열릴 때 0.16초 동안 살짝 커지며 자리 잡음 */
+    try { drawModalIn(); } finally { ctx0.restore(); } if (ko > 0) { P.hits.length = 0; P.hit(0, 0, W, H, () => { }); }   /* no second press while closing */
   }
   function drawModalIn() {
     const M = S.modal; if (!M) return; const p0 = G && G.pending[0];
@@ -1441,7 +1443,7 @@
       rowT('가진 기원석 ' + META.orig, x + w / 2, yy, 16, C.dim, { a: 'c' });
       const by = y + ph + 8; if (nb) { P.text('지금 열 수 있는 성장 ' + nb + '개', W / 2, by, '#7ed06a', { a: 'c' }); P.btn(x, by + 13, 98, 24, '성장 트리', { icon: 'tree', col: 'blue', fn: () => { G = null; S.modal = null; S.screen = 'tree'; }, z: 5 }); P.btn(x + 102, by + 13, 98, 24, '로비로', { col: 'green', fn: () => { G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); }
       else P.btn(x + 40, by + 4, 120, 24, '로비로', { col: 'green', fn: () => { G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 });
-    } else if (M.type === 'quit') { overlay(); if (UIG) { P.panel(45, 140, 180, 130, '#3b3142'); winT('멈춤', 45, 140, 180, '#f2d27a'); P.btn(90, 174, 90, 20, '속도 ×' + S.speed, { col: 'gray', fn: () => { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; }, z: 5 }); } else P.panel(45, 190, 180, 70, '#3b3142'); P.text(G && G.phase === 'battle' ? '나가면 이 전투는 처음부터 다시' : '로비로 나갈까요? (이어하기 가능)', W / 2, UIG ? 212 : 206, C.tx, { a: 'c', vc: true }); P.btn(53, 230, 80, 22, '나가기', { col: 'red', fn: () => { saveT = -9; autosave(); G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 230, 80, 22, '계속', { col: 'green', fn: () => { S.modal = null; }, z: 5 });
+    } else if (M.type === 'quit') { overlay(M.dim || 0.55); if (UIG) { P.panel(45, 140, 180, 130, '#3b3142'); winT('멈춤', 45, 140, 180, '#f2d27a'); P.btn(90, 174, 90, 20, '속도 ×' + S.speed, { col: 'gray', fn: () => { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; }, z: 5 }); } else P.panel(45, 190, 180, 70, '#3b3142'); P.text(G && G.phase === 'battle' ? '나가면 이 전투는 처음부터 다시' : '로비로 나갈까요? (이어하기 가능)', W / 2, UIG ? 212 : 206, C.tx, { a: 'c', vc: true }); P.btn(53, 230, 80, 22, '나가기', { col: 'red', fn: () => { saveT = -9; autosave(); G = null; S.modal = null; S.screen = 'lobby'; }, z: 5 }); P.btn(138, 230, 80, 22, '계속', { col: 'green', fn: () => { M.out = S.t; }, z: 5 });
     } else if (M.type === 'odds') { overlay(); const x = 12, y = 60, w = 246; P.panel(x, y, w, 300, '#3b3142'); winT('등급 확률', x, y, w); let yy = y + 34;
       for (let g = 4; g >= 0; g--) { const open = g === 0 || G.has('g' + g); P.inset(x + 12, yy, w - 24, 16, '#241d2b'); P.rect(x + 14, yy + 3, 3, 10, D.GCOL[g]); rowT(D.GRADES[g], x + 21, yy, 16, D.GCOL[g]); rowT(open ? gradeOdds(g).toFixed(2) + '%' : '잠김 · 성장 트리에서 열기', x + 64, yy, 16, open ? C.tx : C.dim); yy += 18; }
       yy += 4; for (const L of ['· 등급 확률은 성장 트리 연구로 올려요', (D.DICE ? '· 등급은 소환될 때 정해져요' : '· 등급은 그 복권에서 처음 나올 때 정해져요'), '· 흡수하면 레벨만 올라요']) yy += P.wrap(L, x + 14, yy, Math.min(w - 28, 170), C.dim) + 1; yy += 3;
@@ -1632,7 +1634,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.61', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.62', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
@@ -1913,8 +1915,7 @@
     S.conf = S.conf.filter(c => S.t - c.t0 < c.d);
     if (S.toast && S.modal && S.modal.type !== 'absorb') S.toast = null; if (S.toast && G && G.phase === 'battle' && (D.waveKind(G.wave).boss || D.waveKind(G.wave).judge)) S.toast = null;   /* v7.50 B-231 ①: 보스 · 심판 웨이브가 시작되면 소환 이름표를 지움(위 보스 이름판 밑에 흐린 정보 창이 남던 것) */   /* v7.11 QA: 창(코어 · 승리 …)이 열리면 등장 이름표를 지움 — 360 화면에서 '코어' 제목과 이름표 글자가 겹침 */
     const T = S.toast; if (T) { const k = S.t - T.t0; if (k > 1.8) S.toast = null; else if (k >= 0) { const al = k < 0.12 ? k / 0.12 : k > 1.3 ? 1 - (k - 1.3) / 0.5 : 1, col = D.GCOL[T.g], w = Math.max(P.tw(T.s), P.tw(T.sub || '')) + 22, cx = W / 2, cy = FY + 44; ctx.globalAlpha = Math.max(0, al);
-        if (T.g >= 1) for (let i = 0; i < 12; i++) { const a = i * 0.5236 + k * 0.8, r0 = 12, r1 = 22 + T.g * 6; for (let r = r0; r < r1; r += 2) P.rect(cx + Math.cos(a) * r * 1.8, cy + 8 + Math.sin(a) * r * 0.9, 1, 1, col); }
-        P.rect(cx - w / 2, cy, w, 24, 'rgba(15,11,19,0.9)'); P.frame(cx - w / 2, cy, w, 24, col); P.frame(cx - w / 2 - 1, cy - 1, w + 2, 26, C.line); P.text(T.s, cx, cy + 3, T.g ? col : C.tx, { a: 'c' }); P.text(T.sub || '', cx, cy + 13, C.dim, { a: 'c' }); ctx.globalAlpha = 1; } }
+        if (!P.nine('ig5_row', cx - w / 2, cy, w, 24)) { P.rect(cx - w / 2, cy, w, 24, 'rgba(15,11,19,0.9)'); P.frame(cx - w / 2, cy, w, 24, col); }   /* night 2026-12-23: summon name plate = the drawn row plate (was a code box with dotted rays) */ P.text(T.s, cx, cy + 3, T.g ? col : C.tx, { a: 'c' }); P.text(T.sub || '', cx, cy + 13, C.dim, { a: 'c' }); ctx.globalAlpha = 1; } }
     if (!META.tut && G.wave === 1 && G.phase === 'prep' && !S.modal && !S.banner && !(UIG && S.ab)) { const st = S.tutMsg = UIG ? tutDice() : D.DRAW3 ? tutDraw() : tutGo() ? '④ 더 긁을 수 없어요 · 오른쪽 아래 [전투 시작]!' : G.stat.scr === 0 ? '① 복권 9칸 중 3칸을 골라 긁어요(한 칸마다 골드)' : !G.ticket.done && Object.keys(G.ticket.grp).some(f => { const q = G.ticket.grp[f]; return q.cur && q.cur.filter(id => G.unit(id)).length === 2 && G.ticket.cells.some(x => !x.open && (x.sym === f || x.sym === 'joker')); }) ? '★ 같은 그림 하나 더 긁으면 전직!' : G.units.length < 2 ? '② 한 복권에서 같은 그림 3칸 = 전직(2성)' : S.sel || S.tip ? '③ 유닛을 끌면 자리 이동 · 다른 유닛 위에 놓으면 흡수' : '④ 유닛을 눌러 보거나, 준비되면 [전투 시작]'; const w = P.tw(st) + 14, y = FY + FH - (UIG ? 30 : 18), bob = Math.floor(S.t * 2) % 2; if (!P.nine('r_tut', ((W - w) >> 1) - 4, y - bob - 1, w + 8, 16)) P.panel((W - w) >> 1, y - bob, w, 14, '#2d4a3a', '#7ed06a'); P.text(st, W / 2, y + 3 - bob, '#1f3a1a', { a: 'c' }); }
     /* v6.74 B-168 토스트는 drawModal 뒤(맨 위 층)에서 그림 — 2차 검토: 결과 창 밑에 깔려 잘림 */
   }
