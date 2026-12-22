@@ -80,6 +80,39 @@
       const t = nudgeLeftAfter > 0 ? teaseFor(fr, i, P) : { p: 0, want: null }, s = chooseSide(state, i, t.p, t.want, P, rng); state.side[i] = s.j;   // 그 주사위 옆면만 새로
       return { i, dir, known, face: f, oldFace: oldF, add, fam: add ? (cnt >= 2 && f !== oldF ? f : m.fam) : null, kind: m.kind, n: m.n, fr, sd: state.side.map((j, k) => state.dice[k][j]), tease: s.tease };
     },
+    // ───── v4(오너 2026-12-22 — 옆면 · 숨은 면 없음 · 넛지 = 주사위 하나 더 굴림). 확률은 결과 종류로 바로 정함(데이터 값 D.DICE_R4 · D.DICE_NU4).
+    //   면 수가 늘어난 계열(코어 · 트리)은 그만큼 더 자주 맞음: 6계열이 한 면씩이면 배율 1, 같은 계열 면이 많을수록 맞을 확률 · 그 계열이 뽑힐 몫이 커짐.
+    params4(D) { return { PAIR4: (D.DICE_R4 || {}).pair, JACK4: (D.DICE_R4 || {}).jack, NNONE: (D.DICE_NU4 || {}).none, NPAIR: (D.DICE_NU4 || {}).pair, CAP: D.DICE_PCAP, PAIR: D.DICE_PAIR, TRIPLE: D.DICE_TRIPLE }; },
+    share(faces) { const c = {}; for (const f of faces) c[f] = (c[f] || 0) + 1 / faces.length; return c; },
+    // 굴림: 결과 종류(다 다름 · 2개 · 잭팟)를 확률로 먼저 → 2개면 자리(1-2 · 1-3 · 2-3)를 고르게 섞고 → 계열은 면 몫에 비례
+    roll4(dice, P, rng, force) {
+      const S = dice.map(DiceRule.share), fams = [...new Set(dice.flat())], cap = P.CAP == null ? 0.85 : P.CAP;
+      const pp = (i, j) => fams.reduce((s, f) => s + (S[i][f] || 0) * (S[j][f] || 0), 0);
+      const PR = [[0, 1], [0, 2], [1, 2]], w2 = PR.map(([i, j]) => pp(i, j)), m2 = 6 * w2.reduce((a, b) => a + b, 0) / 3;
+      const w3 = fams.map(f => (S[0][f] || 0) * (S[1][f] || 0) * (S[2][f] || 0)), m3 = 36 * w3.reduce((a, b) => a + b, 0);
+      const pJ = Math.min(cap, (P.JACK4 || 0) * m3), pP = Math.min(Math.max(0, 0.95 - pJ), (P.PAIR4 || 0) * m2);
+      const wpick = (items, ws) => { const t = ws.reduce((a, b) => a + b, 0); if (!(t > 0)) return null; let r = rng() * t; for (let k = 0; k < items.length; k++) { r -= ws[k]; if (r < 0) return items[k]; } return items[items.length - 1]; };
+      const faceOf = (i, ok) => { let a = idxOf(dice[i], ok); if (!a.length) a = idxOf(dice[i], () => true); return pick(a, rng); };
+      const u = rng(); let kind = u < pJ ? 'triple' : u < pJ + pP ? 'pair' : 'none';
+      if (force === 'pair' && kind === 'none') kind = 'pair';
+      const front = [0, 0, 0]; let pos = null;
+      if (kind === 'triple') { const f = wpick(fams, w3); if (f == null) kind = 'pair'; else for (let i = 0; i < 3; i++) front[i] = faceOf(i, x => x === f); }
+      if (kind === 'pair') { pos = wpick(PR, w2) || PR[(rng() * 3) | 0]; const [i, j] = pos, k = 3 - i - j, f = wpick(fams, fams.map(x => (S[i][x] || 0) * (S[j][x] || 0))) || dice[i][0];
+        front[i] = faceOf(i, x => x === f); front[j] = faceOf(j, x => x === f); front[k] = faceOf(k, x => x !== f); }
+      if (kind === 'none') { front[0] = faceOf(0, () => true); const f0 = dice[0][front[0]]; front[1] = faceOf(1, x => x !== f0); const f1 = dice[1][front[1]]; front[2] = faceOf(2, x => x !== f0 && x !== f1); }
+      const fr = front.map((j, i) => dice[i][j]), m = match(fr);
+      return { front, fr, kind: m.kind, fam: m.n >= 2 ? m.fam : null, n: m.n, units: m.n >= 3 ? P.TRIPLE : m.n === 2 ? P.PAIR : 0, pos, p: { pair: pP, jack: pJ } };
+    },
+    // 넛지 = 넛지 주사위(4번째) 하나를 더 굴림. 다 다름 → 앞의 셋 중 하나와 같으면 2개(NNONE) · 2개 → 짝 계열이면 잭팟(NPAIR) · 잭팟이면 못 굴림(null)
+    nudge4(fr, nfaces, P, rng) {
+      const m = match(fr); if (m.n >= 3) return null;
+      const T = m.n === 2 ? [m.fam] : [...new Set(fr)], S = DiceRule.share(nfaces), cap = P.CAP == null ? 0.85 : P.CAP;
+      const sh = T.reduce((s, f) => s + (S[f] || 0), 0), base = T.length / 6, p = Math.min(cap, (m.n === 2 ? P.NPAIR : P.NNONE) * (base ? sh / base : 0));
+      let hit = rng() < p, a = idxOf(nfaces, x => hit === T.includes(x)); if (!a.length) { hit = !hit; a = idxOf(nfaces, x => hit === T.includes(x)); }
+      const j = pick(a, rng), f = nfaces[j], fr4 = fr.concat([f]), m4 = match(fr4);
+      const add = hit ? (m.n === 2 ? (P.TRIPLE - P.PAIR) : P.PAIR) : 0;
+      return { j, face: f, hit, add, fam: hit ? f : null, from: m.kind, kind: m4.kind, n: m4.n, p };
+    },
   };
   root.DiceRule = DiceRule;
   if (typeof module !== 'undefined' && module.exports) module.exports = DiceRule;

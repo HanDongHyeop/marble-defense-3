@@ -478,6 +478,12 @@
   D.TGT_FRONT = 1; D.TGT_BACK = 8;   /* v6.99 오너 12-15: 유닛 공격 대상 = 가장 앞(성문 쪽) 적 우선 · 유닛 뒤로 TGT_BACK 넘게 넘어간 적은 못 때림(뒤를 돌 수 없음). 0 = 옛 '가장 가까운 적' */
   D.DICE_SHUFFLE = 1;   /* v6.98 오너 12-15: 결과를 규칙 순서로 정한 뒤 왼 · 가운데 · 오른 자리에 섞어 놓음(미끼 · 짝이 늘 오른쪽에만 생기지 않게) */
   D.DICE_V3 = 1; D.DICE_P2 = 0.20; D.DICE_P3 = 0.05; D.DICE_Q = 0.20; D.DICE_TEASE2 = 0.30; D.DICE_TEASE3 = 0.05; D.DICE_HID3 = 0; D.DICE_PCAP = 0.85;
+  /* v7.55 주사위 v4(오너 2026-12-22 — 검증표 F12-5 · 보고 autodev/오너수정_20261222_보고.md). DICE_V4 = 1이면 V3 대신:
+     ① 옆면 · 숨은 면 없음 — 굴림 결과 종류를 바로 확률로(DICE_R4: 2개 = pair · 잭팟 = jack, 나머지 = 셋 다 다름). 2개 자리(1-2 · 1-3 · 2-3)는 고르게 섞음
+     ② 넛지 = 넛지 주사위 하나 더 굴림. 소환 못 한 굴림마다 넛지 포인트 +1(최대 DICE_NP_NEED) · 가득이면 넛지 1번(포인트 0으로).
+        셋 다 다름 → 앞 셋 중 하나와 같으면 2개(DICE_NU4.none) · 2개 → 짝 계열이면 잭팟(DICE_NU4.pair, +1명) · 이미 잭팟이면 못 굴림
+     ③ 면이 늘어난 계열(코어 · 트리)은 그만큼 자주 — dice5.js roll4 · nudge4. 값 근거 = autodev/log/dice4_20261222.md(battle5 시드 1000 · 2000 × 6조건 × 30판: 옛 V3 190승 → v4 197승) */
+  D.DICE_V4 = 1; D.DICE_R4 = { pair: 0.35, jack: 0.02 }; D.DICE_NU4 = { none: 0.5, pair: 0.3 }; D.DICE_NP_NEED = 3;
   D.DICE_W1_NUDGE = 1; D.DICE_SAFE_LOCK = 0;   /* 웨이브 1 유닛 손잡이(B-196 ④ — Slotbound 웨이브 1 = 1명): W1_NUDGE 0 = 웨이브 1은 넛지 없음 · SAFE_LOCK 1 = '유닛 0이면 꼭 2개' 보장으로 맞춘 굴림은 넛지로 더 못 얻음 */
   /* v7.03 B-197 ③ 주사위 판 경제(자동 개발 20261215_1642 c2, autodev/log/dice_20261214.md 7절). 주사위 판은 Slotbound처럼 골드가 곧 유닛이라(전투 전 남은 골드 17 · 카드 판 63~300) 카드 판보다 쉬운 스테이지는 약하고 어려운 스테이지는 셌음(봇 160판: 초원 쉬움 118 대 144 · 화산 보통 66 대 47).
      ① DICE_GOLD_W = 주사위 판 웨이브 골드 +10 — 카드 판에서 금화 그림이 주던 몫을 웨이브 골드로 옮김(05 전환표 2절). 쉬운 스테이지 유닛이 모자라던 것을 메움(웨이브 2 유닛 1명 이하 10% → 4%)
@@ -492,7 +498,7 @@
   D.DICE_CORE_NO = ['big', 'noblank', 'twin', 'line', 'regular', 'joker', 'freshen', 'first', 'four', 'picky', 'peekone', 'feat', 'refund', 'lastfree', 'golden', 'triple'];
   D.DICE_FACE_CORE = 2;
   for (const f of D.FAMS6) D.CORE['dc_' + f] = { name: D.FAM[f].name + ' 면', d: '주사위마다 ' + D.FAM[f].name + ' 면 +' + D.DICE_FACE_CORE, dice: 1, fam: f };
-  D.CORE.dnudge = { name: '한 번 더 밀기', d: '웨이브마다 넛지 +1', dice: 1 };
+  D.CORE.dnudge = { name: '한 번 더 밀기', d: '웨이브마다 넛지 +1', dice: 1 };   /* v7.55 주사위 v4: '꽝 굴림마다 넛지 포인트 +2'(아래 DICE_V4 줄에서 글을 바꿈) */
   D.DICE_TREE = {
     sp_peek:  { name: '주력 면', d: '판에서 처음 소환한 계열의 면이 주사위마다 1개 늘어남', eff: 'main' },
     sp_lunch: { name: '보조 면', d: '두 번째로 소환한 계열의 면이 주사위마다 1개 늘어남', eff: 'sub' },
@@ -513,6 +519,7 @@
   for (const f of D.FAMS6) D.CORE['dc2_' + f] = { name: D.FAM[f].name + ' 면 Ⅱ', d: '주사위마다 ' + D.FAM[f].name + ' 면 +' + D.DICE_FACE_CORE + ' 더', dice: 1, fam: f };
   D.CORE.dfree = { name: '공짜 굴림', d: '웨이브마다 첫 굴림 값 0', dice: 1 };
   D.CORE.dback = { name: '넛지 돌려받기', d: '웨이브마다 처음 빗나간 넛지를 한 번 돌려받음', dice: 1 };
+  if (D.DICE_V4) { D.CORE.dnudge.d = '꽝 굴림마다 넛지 포인트 +2'; D.CORE.dback.d = '웨이브마다 처음 빗나간 넛지의 포인트를 돌려받음'; D.DICE_TREE_ALT.sp_up = { name: '넛지 포인트 −1', d: '넛지에 필요한 포인트가 1 줄어듦', eff: 'nudge' }; }   /* v7.55 주사위 v4 */
   D.CORE.dgold = { name: '금테 주사위', d: '처음 소환한 계열의 유닛이 한 등급 높게 나옴(열어 둔 등급까지)', dice: 1 };
   D.DICE_TREE_CORE = { c_freshen: 'dc2_knight', c_joker: 'dc2_fire', c_peekone: 'dc2_frost', c_golden: 'dc2_mech', c_picky: 'dc2_storm', c_refund: 'dc2_sword', c_four: 'dnudge', c_feat: 'dfree', c_lastfree: 'dback', c_triple: 'dgold' };
   for (const id in D.DICE_TREE_CORE) D.CORE[D.DICE_TREE_CORE[id]].node = id;

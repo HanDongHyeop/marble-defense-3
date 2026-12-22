@@ -161,7 +161,7 @@
     }
     // ───── v6.93 B-196 ② 주사위 소환(D.DICE — 규칙 = _기획/복권바운드/04_주사위_소환_규칙_초안.md 0절). 화면 없음(시안 확인 뒤)
     //   주사위 = { faces: [계열…], front: 앞면 번호, rot: 앞면 둘레 돌림 0~3 }. 면 i의 이웃 = i±1 · i±2(6면이면 정육면체 그대로 — 맞은편 = i+3), 둘레 순서 [위 · 오른쪽 · 아래 · 왼쪽]
-    newDice() { this.dice = [0, 1, 2].map(() => { const f = D.FAMS6.slice(); for (let i = f.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [f[i], f[j]] = [f[j], f[i]]; } return { faces: f, front: 0, rot: 0 }; }); this.roll = null; this.nudgeUsed = 0; this.diceMain = null; this.diceSub = null; }
+    newDice() { const mk = () => { const f = D.FAMS6.slice(); for (let i = f.length - 1; i > 0; i--) { const j = (this.rnd() * (i + 1)) | 0; [f[i], f[j]] = [f[j], f[i]]; } return { faces: f, front: 0, rot: 0 }; }; this.dice = [0, 1, 2].map(mk); if (D.DICE_V4) { this.ndie = mk(); this.np = 0; }   /* v7.55 주사위 v4: 넛지 주사위(4번째) · 넛지 포인트 */ this.roll = null; this.nudgeUsed = 0; this.diceMain = null; this.diceSub = null; }
     dieNb(n, i) { const a = [(i + 1) % n, (i + 2) % n, (i + n - 2) % n, (i + n - 1) % n]; return i % 2 ? a.reverse() : a; }   /* 홀수 면은 둘레 순서를 뒤집어야 모든 면이 같은 손잡이(정육면체에서 확인 — test_dice5) */
     dieAt(d, pos) { if (pos === 'f') return d.front; const K = { u: 0, r: 1, d: 2, l: 3 }; return this.dieNb(d.faces.length, d.front)[(K[pos] + d.rot) % 4]; }   /* 그 자리(f · u · r · d · l)에 있는 면 번호 */
     diceView() { return (this.dice || []).map((d, i) => { const sp = D.DICE_SIDE[i]; return { front: d.faces[d.front], side: d.faces[(D.DICE_V2 || D.DICE_V3) && d.side != null ? d.side : this.dieAt(d, sp)], sidePos: sp, knownDir: { l: 'r', d: 'u', r: 'l' }[sp], n: d.faces.length }; }); }   /* knownDir = 보이는 옆면이 앞으로 오는 넛지 방향 */
@@ -183,7 +183,7 @@
     rollCost() { if (this.core('dfree') && this.scrWave === 0) return 0;   /* v7.01 B-197 ④ 코어 「공짜 굴림」 */ return this.freeNext ? 0 : D.DICE_COST[Math.min(this.scrWave, D.DICE_COST.length - 1)]; }
     canRoll() { if (!this.dice) return 'off'; if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (this.units.length > this.cap) return 'cap'; if (!this.freeNext && this.scrWave >= this.rollMax()) return 'max'; if (this.gold < this.rollCost()) return 'gold'; return ''; }
     nudgeMax() { const tn = D.diceTree && D.diceTree('nudge'); return D.DICE_NUDGE + (tn && this.has(tn) ? 1 : 0) + (this.core('dnudge') ? 1 : 0); }   /* v6.95 B-196 ③ 트리 '넛지 +1'(D.DICE_TREE) · 코어 '한 번 더 밀기' */
-    canNudge() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.nudgeUsed >= this.nudgeMax()) return 'none'; return ''; }   /* 그 웨이브에 굴린 주사위에만(지난 웨이브 주사위를 공짜로 다시 맞추지 못하게). 한도 초과여도 됨(오너 0절 6) */
+    canNudge() { if (D.DICE_V4) return this.canNudge4(); if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.nudgeUsed >= this.nudgeMax()) return 'none'; return ''; }   /* 그 웨이브에 굴린 주사위에만(지난 웨이브 주사위를 공짜로 다시 맞추지 못하게). 한도 초과여도 됨(오너 0절 6) */
     diceSummon(f, k, R) { const gold = this.core('dgold') && (!this.diceMain || this.diceMain === f); for (let q = 0; q < k; q++) { let g = this.rollGrade(); if (gold) g = Math.min(this.maxGrade(), g + 1);   /* v7.01 B-197 ④ 코어 「금테 주사위」: 주력 계열(처음 소환한 계열) 등급 +1, 열어 둔 등급까지 */ if (this.fateUp) { g = Math.min(Math.max(this.maxGrade(), g), g + this.fateUp); this.fateUp = 0; } const u = this.addUnit(f, g, -1); R.units.push(u.id); } R.got += k; if (k) this.diceFamGot(f); }
     diceFamGot(f) {   /* v6.95 B-196 ③ 트리 '주력 면' · '주력 면 Ⅱ' · '보조 면' · '보조 면 Ⅱ'(D.DICE_TREE): 그 판에서 처음 소환한 계열 = 주력, 두 번째로 소환한 다른 계열 = 보조 — 정해지는 순간 그 계열 면을 늘림(판 동안 그대로) */
       const T = k => { const n = D.diceTree && D.diceTree(k); return n && this.has(n); };
@@ -194,6 +194,7 @@
       const why = this.canRoll(); if (why) return { ok: false, why };
       const cost = this.rollCost(); this.gold -= cost; if (this.freeNext) { if (this.freeMore) this.freeMore--; else this.freeNext = false; } else this.scrWave++;
       const s0 = this.scr; this.scr++; this.stat.scr++;
+      if (D.DICE_V4) return this.rollDice4(cost, s0);   /* v7.55 주사위 v4(오너 2026-12-22) */
       if (D.DICE_V3) return this.rollDice3(cost, s0);   /* v6.97 굴림 · 넛지 v3(오너 2026-12-15) */
       for (const d of this.dice) { d.front = (this.rnd() * d.faces.length) | 0; d.rot = (this.rnd() * 4) | 0; }
       let safe = false; if (!this.units.length && this.diceMatch().n < 2) { safe = true; const d0 = this.dice[0], d2 = this.dice[2], s = d0.faces[d0.front], idx = d2.faces.map((x, j) => j).filter(j => d2.faces[j] === s); if (idx.length) d2.front = this.pick(idx); }   /* 유닛이 하나도 없으면 이번 굴림은 꼭 2개 맞춤(전투는 유닛이 있어야 시작 — 카드 뽑기와 같은 보장) */
@@ -209,7 +210,7 @@
       return { ok: true, cost, res: R };
     }
     nudge(i, dir) {   /* 주사위 i를 dir(u · d · l · r) 쪽으로 한 칸 굴림 — 위로 = 아랫면이 앞으로 · 왼쪽으로 = 오른쪽 면이 앞으로. 그 굴림에서 맞춘 최고 개수보다 늘면 추가 소환(이미 나온 유닛은 그대로) */
-      const why = this.canNudge(); if (why) return { ok: false, why }; const d = this.dice[i]; if (!d || !{ u: 1, d: 1, l: 1, r: 1 }[dir]) return { ok: false, why: 'arg' };
+      const why = this.canNudge(); if (why) return { ok: false, why }; if (D.DICE_V4) return this.nudge4();   /* v7.55 v4: 방향 없음 — 넛지 주사위 하나 더 굴림 */ const d = this.dice[i]; if (!d || !{ u: 1, d: 1, l: 1, r: 1 }[dir]) return { ok: false, why: 'arg' };
       if (D.DICE_V3) return this.nudge3(i, dir, d);
       if (D.DICE_V2) return this.nudge2(i, dir, d);
       const K = { u: 0, r: 1, d: 2, l: 3 }, opp = { u: 'd', d: 'u', l: 'r', r: 'l' }, old = d.front, nf = this.dieAt(d, opp[dir]);
@@ -260,8 +261,38 @@
       this.emit({ t: 'nudge', i, dir, face: r.face, fam: r.fam || this.diceMatch().f, same: r.n, add, units: R.units.slice(k0), side: r.sd[i] });
       return { ok: true, hit: add > 0, add, face: r.face };
     }
+    // ───── v7.55 주사위 v4(오너 2026-12-22 — D.DICE_V4 = 1, 생성기 = js/dice5.js roll4 · nudge4). 옆면 없음 · 넛지 = 넛지 주사위(this.ndie) 하나 더 굴림.
+    //   넛지 포인트 this.np: 소환 못 한 굴림마다 +npGain()(최대 npNeed()) · 가득이면 그 웨이브 마지막 굴림에 넛지 1번(포인트 0으로) · 잭팟이면 못 굴림 · 한 굴림에 넛지 한 번
+    npNeed() { const tn = D.diceTree && D.diceTree('nudge'); return Math.max(1, (D.DICE_NP_NEED || 3) - (tn && this.has(tn) ? 1 : 0)); }
+    npGain() { return 1 + (this.core('dnudge') ? 1 : 0); }
+    canNudge4() { if (!this.dice || this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (!this.roll || this.roll.wave !== this.wave) return 'noroll'; if (this.wave === 1 && !D.DICE_W1_NUDGE) return 'w1'; if (this.roll.nd) return 'done'; if (this.diceMatch().n >= 3) return 'jack'; if ((this.np || 0) < this.npNeed()) return 'np'; return ''; }
+    rollDice4(cost, s0) {
+      const safe = !this.units.length, r = root.DiceRule.roll4(this.dice.map(d => d.faces), root.DiceRule.params4(D), this.rnd, safe ? 'pair' : null);   /* 유닛이 하나도 없으면 꼭 2개(전투는 유닛이 있어야 시작) */
+      this.dice.forEach((d, i) => { d.front = r.front[i]; d.side = null; d.rot = 0; });
+      const R = { wave: this.wave, fam: r.fam, same: r.n, best: r.n, got: 0, units: [], nudge: [], safe, pos: r.pos, nd: null };
+      this.diceSummon(r.fam, r.units, R);
+      const np0 = this.np || 0; if (!r.units) this.np = Math.min(this.npNeed(), np0 + this.npGain());   /* 소환 실패 = 넛지 포인트 */
+      this.roll = R; this.stat.dice = (this.stat.dice || 0) + 1; this.stat['dsame' + r.n] = (this.stat['dsame' + r.n] || 0) + 1;
+      this.emit({ t: 'dice', faces: r.fr.slice(), sides: [null, null, null], fam: r.fam, same: r.n, got: R.got, units: R.units.slice(), cost, np: this.np, np0, pos: r.pos });
+      if (D.CORE_AT.some(a => a > s0 && a <= this.scr) && this.cores.length < 4 + this.diff) {
+        const pool = Object.keys(D.CORE).filter(k => !this.core(k) && (!D.CORE[k].node || this.has(D.CORE[k].node)) && !(D.DICE_CORE_NO || []).includes(k)), opts = [];
+        while (opts.length < 3 && pool.length) opts.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]);
+        if (opts.length) this.pending.push({ type: 'core', opts }); else { this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1 }); } }
+      return { ok: true, cost, res: R };
+    }
+    nudge4() {
+      if (!this.ndie) this.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 };
+      const fr = this.dice.map(x => x.faces[x.front]), st = this.diceMatch().n, r = root.DiceRule.nudge4(fr, this.ndie.faces, root.DiceRule.params4(D), this.rnd); if (!r) return { ok: false, why: 'jack' };
+      this.np = 0; this.ndie.front = r.j; const R = this.roll; R.nd = { face: r.face, hit: r.hit, n: r.n }; this.nudgeUsed++;
+      if (!r.hit && this.core('dback') && this.dbackWave !== this.wave) { this.dbackWave = this.wave; this.np = this.npNeed(); }   /* 코어 「넛지 돌려받기」: 웨이브 첫 빗나간 넛지의 포인트를 돌려받음 */
+      const k0 = R.got; if (r.add) this.diceSummon(r.fam, r.add, R); if (r.n > R.best) R.best = r.n; R.nudge.push({ i: 3, face: r.face, add: r.add, hit: r.hit });
+      this.stat.nudge = (this.stat.nudge || 0) + 1; if (r.add) this.stat.nudgeHit = (this.stat.nudgeHit || 0) + 1; this.stat['nudgeS' + st] = (this.stat['nudgeS' + st] || 0) + 1; if (r.add) this.stat['nudgeH' + st] = (this.stat['nudgeH' + st] || 0) + 1;
+      this.emit({ t: 'nudge', i: 3, face: r.face, fam: r.fam || this.diceMatch().f, same: r.n, add: r.add, hit: r.hit, from: st, units: R.units.slice(k0), v4: true });
+      return { ok: true, hit: r.hit, add: r.add, face: r.face, n: r.n };
+    }
     addFaces(f, k, which, why) {   /* 면 수 늘리기(트리 · 코어 — 오너 0절 1 · 5): 주사위마다 그 계열 면 k개를 더하고 면 순서를 다시 섞음(판 동안 그대로). v6.95: 지금 앞면 그림은 그대로 둠(굴린 결과 · 넛지가 흔들리지 않게) */
       if (!this.dice) return; for (const i of which || [0, 1, 2]) { const d = this.dice[i], was = d.faces[d.front], ws = d.side != null ? d.faces[d.side] : null; for (let q = 0; q < (k || 2); q++) d.faces.push(f); const a = d.faces; for (let x = a.length - 1; x > 0; x--) { const j = (this.rnd() * (x + 1)) | 0; [a[x], a[j]] = [a[j], a[x]]; } d.front = Math.max(0, a.indexOf(was)); if (ws != null) d.side = a.findIndex((x, j) => j !== d.front && x === ws); }   /* v6.96: 보이는 옆면 그림도 그대로 */
+      if (this.ndie && !which) { for (let q = 0; q < (k || 2); q++) this.ndie.faces.push(f); }   /* v7.55 v4: 넛지 주사위도 같은 면 수 */
       this.emit({ t: 'dicefaces', f, k: k || 2, why: why || '' });
     }
     odds(g) { return g >= 1 && this.has('g' + g) ? D.G_RES[g][(this.has('r' + g + 'a') ? 1 : 0) + (this.has('r' + g + 'b') ? 1 : 0) + (this.has('r' + g + 'c') ? 1 : 0)] : 0; }   /* 등급 확률(%) = 트리에서 연 것 + 연구 단계 */
@@ -619,9 +650,9 @@
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave']) o[k] = this[k]; return JSON.stringify(o); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np']) o[k] = this[k]; return JSON.stringify(o); }
     static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
-      if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); } else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
+      if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); if (D.DICE_V4 && !g.ndie) { g.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 }; g.np = g.np || 0; } }   /* v7.55 옛 저장 = 넛지 주사위 새로 */ else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
       g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }
