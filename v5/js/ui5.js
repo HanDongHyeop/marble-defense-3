@@ -852,7 +852,24 @@
       gDraw(im, q.x - w / 2, q.y - h / 2, w, h, k ? 1 : 0.85); if (k) pic('c_' + k, q.x, q.y, on && u < 0.25 ? 16 : 14);
       if (on || sel) { ctx.globalCompositeOperation = 'lighter'; gDraw(im, q.x - w / 2, q.y - h / 2, w, h, on ? 1 - u / 0.5 : 0.45); ctx.globalCompositeOperation = 'source-over'; }
       const n = k ? left(k) : null; if (n != null && side) { const s2 = String(n); P.tiny(s2, q.r ? q.x - SW / 2 - 0.5 - P.tinyW(s2) : q.x + SW / 2 + 0.5, q.y - 2.5, '#fff'); }
-      P.hits.push({ x: side ? q.x - 20.5 : q.x - 10 /* centred on the socket, covers the number beside it; the part outside the screen is harmless */, y: q.y - 9.5, w: side ? 41 : 20, h: 19, on: true, z: 2, label: '코어 칸 ' + (k || '빈 ' + i), fn: () => { const kk = k || 'empty'; S.itip = null; S.ctip = S.ctip && S.ctip.k === kk && (k || S.ctip.i === i) && S.t - S.ctip.t0 < 1 ? null : { k: kk, i, x: q.x, y: COREPOS === 'top' ? q.y + 60 : y0 - 2 /* above the tray: never covers SUMMON or the n/limit label */, t0: S.t }; snd('card'); } }); } }
+      const pf = side && D.DICE_ECO2 && (k === 'crown' ? G.crownFam : k === 'ban' ? G.banNext : null); if (pf) { const ex = q.r ? q.x - SW / 2 - 5 : q.x + SW / 2 + 5; miniDie(pf, ex, q.y, 11, 1); if (k === 'ban') P.iconC('ban', ex, q.y, 1, false); }   /* v7.70 고른 그림을 소켓 옆에(왕관 = 자주 나옴 · 도장 = 다음 굴림에 안 나옴) */
+      if (k === 'ban' && !on && cpickOk('ban') && G.roll) { ctx.globalCompositeOperation = 'lighter'; gDraw(im, q.x - w / 2, q.y - h / 2, w, h, 0.16 + 0.14 * Math.sin(S.t * 4)); ctx.globalCompositeOperation = 'source-over'; }   /* 이번 웨이브에 아직 쓸 수 있음 = 은은히 숨 쉼 */
+      P.hits.push({ x: side ? q.x - 20.5 : q.x - 10 /* centred on the socket, covers the number beside it; the part outside the screen is harmless */, y: q.y - 9.5, w: side ? 41 : 20, h: 19, on: true, z: 2, label: '코어 칸 ' + (k || '빈 ' + i), fn: () => { const kk = k || 'empty'; S.itip = null; if (cpickOk(kk)) { S.ctip = null; S.modal = { type: 'cpick', core: kk }; snd('card'); return; } S.ctip = S.ctip && S.ctip.k === kk && (k || S.ctip.i === i) && S.t - S.ctip.t0 < 1 ? null : { k: kk, i, x: q.x, y: COREPOS === 'top' ? q.y + 60 : y0 - 2 /* above the tray: never covers SUMMON or the n/limit label */, t0: S.t }; snd('card'); } }); } }
+  /* v7.70 owner 2026-12-23 'pick the symbol yourself like Slotbound': worn crown (any time in prep) and ban seal (once a wave, only symbols showing on the dice now). Opened by tapping the socket; crown also opens right after it is gained */
+  function cpickOk(k) { return !!(D.DICE_ECO2 && D.DICE_V4 && G.phase === 'prep' && (k === 'crown' ? G.core('crown') : k === 'ban' && G.canBan() === '')); }
+  function miniDie(f, cx, cy, sz, al) { const d = GI('die_C'), em = GI('em_' + f); if (!d) return; const w = sz, h = sz * d.height / d.width, g = DGEO.C; gDraw(d, cx - w / 2, cy - h / 2, w, h, al); if (em) { const eh = h * 0.5, ew = eh * em.width / em.height; gDraw(em, cx - w / 2 + w * g.f[0] - ew / 2, cy - h / 2 + h * g.f[1] - eh / 2, ew, eh, al); } }   /* the same drawn die as the reel, small */
+  function drawCorePick(M) {
+    const crown = M.core === 'crown', C0 = D.CORE[M.core], x = 25, w = 220, h = 236, y = Math.max(TOP + 8, Math.round((BOT - h) / 2)), opts = crown ? D.FAMS6 : G.banOpts(); if (M.sel === undefined) M.sel = crown ? G.crownFam : opts.length === 1 ? opts[0] : null;
+    P.panel(x, y, w, h, '#3b3142'); pic('c_' + M.core, x + 26, y + 22, 24); winT(C0.name, x, y + 2, w, '#e6dcff');
+    rowT(crown ? '자주 나올 그림을 고르세요' : '다음 굴림에서 뺄 그림을 고르세요', x + w / 2, y + 36, 14, C.tx, { a: 'c' });
+    D.FAMS6.forEach((f, i) => { const tx = x + 14 + (i % 3) * 65, ty = y + 56 + ((i / 3) | 0) * 68, on = opts.includes(f), sel = M.sel === f, dn = on && pressedOn('그림 ' + f) ? 1 : 0, al = on ? 1 : 0.35;
+      P.nine(sel ? 'lb4_sq_on' : 'ig5_inset', tx, ty + dn, 62, 64, on ? 1 : 0.6); miniDie(f, tx + 31, ty + 20 + dn, 26, al);
+      rowT(D.FAM[f].name, tx + 31, ty + 33 + dn, 12, on ? (sel ? '#ffffff' : C.tx) : '#7d7488', { a: 'c' });
+      const p = crown ? G.faceOdds(f, M.sel) : 0; rowT(crown ? (100 * p).toFixed(0) + '%' : on ? (sel ? '안 나옴' : '나온 그림') : '-', tx + 31, ty + 44 + dn, 12, crown ? (sel ? '#8fe07a' : C.dim) : sel ? '#ff9a8a' : on ? C.dim : '#7d7488', { a: 'c' });
+      P.hits.push({ x: tx, y: ty, w: 62, h: 64, on: true, z: 5, label: '그림 ' + f, fn: () => { if (!on) { noTap('그림 ' + f); return; } M.sel = f; snd('card'); } }); });
+    P.btn(x + 16, y + h - 38, 90, 24, crown && M.first ? '나중에' : '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 6 });
+    P.btn(x + w - 106, y + h - 38, 90, 24, crown ? '이걸로' : '빼기', { col: 'green', on: M.sel != null, fn: () => { if (M.sel == null) return; if (crown) G.setCrown(M.sel); else G.setBan(M.sel); S.modal = null; }, z: 6 });
+  }
   function drawTrayG() {
     const ctx = P.ctx, y0 = BOT, prep = G.phase === 'prep', A = S.dAnim;
     /* v7.44 오너 2차 '월계관 · 황금 장식 올드' → 통짜 판 그림(tray.png: 갈색 나무 + 금테 + 월계관 '소환' 머리판 + 백합 깃발 · 등불) 대신 무광 자주 키트 조각(lb4_*)을 같은 자리에 깜.
@@ -1337,7 +1354,7 @@
     ctx.globalAlpha = al; if (!(P.IG5 && P.nine('ig5_lcd', x - 4, y - 4, w + 8, h + 8, al))) { ctx.globalAlpha = 0.92 * al; P.rect(x, y, w, h, '#17131c'); ctx.globalAlpha = al; P.frame(x, y, w, h, col); P.frame(x - 1, y - 1, w + 2, h + 2, C.line); } ctx.globalAlpha = al; P.text(name, x + 5, y + 3, col);   /* v7.67: on-the-spot description sits on the drawn LCD plate in the new screen */ P.wrap(desc, x + 5, y + 14, w - 10, C.tx); ctx.globalAlpha = 1; return true;
   }
   function drawMiniTips() {
-    if (S.ctip) { const nx = (D.CORE_AT || []).find(a => a > G.scr), o = S.ctip.k === 'empty' ? { name: '빈 코어 칸', d: G.cores.length >= 4 + (G.diff || 0) || !nx ? '이번 판에 더 고를 코어 없음' : '굴림 ' + (nx - G.scr) + '번 뒤 하나 고름 · 코어는 주사위를 바꿈' } : D.CORE[S.ctip.k]; if (!o || !miniTip(S.ctip, o.name, o.d + (S.ctip.k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : S.ctip.k === 'crown' && G.crownFam ? ' → ' + D.FAM[G.crownFam].name : S.ctip.k === 'ban' && G.banFam ? ' → ' + D.FAM[G.banFam].name : ''), C.p)) S.ctip = null; }
+    if (S.ctip) { const nx = (D.CORE_AT || []).find(a => a > G.scr), o = S.ctip.k === 'empty' ? { name: '빈 코어 칸', d: G.cores.length >= 4 + (G.diff || 0) || !nx ? '이번 판에 더 고를 코어 없음' : '굴림 ' + (nx - G.scr) + '번 뒤 하나 고름 · 코어는 주사위를 바꿈' } : D.CORE[S.ctip.k]; if (!o || !miniTip(S.ctip, o.name, o.d + (S.ctip.k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : ''), C.p)) S.ctip = null; }
     if (S.itip) { const o = S.itip.k === 'empty' ? { name: '빈 아이템 칸', d: '상점에서 산 아이템이 놓임 · 아이템은 전투를 도움' } : D.ITEM[S.itip.k], n = G.item(S.itip.k); if (!o || !miniTip(S.itip, o.name + (n > 1 ? ' ×' + n : ''), o.d, C.g)) S.itip = null; }
   }
   // 상점 탭: 아래 영역이 통째로 상점으로 바뀐다(전장은 그대로 보임 · 닫으면 다시 복권 판)
@@ -1474,7 +1491,8 @@
       P.text('흔적 · 레벨은 그대로 따라갑니다', W / 2, 290, C.dim, { a: 'c' });
     } else if (M.type === 'core' || M.type === 'awake') { overlay(); const p = p0; if (!p) { S.modal = null; return; } const isC = p.type === 'core'; if (!p.opts || !p.opts.length) { G.resolve(0); S.modal = null; return; }   /* v6.23 고를 것이 없는 창(옛 저장)은 열지 않고 넘김(B-078) */
       P.text(isC ? '코어' : '각성', W / 2, 60, '#b98af0', { a: 'c', f: 'big', ol: 'full' }); P.text(isC ? (D.DICE ? '소환 규칙을 하나 고르세요' : '복권 규칙을 하나 고르세요') : '하나를 고르세요', W / 2, 80, C.tx, { a: 'c' });
-      p.opts.forEach((k, i) => { const o = isC ? D.CORE[k] : D.AWAKE[k], y = 96 + i * 48; P.panel(15, y, 240, 44, '#3b3142', '#b98af0'); P.inset(19, y + 4, 36, 36, '#1a1520'); if (isC) pic('c_' + k, 37, y + 22, 32); else P.iconC('star', 37, y + 22, 3, true); P.inset(58, y + 3, 193, 16, '#241d2b'); rowT(fitT(o.name, 183), 64, y + 3, 16, C.y); { const L = wrapL(o.d, 186).slice(0, 2); L.forEach((ln, q) => rowT(q === 1 && wrapL(o.d, 186).length > 2 ? fitT(ln + '…', 186) : ln, 62, y + 21 + q * 10, 10, C.tx)); } P.hit(15, y, 240, 44, () => { G.resolve(i); S.modal = null; }, 5); });
+      p.opts.forEach((k, i) => { const o = isC ? D.CORE[k] : D.AWAKE[k], y = 96 + i * 48; P.panel(15, y, 240, 44, '#3b3142', '#b98af0'); P.inset(19, y + 4, 36, 36, '#1a1520'); if (isC) pic('c_' + k, 37, y + 22, 32); else P.iconC('star', 37, y + 22, 3, true); P.inset(58, y + 3, 193, 16, '#241d2b'); rowT(fitT(o.name, 183), 64, y + 3, 16, C.y); { const L = wrapL(o.d, 186).slice(0, 2); L.forEach((ln, q) => rowT(q === 1 && wrapL(o.d, 186).length > 2 ? fitT(ln + '…', 186) : ln, 62, y + 21 + q * 10, 10, C.tx)); } P.hit(15, y, 240, 44, () => { G.resolve(i); S.modal = isC && k === 'crown' && D.DICE_ECO2 ? { type: 'cpick', core: 'crown', first: 1 } : null; }, 5); });   /* v7.70 낡은 왕관을 얻으면 바로 그림 고르기 */
+    } else if (M.type === 'cpick') { overlay(); drawCorePick(M);
     } else if (M.type === 'absorb') { P.hits.length = 0; P.hit(0, 0, W, H, () => { }); P.rect(0, 0, W, abY0(), 'rgba(10,6,14,0.45)'); if (!S.ab || S.ab.phase !== 'pick') { S.modal = null; return; } drawAbPanel();
     } else if (M.type === 'reward') {   /* v7.57 M-58 (B-216): rest 0.4s before open, then title > subtitle > panel > rows > damage > button in order, 0.12s close. Positions and alpha only, no new art */
       const R = G.reward, ctx = P.ctx, ko = M.out != null ? Math.min(1, (S.t - M.out) / 0.12) : 0, k = S.t - M.t0, cl = v => Math.max(0, Math.min(1, v)), ga = 1 - ko, oy = -6 * ko;
@@ -1533,7 +1551,7 @@
       if (!L.length) rowT('아직 유닛이 없어요 · [굴리기]', x + w / 2, yy, 16, C.dim, { a: 'c' });
       P.btn(x + w / 2 - 40, y + hh - 34, 80, 20, '닫기', { col: 'gray', fn: () => { S.modal = null; }, z: 5 });
     } else if (M.type === 'bag') { overlay(); const x = 12, w = 246, ic = {}; for (const k of G.items) ic[k] = (ic[k] || 0) + 1;   /* v7.60 줄 높이 = 내용만큼(설명이 길면 두 줄) · 넘치면 '… n개 더' · 창 높이도 내용만큼 */
-      const rows = []; for (const k of G.cores) { const d = D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : k === 'crown' && G.crownFam ? ' → ' + D.FAM[G.crownFam].name : k === 'ban' && G.banFam ? ' → ' + D.FAM[G.banFam].name : ''), L = wrapL(d, w - 24 - 34).slice(0, 2); rows.push({ core: k, name: D.CORE[k].name, L, h: 6 + 11 + L.length * 10 + 3 }); }
+      const rows = []; for (const k of G.cores) { const d = D.CORE[k].d + (k === 'picky' && G.picky ? ' → ' + D.FAM[G.picky].name : k === 'crown' && G.crownFam ? ' → ' + D.FAM[G.crownFam].name : k === 'ban' && G.banNext ? ' → ' + D.FAM[G.banNext].name : ''), L = wrapL(d, w - 24 - 34).slice(0, 2); rows.push({ core: k, name: D.CORE[k].name, L, h: 6 + 11 + L.length * 10 + 3 }); }
       for (const k in ic) rows.push({ item: k, name: D.ITEM[k].name + (ic[k] > 1 ? ' ×' + ic[k] : ''), d: D.ITEM[k].d, h: 20 });
       const maxH = H - 110; let used = 0, nshow = 0; for (const r of rows) { if (used + r.h + 2 > maxH - 34 - 44 - (nshow < rows.length - 1 ? 14 : 0)) break; used += r.h + 2; nshow++; }
       const hh = 34 + Math.max(20, used + (nshow < rows.length ? 14 : 0)) + 44, y = Math.max(40, Math.round((H - hh) / 2) - 10); P.panel(x, y, w, hh, '#3b3142'); winT('코어 · 아이템', x, y, w, '#b98af0'); let yy = y + 34;
@@ -1700,7 +1718,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.69', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.70', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;

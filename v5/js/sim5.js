@@ -270,21 +270,21 @@
     rollDice4(cost, s0) {
       const R0 = {};
       const safe = !this.units.length, wf = this.wf || (this.wf = {}); wf.rolls = (wf.rolls || 0) + 1; this.rollN = (this.rollN || 0) + 1;
-      let faces = this.dice.map(d => d.faces); const sealF = this.sealNext; this.sealNext = null;
-      if (sealF && faces.every(a => a.includes(sealF))) faces = faces.map(a => a.concat(a.filter(x => x === sealF), a.filter(x => x === sealF)));   /* v7.56 혈통의 인장: 흡수된 계열 3배 */
+      let faces = this.dice.map(d => d.faces); const sealF = this.sealNext; this.sealNext = null; const banF = this.banNext; this.banNext = null; if (banF) faces = faces.map(a => this.wFaces(a, banF, true));   /* v7.70 금지 도장: 이번 굴림만 그 그림이 안 나옴 */
+      if (sealF && faces.every(a => a.includes(sealF))) faces = faces.map(a => a.concat(a.filter(x => x === sealF), a.filter(x => x === sealF)));   /* v7.56 혈통의 인장: 흡수된 계열 3배 */ faces = faces.map(a => this.wFaces(a));   /* v7.70 낡은 왕관: 고른 그림 +5%p */
       const r = root.DiceRule.roll4(faces, root.DiceRule.params4(D), this.rnd, safe ? 'pair' : null);   /* 유닛이 하나도 없으면 꼭 2개(전투는 유닛이 있어야 시작) */
       const fr = r.fr.slice(); let n = r.n, fam = r.fam; const fire = [];
       if (D.DICE_ECO2) { const M = () => { const c = {}; for (const f of fr) c[f] = (c[f] || 0) + 1; let ff = null, nn = 0; for (const k in c) if (c[k] > nn) { nn = c[k]; ff = k; } n = nn; fam = nn >= 2 ? ff : null; };
         /* 조커(씨앗 · 와일드카드 · 검은 쪽지 · 찢어진 쪽지): 주사위 하나가 다른 그림을 따라감 */
         const pj = (this.core('seed') ? D.DICE_JOKER.seed : 0) + (this.core('wild') ? D.DICE_JOKER.wild : 0), forceJ = (this.core('black') && wf.rolls === 1) || (this.core('torn') && this.rollN % D.DICE_TORN === 0);
         if (n < 3 && (forceJ || (pj && this.rnd() < pj))) { if (n === 2) { const k = fr.findIndex(f => f !== fam); fr[k] = fam; } else { const j = (this.rnd() * 3) | 0, o = [0, 1, 2].filter(x => x !== j); fr[j] = fr[this.pick(o)]; } M(); R0.joker = true; fire.push(forceJ ? (this.core('black') && wf.rolls === 1 ? 'black' : 'torn') : this.core('wild') ? 'wild' : 'seed'); }
-        if (n === 1 && this.core('cherry') && wf.rolls === 1) { fr[2] = fr[0]; M(); fire.push('cherry'); }
-        else if (n === 1 && this.core('fang') && !wf.fang) { wf.fang = true; fr[2] = fr[1]; M(); fire.push('fang'); }
+        if (n === 1 && this.core('cherry') && wf.rolls === 1 && this.rnd() < D.DICE_CHERRY) { fr[2] = fr[0]; M(); fire.push('cherry'); }
+        else if (n === 1 && this.core('fang') && !wf.fang && this.rnd() < D.DICE_FANG) { wf.fang = true; fr[2] = fr[1]; M(); fire.push('fang'); }
         if (n === 2 && this.core('torch') && !wf.torch) { wf.torch = true; const k = fr.findIndex(f => f !== fam), a = this.dice[k].faces, hit = this.rnd() < a.filter(x => x === fam).length / a.length; if (hit) { fr[k] = fam; M(); } fire.push('torch'); }
       }
       this.dice.forEach((d, i) => { let j = d.faces.indexOf(fr[i]); if (j < 0) j = 0; d.front = j; d.side = null; d.rot = 0; });
       let units = n >= 3 ? D.DICE_TRIPLE : n === 2 ? D.DICE_PAIR : 0;
-      if (units && D.DICE_ECO2) { if (n >= 3 && this.core('anvil') && !wf.anvil) { wf.anvil = true; units++; fire.push('anvil'); } if (R0.joker && this.core('wild')) units++; if (this.core('echo') && this.lastFam === fam) { units++; fire.push('echo'); } }
+      if (units && D.DICE_ECO2) { if (this.core('anvil') && !wf.anvil) { wf.anvil = true; units++; fire.push('anvil'); } if (R0.joker && this.core('wild')) units++; if (this.core('echo') && this.lastFam === fam) { units++; fire.push('echo'); } }
       const R = Object.assign(R0, { wave: this.wave, fam, same: n, best: n, got: 0, units: [], nudge: [], safe, pos: r.pos, nd: null }); r.fr = fr; r.n = n; r.fam = fam; r.units = units;
       const lever = this.core('dgold') && D.DICE_ECO2 && this.rollN % D.DICE_LEVER === 0; if (lever && units) fire.push('dgold');
       this.diceSummon(fam, units, R, { gold: lever, best2: R.joker && this.core('smile') && !wf.smile }); if (R.joker && units && this.core('smile') && !wf.smile) { wf.smile = true; fire.push('smile'); }   /* v7.68 Slotbound text: ONE unit rolls its grade twice, one unit per wave (was: every unit of every joker summon) */
@@ -308,9 +308,10 @@
       if (!this.ndie) this.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 };
       const fr = this.dice.map(x => x.faces[x.front]), st = this.diceMatch().n, P4 = root.DiceRule.params4(D), wf = this.wf || (this.wf = {}), fire = [];
       if (D.DICE_ECO2 && this.core('candle')) { P4.NNONE += D.DICE_CANDLE; P4.NPAIR += D.DICE_CANDLE; fire.push('candle'); }   /* v7.56 광대의 촛불 */
-      let r = root.DiceRule.nudge4(fr, this.ndie.faces, P4, this.rnd); if (!r) return { ok: false, why: 'jack' };
-      if (D.DICE_ECO2 && !r.hit && this.core('recoil') && !wf.recoil) { wf.recoil = true; r = root.DiceRule.nudge4(fr, this.ndie.faces, P4, this.rnd) || r; fire.push('recoil'); }   /* v7.56 반동축: 빗나가면 한 번 더 */
-      const np1 = this.np; this.np = 0; this.ndie.front = r.j; const R = this.roll; R.nd = { face: r.face, hit: r.hit, n: r.n }; this.nudgeUsed++;
+      const nf = this.wFaces(this.ndie.faces);
+      let r = root.DiceRule.nudge4(fr, nf, P4, this.rnd); if (!r) return { ok: false, why: 'jack' };
+      if (D.DICE_ECO2 && !r.hit && this.core('recoil') && !wf.recoil) { wf.recoil = true; r = root.DiceRule.nudge4(fr, nf, P4, this.rnd) || r; fire.push('recoil'); }   /* v7.56 반동축: 빗나가면 한 번 더 */
+      const np1 = this.np; this.np = 0; this.ndie.front = Math.max(0, this.ndie.faces.indexOf(r.face)); const R = this.roll; R.nd = { face: r.face, hit: r.hit, n: r.n }; this.nudgeUsed++;
       if (!r.hit && this.core('dback') && this.dbackWave !== this.wave) { this.dbackWave = this.wave; this.np = this.npNeed(); fire.push('dback'); }   /* 코어 「예비 전지」(옛 넛지 돌려받기): 웨이브 첫 빗나간 넛지의 포인트를 돌려받음 */
       if (D.DICE_ECO2) { const T = k => { const id = D.diceTree && D.diceTree(k); return id && this.has(id); };
         if (r.hit) { if (this.core('crest') && !wf.crest) { wf.crest = true; this.np = np1; fire.push('crest'); } if (r.n >= 3 && T('ncart')) { this.gold += 15; this.emit({ t: 'gain', i: -1, k: 'gold', v: 15 }); } }
@@ -321,12 +322,13 @@
       this.emit({ t: 'nudge', i: 3, face: r.face, fam: r.fam || this.diceMatch().f, same: r.n, add: r.add, hit: r.hit, from: st, units: R.units.slice(k0), v4: true });
       return { ok: true, hit: r.hit, add: r.add, face: r.face, n: r.n };
     }
-    coreFace(k) {   /* v7.56 낡은 왕관 = 내 부대에 가장 많은 계열 면 +1 · 금지 도장 = 가장 적은 계열 면을 뺌(Slotbound는 손으로 고름 — 우리는 고르는 화면 없이 저절로, 판 동안) */
-      if (!this.dice) return; const cnt = {}; for (const f of D.FAMS6) cnt[f] = 0; for (const u of this.units) if (cnt[u.fam] != null) cnt[u.fam]++;
-      const fs = D.FAMS6.slice().sort((a, b) => k === 'crown' ? cnt[b] - cnt[a] : cnt[a] - cnt[b]), f = fs[0];
-      if (k === 'crown') { this.crownFam = f; this.addFaces(f, 1, null, 'core'); return; }
-      this.banFam = f; for (const d of this.dice.concat(this.ndie ? [this.ndie] : [])) { const was = d.faces[d.front]; if (d.faces.filter(x => x !== f).length >= 2) d.faces = d.faces.filter(x => x !== f); const j = d.faces.indexOf(was); d.front = j >= 0 ? j : 0; }
-      this.emit({ t: 'dicefaces', f, k: -1, why: 'ban' }); }
+    /* v7.70 오너 2026-12-23: 낡은 왕관 · 금지 도장 = Slotbound처럼 그림을 직접 고름(옛 v7.56: 저절로 면 +1 · 판 내내 뺌) */
+    wFaces(a, ban, only) { if (ban) { const b = a.filter(x => x !== ban); if (b.length >= 2) a = b; } if (only || !D.DICE_ECO2 || !this.crownFam || !this.core('crown') || !a.includes(this.crownFam)) return a; const [p, q] = D.DICE_CROWN, o = []; for (const f of a) for (let i = 0; i < (f === this.crownFam ? p : q); i++) o.push(f); return o; }
+    faceOdds(fam, crown) { const c0 = this.crownFam; if (crown) this.crownFam = crown; const a = this.wFaces(this.dice[0].faces); this.crownFam = c0; return a.filter(x => x === fam).length / a.length; }   /* 고르는 화면의 % */
+    setCrown(f) { if (!this.core('crown') || !D.FAMS6.includes(f)) return false; this.crownFam = f; this.emit({ t: 'corefire', k: 'crown' }); return true; }
+    canBan() { if (!this.core('ban') || !this.dice) return 'none'; if (this.phase !== 'prep') return 'phase'; if (this.wf && this.wf.ban) return 'used'; return ''; }
+    banOpts() { return [...new Set(this.dice.map(d => d.faces[d.front]))]; }   /* Slotbound: '현재 슬롯의 심볼 하나' = 지금 주사위에 보이는 그림만 */
+    setBan(f) { if (this.canBan() || !this.banOpts().includes(f)) return false; (this.wf || (this.wf = {})).ban = true; this.banNext = f; this.emit({ t: 'corefire', k: 'ban' }); return true; }
     addFaces(f, k, which, why) {   /* 면 수 늘리기(트리 · 코어 — 오너 0절 1 · 5): 주사위마다 그 계열 면 k개를 더하고 면 순서를 다시 섞음(판 동안 그대로). v6.95: 지금 앞면 그림은 그대로 둠(굴린 결과 · 넛지가 흔들리지 않게) */
       if (!this.dice) return; for (const i of which || [0, 1, 2]) { const d = this.dice[i], was = d.faces[d.front], ws = d.side != null ? d.faces[d.side] : null; for (let q = 0; q < (k || 2); q++) d.faces.push(f); const a = d.faces; for (let x = a.length - 1; x > 0; x--) { const j = (this.rnd() * (x + 1)) | 0; [a[x], a[j]] = [a[j], a[x]]; } d.front = Math.max(0, a.indexOf(was)); if (ws != null) d.side = a.findIndex((x, j) => j !== d.front && x === ws); }   /* v6.96: 보이는 옆면 그림도 그대로 */
       if (this.ndie && !which) { for (let q = 0; q < (k || 2); q++) this.ndie.faces.push(f); }   /* v7.55 v4: 넛지 주사위도 같은 면 수 */
@@ -440,7 +442,7 @@
     resolve(choice) {   // 맨 앞 대기 카드 처리
       const p = this.pending[0]; if (!p) return; const u = p.uid && this.unit(p.uid);
       if (p.type === 'promo' && u) { const x = D.LINE[u.fam][u.g].br; if (p.to === 2) { u.star = 2; u.br = choice ? 1 : 0; u.traits.push(x[u.br].t2); this.stat.star2 = (this.stat.star2 || 0) + 1; } else { u.star = 3; u.traits.push(x[u.br].t3); this.stat.star3 = (this.stat.star3 || 0) + 1; } this.emit({ t: 'promo', id: u.id }); }
-      if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; if (k) this.cores.push(k); if (k && D.CORE[k].dice && D.CORE[k].fam) this.addFaces(D.CORE[k].fam, D.DICE_FACE_CORE, null, 'core'); if (k === 'crown' || k === 'ban') this.coreFace(k);   /* v7.56 낡은 왕관 · 금지 도장 */ if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } if (k) this.emit({ t: 'core', k }); }
+      if (p.type === 'core') { const k = p.opts[choice] || p.opts[0]; if (k) this.cores.push(k); if (k && D.CORE[k].dice && D.CORE[k].fam) this.addFaces(D.CORE[k].fam, D.DICE_FACE_CORE, null, 'core'); if (k === 'crown' && !this.crownFam) { const cn = f => this.units.filter(x => x.fam === f).length; this.crownFam = D.FAMS6.slice().sort((a, b) => cn(b) - cn(a))[0]; }   /* v7.70 낡은 왕관: 처음엔 가장 많은 계열, 화면에서 언제든 바꿈(setCrown) */ if (k === 'picky') { const cnt = {}; for (const f of D.FAMS) cnt[f] = this.units.filter(x => x.fam === f).length; this.picky = D.FAMS.slice().sort((a, b) => cnt[a] - cnt[b])[0]; } if (k) this.emit({ t: 'core', k }); }
       if (p.type === 'awake' && u) u.awake.push(p.opts[choice] == null ? p.opts[0] : p.opts[choice]);
       this.pending.shift(); if (u) this.checkPromo(u);
     }
@@ -689,7 +691,7 @@
       this.emit({ t: 'wavewin' });
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
-    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np', 'wf', 'cdisc', 'halfNext', 'sealNext', 'grail', 'lastFam', 'rollN', 'tailRoll', 'crownFam', 'banFam']) o[k] = this[k]; return JSON.stringify(o); }
+    save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np', 'wf', 'cdisc', 'halfNext', 'sealNext', 'grail', 'lastFam', 'rollN', 'tailRoll', 'crownFam', 'banNext']) o[k] = this[k]; return JSON.stringify(o); }
     static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
       if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); if (D.DICE_V4 && !g.ndie) { g.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 }; g.np = g.np || 0; } }   /* v7.55 옛 저장 = 넛지 주사위 새로 */ else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
       g.ev = []; return g; }

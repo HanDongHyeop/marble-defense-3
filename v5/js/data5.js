@@ -540,25 +540,25 @@
      ic = 아이콘(img/i/c_<ic>.png — 카드 판 코어 그림을 같이 씀) · r = Slotbound 등급(C 흔함 · U 고급 · R 희귀 · L 전설) · sb = Slotbound 원래 이름 */
   const V55 = { tree: D.DICE_TREE, tcore: D.DICE_TREE_CORE, nodes: Object.fromEntries(Object.keys(D.CORE).filter(k => D.CORE[k].dice && D.CORE[k].node).map(k => [k, D.CORE[k].node])), names: { dback: [D.CORE.dback.name, D.CORE.dback.d], dgold: [D.CORE.dgold.name, D.CORE.dgold.d] } };   /* v7.55 값(되돌리기 · 옛 시험용 = D.setEco2(0)) */
   Object.assign(D.CORE, {
-    crown:  { name: '낡은 왕관', d: '내 부대에 가장 많은 계열의 면이 주사위마다 +1', dice: 1, ic: 'rich', r: 'C', sb: '낡은 왕관' },
+    crown:  { name: '낡은 왕관', d: '고른 그림이 5% 더 자주 나옴 · 언제든 바꿈', dice: 1, ic: 'rich', r: 'C', sb: '낡은 왕관' },
     rewind: { name: '되감는 시계', d: '꽝이면 다음 굴림 값 −3', dice: 1, ic: 'refund', r: 'U', sb: '되감는 시계' },
     bell:   { name: '뒤틀린 방울', d: '웨이브 첫 굴림이 꽝이면 다음 굴림 공짜', dice: 1, ic: 'first', r: 'C', sb: '뒤틀린 방울' },
     tail:   { name: '욕심쟁이 꼬리', d: '웨이브 세 번째 굴림이 꽝이면 공짜로 다시(최대 2번)', dice: 1, ic: 'freshen', r: 'C', sb: '욕심쟁이 꼬리' },
-    cherry: { name: '쌍둥이 체리', d: '웨이브 첫 굴림이 꽝이면 오른쪽이 왼쪽 그림으로', dice: 1, ic: 'four', r: 'U', sb: '쌍둥이 체리' },
+    cherry: { name: '쌍둥이 체리', d: '첫 굴림이 꽝이면 39%로 오른쪽이 왼쪽 그림으로', dice: 1, ic: 'four', r: 'U', sb: '쌍둥이 체리' },
     seed:   { name: '조커의 씨앗', d: '굴림마다 4.5%로 주사위 하나가 조커(아무 그림)', dice: 1, ic: 'joker', r: 'U', sb: '조커의 씨앗' },
     torn:   { name: '찢어진 쪽지', d: '여섯 번째 굴림마다 조커 1개가 꼭 나옴', dice: 1, ic: 'regular', r: 'U', sb: '찢어진 쪽지' },
     seal:   { name: '혈통의 인장', d: '웨이브 첫 흡수 뒤 다음 굴림은 그 계열 3배', dice: 1, ic: 'amp', r: 'U', sb: '혈통의 인장' },
     echo:   { name: '메아리 등불', d: '바로 전에 소환한 계열로 다시 소환하면 1명 더', dice: 1, ic: 'twin', r: 'U', sb: '메아리 등불' },
     leaf:   { name: '양분의 잎', d: '웨이브 첫 흡수 뒤 다음 굴림 값 절반', dice: 1, ic: 'noblank', r: 'C', sb: '양분의 잎' },
     mirror: { name: '다중의 거울', d: '꽝이면 정수 +1(웨이브마다 한 번)', dice: 1, ic: 'triple', r: 'C', sb: '다중의 거울' },
-    ban:    { name: '금지 도장', d: '가장 적은 계열의 면이 주사위에서 빠짐(판 동안)', dice: 1, ic: 'picky', r: 'C', sb: '금지 도장' },
+    ban:    { name: '금지 도장', d: '지금 그림 하나를 다음 굴림에서 뺌(웨이브 1번)', dice: 1, ic: 'picky', r: 'C', sb: '금지 도장' },
     tooth:  { name: '금니', d: '웨이브 첫 소환 뒤 다음 굴림 공짜', dice: 1, ic: 'lastfree', r: 'U', sb: '금니' },
     grail:  { name: '탐욕의 성배', d: '소환마다 10골드 적립(최대 30) · 꽝이면 잃음', dice: 1, ic: 'golden', r: 'U', sb: '탐욕의 성배' },
     black:  { name: '검은 쪽지', d: '웨이브 첫 굴림에 조커 1개가 꼭 나옴', dice: 1, ic: 'black', r: 'R', sb: '검은 쪽지' },
-    anvil:  { name: '공명의 모루', d: '잭팟이면 1명 더(웨이브마다 한 번)', dice: 1, ic: 'big', r: 'R', sb: '공명의 모루' },
+    anvil:  { name: '공명의 모루', d: '굴려서 소환되면 1명 더(웨이브 1번)', dice: 1, ic: 'big', r: 'R', sb: '공명의 모루' },
     smile:  { name: '조커의 미소', d: '조커 소환 1명은 등급 두 번 뽑아 높은 쪽(웨이브 1번)', dice: 1, ic: 'smile', r: 'U', sb: '조커의 미소' },
     wild:   { name: '와일드카드', d: '굴림마다 6% 확률로 조커 · 조커로 소환되면 1명 더', dice: 1, ic: 'line', r: 'L', sb: '와일드카드' },
-    fang:   { name: '맞물린 송곳니', d: '웨이브 첫 꽝이면 오른쪽이 가운데 그림으로', dice: 1, ic: 'fang', r: 'R', sb: '맞물린 송곳니' },
+    fang:   { name: '맞물린 송곳니', d: '꽝이면 51%로 오른쪽이 가운데 그림으로(웨이브 1번)', dice: 1, ic: 'fang', r: 'R', sb: '맞물린 송곳니' },
     torch:  { name: '마녀의 횃불', d: '웨이브 첫 2개 소환 뒤 남은 주사위 다시 굴림', dice: 1, ic: 'torch', r: 'U', sb: '마녀의 횃불' },
     recoil: { name: '반동축', d: '빗나간 넛지를 한 번 더(웨이브마다 한 번)', dice: 1, r: 'R', sb: '반동축' },
     candle: { name: '광대의 촛불', d: '넛지 주사위에 조커 면 · 적중 +20%p(최대 85%)', dice: 1, r: 'R', sb: '광대의 촛불' },
@@ -573,6 +573,8 @@
   for (const k in D.CORE) if (D.CORE[k].dice) delete D.CORE[k].node;
   for (const id in D.DICE_TREE_CORE) { D.CORE[D.DICE_TREE_CORE[id]].node = id; D.DICE_CORE_POOL.push(D.DICE_TREE_CORE[id]); }
   D.DICE_JOKER = { seed: 0.045, wild: 0.06 }; D.DICE_REWIND = 3; D.DICE_GRAIL = [10, 30]; D.DICE_CANDLE = 0.2; D.DICE_LEVER = 5; D.DICE_TORN = 6;
+  /* v7.70 오너 2026-12-23 '추천대로': Slotbound 세기에 맞춤 — 체리 39%(3×3에서 마지막 릴이 첫 릴을 베껴 줄이 되는 확률) · 송곳니 51%(가운데와 한 칸 바꿔 줄이 되는 확률, 안 되면 안 쓴 것으로 남음) · 왕관 = 고른 그림 +5%p(면 비율 7:5 = 16.7% → 21.9%) */
+  D.DICE_CHERRY = 0.39; D.DICE_FANG = 0.51; D.DICE_CROWN = [7, 5];
   /* 트리 '복권' 구역 4칸(주사위 판) = Slotbound 폭파 구역(슬롯 장치 구역: 폭파 숙련 · 발파 광차) + 넛지 전용 칸 — 예전 '주력 면 · 보조 면'(면 늘리기) 대신 */
   D.DICE_TREE = {
     sp_peek:  { name: '넛지 숙련', d: '넛지가 빗나가면 다음 굴림 값 −5', eff: 'nmaster' },
