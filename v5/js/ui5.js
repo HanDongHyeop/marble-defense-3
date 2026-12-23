@@ -119,11 +119,17 @@
     let k = 0, lift = 0; if (moving && !WALK_V760) { const ph = (((a.wp - c0) / hf) % 1 + 1) % 1, H1 = hpx || 36; k = -Math.min(MV.sway * H1, 0.2 * cyc / 2) / 2 * Math.sin(2 * Math.PI * ph); lift = MV.lift * H1 * (1 - Math.cos(2 * Math.PI * ph)) / 2; }
     const mx = 40 * dtv; a.wk = (a.wk || 0) + (moving ? k - (a.wk || 0) : Math.max(-mx, Math.min(mx, -(a.wk || 0)))); a.wox = (a.wdx || 0) * a.wk; a.woy = (a.wdy || 0) * a.wk - lift;
     return ((Math.floor(a.wp + 1e-6) % n) + n) % n; }
+  /* 2026-12-24 new tone walk (px9.js walk.dx): each frame lasts exactly the distance its planted foot slides back in the drawing, so the foot stays on its ground spot; body bob is in the drawing (no code sway) */
+  function stride9(a, x, y, moving, A, u) { const dtv = Math.min(0.1, Math.max(0, S.t - (a.wt == null ? S.t : a.wt))); a.wt = S.t; const n = A.n, hf = n / 2; let d = a.wx == null ? 0 : Math.hypot(x - a.wx, y - a.wy); a.wx = x; a.wy = y; if (d > 8) d = 0; if (a.wp == null) a.wp = 0; a.wox = a.woy = 0; a.wk = 0;
+    if (moving) { const h0 = Math.floor(a.wp / hf); for (let g = 0; d > 1e-6 && g < 60; g++) { const i = Math.floor(a.wp + 1e-9), st = Math.max(0.5, A.dx[((i % n) + n) % n] * u), need = (i + 1 - a.wp) * st; if (d >= need) { a.wp = i + 1; d -= need; } else { a.wp += d / st; d = 0; } } if (Math.floor(a.wp / hf) !== h0) a.stepT = S.t; a.wrest = false; }
+    else { const tg = Math.round(a.wp / hf) * hf, st = 14 * dtv; a.wp += Math.max(-st, Math.min(st, tg - a.wp)); a.wrest = Math.abs(tg - a.wp) < 0.01; }
+    return ((Math.floor(a.wp + 1e-6) % n) + n) % n; }
   function drawV8(key, x, y, mode, o) {
     { const PX = window.PX8 && window.PX8[key]; if (PX && !PX._v) { PX._v = 1; for (const a in PX) if (PX[a] && PX[a].v && PX[a].src.indexOf('?') < 0) PX[a].src += '?v=' + PX[a].v; }   /* 2026-12-20 폰 캐시: 다시 구운 공격 그림(얼굴 방향)이 옛 그림으로 남지 않게 내용 지문을 붙여 부름 */   /* 2026-12-17 PixelLab 캐릭터(js/px8.js · tools/bake_px8.py): 준비 = 앞모습 숨쉬기 · 전투 = 뒷모습 숨쉬기 / 걷기 / 공격(그린 프레임) — 코드는 자리 · 장 번호만 */
       if (PX) { if (!PX._pre) { PX._pre = 1; for (const a in PX) if (PX[a] && PX[a].src) P.img(PX[a].src); }   /* 처음 그릴 때 대기 · 뒷모습 · 걷기 · 공격 줄 그림을 한꺼번에 미리 부름(준비 화면에서 이미 받아 둠 → 전투 첫 공격에 빈 장 없음) */
-        let A, f; if (mode === 'side' && o.af != null && PX.atk) { A = PX.atk; f = Math.min(A.n - 1, o.af); } else if (mode === 'side' && (o.walk || o.wst) && PX.walk) { A = PX.walk; f = o.wst && !WALK_OLD ? stride(o.wst, o.wxy[0], o.wxy[1], !!o.walk, A.n, strideCyc('u_' + key, SPR_SC * (o.big ? 2 : 1), 34 * SPR_SC * (o.big ? 2 : 1)), strideC0('u_' + key), 34 * SPR_SC * (o.big ? 2 : 1)) : Math.floor((o.t || 0) * A.fps) % A.n; if (o.wst && !WALK_OLD && o.walk) { x += o.wst.wox || 0; y += o.wst.woy || 0; } if (!o.walk && o.wst && (WALK_OLD ? f % (A.n / 2) === 0 : o.wst.wrest)) { A = PX.back || PX.front; f = Math.floor((o.t || 0) * A.fps) % A.n; } }   /* v7.60 걷기 = 움직인 거리로 넘김(stride) · 멈추면 디딘 장까지 마무리한 뒤 쉼 자세 */ else { A = mode === 'side' ? (PX.back || PX.front) : (PX.front || PX.back); f = Math.floor((o.t || 0) * A.fps) % A.n; }
-        const im = A && P.img(A.src); if (im) { const ctx = P.ctx, k = (o.big ? 2 : 1) * (o.field ? 1 : 0.7), s0 = SPR_SC; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); sprite(im, f * A.w, 0, A.w, A.h, 0, 0, A.ax, A.ay, !!o.pxflip, o.alpha, o.sil); SPR_SC = s0; ctx.restore(); return 34 * s0 * k; } } }   /* 2026-12-21 오너 '가까운 적에게 무기 끝이 아니라 옆에서 이펙트': 전투 중 적이 왼쪽에 있으면 좌우를 뒤집어 그쪽을 봄(o.pxflip = drawIt 의 a.fl, ?flipu=0 이면 예전처럼 늘 오른쪽) */   /* 높이 = v8 정지 그림과 같은 값(체력 막대 자리 고정) */
+        let A, f; if (mode === 'side' && o.af != null && PX.atk) { A = PX.atk; f = Math.min(A.n - 1, o.af); } else if (mode === 'side' && (o.walk || o.wst) && PX.walk) { A = PX.walk; f = o.wst && !WALK_OLD && PX.walk.dx ? stride9(o.wst, o.wxy[0], o.wxy[1], !!o.walk, o.pxflip && PX.walkL || PX.walk, SPR_SC * (o.big ? 2 : 1) * PX.walk.s / 2) : o.wst && !WALK_OLD ? stride(o.wst, o.wxy[0], o.wxy[1], !!o.walk, A.n, strideCyc('u_' + key, SPR_SC * (o.big ? 2 : 1), 34 * SPR_SC * (o.big ? 2 : 1)), strideC0('u_' + key), 34 * SPR_SC * (o.big ? 2 : 1)) : Math.floor((o.t || 0) * A.fps) % A.n; if (o.wst && !WALK_OLD && o.walk) { x += o.wst.wox || 0; y += o.wst.woy || 0; } if (!o.walk && o.wst && (WALK_OLD ? f % (A.n / 2) === 0 : o.wst.wrest)) { A = PX.back || PX.front; f = Math.floor((o.t || 0) * A.fps) % A.n; } }   /* v7.60 걷기 = 움직인 거리로 넘김(stride) · 멈추면 디딘 장까지 마무리한 뒤 쉼 자세 */ else { A = mode === 'side' ? (PX.back || PX.front) : (PX.front || PX.back); f = Math.floor((o.t || 0) * A.fps) % A.n; }
+        let own = false; if (o.pxflip && A) { const q9 = A === PX.atk ? PX.atkL : A === PX.walk ? PX.walkL : A === PX.back ? PX.backL : null; if (q9 && P.img(q9.src)) { A = q9; own = true; } }   /* 2026-12-24 new tone units: real left-facing art instead of mirroring (weapon stays in the right hand) */
+        const im = A && P.img(A.src); if (im) { const ctx = P.ctx, k = (o.big ? 2 : 1) * (o.field ? 1 : 0.7), s0 = SPR_SC; if (A.s) SPR_SC *= A.s; ctx.save(); ctx.translate(x, y); ctx.scale(k, k); if (A.s) ctx.imageSmoothingEnabled = true; sprite(im, f * A.w, 0, A.w, A.h, 0, 0, A.ax, A.ay, !!o.pxflip && !own, o.alpha, o.sil); SPR_SC = s0; ctx.restore(); return 34 * s0 * k; } } }   /* 2026-12-21 오너 '가까운 적에게 무기 끝이 아니라 옆에서 이펙트': 전투 중 적이 왼쪽에 있으면 좌우를 뒤집어 그쪽을 봄(o.pxflip = drawIt 의 a.fl, ?flipu=0 이면 예전처럼 늘 오른쪽) */   /* 높이 = v8 정지 그림과 같은 값(체력 막대 자리 고정) */
     const C8 = window.CH8, back = mode === 'side' && C8.back[key], at = back || C8.front[key], im = at && P.img(back ? C8.back_src : C8['front_src_' + key.slice(0, key.indexOf('_'))]); if (!im) return 20;
     const A8 = o.af != null && mode === 'side' && window.ATK8 && window.ATK8[key], ai = A8 && P.img(A8.src);   /* 2026-12-17 오너 확정 공격 모션(그린 프레임, js/atk8.js · tools/bake_atk8.py) — 프레임 번호는 drawIt 가 sim 공격 시각에 맞춰 줌 */
     const ctx = P.ctx, k = (o.big ? 2 : 1) * (o.field ? 1 : 0.7), s0 = SPR_SC; ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
@@ -193,11 +199,11 @@
           if (bk < 0.28) { sil = 'flash'; FLASH_A = bk < 0.1 ? 2 : 2 * (1 - (bk - 0.1) / 0.18); } else if (u.g >= 1) sil = D.GCOL[u.g]; }
         ringFx(x, y, u.star);   /* 발밑 그림자 삭제(2026-12-02: 타일이 아니라 의미 없음) */
         const hop = 0;   /* 전투 시작 때 폴짝 뛰지 않고 바로 옆모습으로 */
-        if (!battle) { const sd = SIDE[art]; if (FACE_SE()) { if (DIR[art] && DIR[art].se) P.img(DIR[art].se.src); } else if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
+        if (!battle) { fx9Load(u, a); const sd = SIDE[art]; if (FACE_SE()) { if (DIR[art] && DIR[art].se) P.img(DIR[art].se.src); } else if (sd) { if (sd.atk) P.img(sd.atk.src); if (sd.walk) P.img(sd.walk.src); } }   /* 전투 그림 미리 불러 두기 */
         const sideNow = battle && (G.t >= D.UNIT_WAIT / D.speedMul(G.wave) || (a.atk != null && S.t - a.atk < 0.6));   /* 전투 시작 뒤 기다리는 동안은 앞모습 → 기다린 다음 옆으로 돌고 이동(먼저 쏘게 된 유닛만 바로 돎) */
         let af = null; if (A8u && battle && !dead && sideNow) { const r = atkTime(u, A8u);   /* 2026-12-17 그린 공격 모션: 맞는 장(hit) = sim 공격 순간. 그 전 예비 동작은 다음 공격까지 남은 시간(u.cd)으로 미리 재생 */
           if (a.atkG != null && G.t - a.atkG >= 0 && G.t - a.atkG < r.dur - r.hitT) af = Math.min(A8u.n - 1, A8u.hit + Math.floor((G.t - a.atkG) / r.ts * A8u.fps));
-          else if (!u.mv && u.tx != null && u.cd > 0 && u.cd <= r.hitT && Math.hypot(u.x - u.tx, (u.y - u.ty) * D.LAT) <= u.rng) af = windF((r.hitT - u.cd) / r.hitT, A8u.hit); }
+          else if (!u.mv && u.tx != null && u.cd > 0 && u.cd <= r.hitT && Math.hypot(u.x - u.tx, (u.y - u.ty) * D.LAT) <= u.rng) { const q9 = (r.hitT - u.cd) / r.hitT; if (A8u.tm) { af = 0; while (af + 1 < A8u.hit && A8u.tm[af + 1] <= q9) af++; if (u.cd <= 0.075 * (S.speed || 1)) fx9Pre(u, a, x, y); } else af = windF(q9, A8u.hit); } }
         if (bsq) { ctx.save(); ctx.translate(x, y); ctx.scale(bsq[0], bsq[1]); ctx.translate(-x, -y); }
         if (!battle || dead) a.fl = false; SPR_SC = D.UNIT_SCALE; const h = drawUnitArt(art, x, y + hop, sideNow ? 'side' : 'front', { af, pxflip: !!(sideNow && a.fl), field: 1, t: S.t + u.id * 0.37, alpha: dead ? Math.max(0, 1 - (S.t - (a.dieT || 0)) / 0.35) * 0.85 : 1, sil, flip, atkT: battle && a.atk != null ? S.t - a.atk : null, walk: battle && u.mv, wst: battle && !dead ? a : null, wxy: [x, y] }); SPR_SC = 1; FLASH_A = 0.75; if (bsq) ctx.restore();
         /* 머리 위 등급 글자는 넣지 않음 — 착지 자리 바로 위에 이름 (등급) · 확률 알림이 같은 때 뜸(겹쳐 가려짐, 2026-12-09 c3 캡처) */
@@ -220,7 +226,8 @@
     };
     // 효과 — 2026-12-21 오너 '이펙트가 다 맨 위': 유닛 · 몬스터와 같은 깊이(발 y) 줄에 섞어 그림. 맞는 대상의 발보다 0.5 앞 → 그 대상 위 · 그보다 앞(아래)에 선 유닛 뒤. 화면 전체 연출(flash)만 맨 위
     const fxOne = f => { const k = (S.t - f.t0) / f.d; if (k < 0 || k >= 1) return;   /* k ≥ 1(끝난 프레임)에서 1−k가 음수면 globalAlpha가 무시돼 불투명하게 그려짐 */
-      if (f.type === 'fam') famFx(ctx, f, k);
+      if (f.type === 'p9') { const F = SFX[f.k], im = F && P.img(F.src); if (im) { const i = Math.floor((S.t - f.t0) * F.fps + f.x0) % F.n; ctx.save(); ctx.translate(f.x0 + (f.x1 - f.x0) * k, f.y0 + (f.y1 - f.y0) * k); ctx.rotate(Math.atan2(f.y1 - f.y0, f.x1 - f.x0)); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, i * F.w, 0, F.w, F.h, -F.ax / 2 * f.sc, -F.ay / 2 * f.sc, F.w / 2 * f.sc, F.h / 2 * f.sc); ctx.restore(); } }
+      else if (f.type === 'fam') famFx(ctx, f, k);
       else if (f.type === 'rune') { } else if (f.type === 'bolt2') boltFx(ctx, f, k); else if (f.type === 'fire') fireFx(ctx, f, k); else if (f.type === 'smoke') smokeFx(ctx, f, k);
       else if (f.type === 'mon') monFx(ctx, f, k);
       else if (f.type === 'shot') { const x = f.x0 + (f.x1 - f.x0) * k, y = f.y0 + (f.y1 - f.y0) * k; P.rect(x - 1, y - 1, 2, 2, C.line); ctx.fillStyle = f.col; ctx.fillRect(x - 0.5, y - 0.5, 1, 1); const k2 = Math.max(0, k - 0.25); ctx.fillRect(f.x0 + (f.x1 - f.x0) * k2, f.y0 + (f.y1 - f.y0) * k2, 0.5, 0.5); }
@@ -243,6 +250,7 @@
         ctx.globalAlpha = f.a; ctx.globalCompositeOperation = SFX_ADD[f.k] ? 'lighter' : 'source-over'; if (f.flip) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(-1, 1); ctx.drawImage(im, i * F.w, 0, F.w, F.h, -F.ax / 2 * f.sc, f.y - F.ay / 2 * f.sc, w, h); ctx.restore(); } else ctx.drawImage(im, i * F.w, 0, F.w, F.h, f.x - F.ax / 2 * f.sc, f.y - F.ay / 2 * f.sc, w, h);
         if (F.glow) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = f.a * 0.45; if (f.flip) { ctx.save(); ctx.translate(f.x, 0); ctx.scale(-1, 1); ctx.drawImage(im, i * F.w, 0, F.w, F.h, -F.ax / 2 * f.sc, f.y - F.ay / 2 * f.sc, w, h); ctx.restore(); } else ctx.drawImage(im, i * F.w, 0, F.w, F.h, f.x - F.ax / 2 * f.sc, f.y - F.ay / 2 * f.sc, w, h); }    /* 그림 이펙트: 불투명하게 한 번 + 빛만 한 번 더(밝은 길 위에서도 짙은 테가 남고 빛도 남) */
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; };
+    fx9Touch();
     if (UIG) { const sh = P.img('img/g/sh_contact.png'); if (sh) { ctx.imageSmoothingEnabled = true; const K8 = (window.CH8 || {}).mon || {}; for (const it of list) { const m = it.m, u = it.u; if ((m && (m.dead || (K8[m.art] || {}).nosh)) || (u && u.dead)) continue; const M9 = m && K8[m.art] || {}, w = m ? (M9.shw || M9.w || 60) / 2 * D.UNIT_SCALE * (m.boss ? D.BOSS_SC : 1) * (M9.sc || 1) * 0.62 : 43 * D.UNIT_SCALE * 0.5; ctx.drawImage(sh, it.p.x - w / 2 + 1, it.p.y - w * 0.2, w, w * 0.375); } ctx.imageSmoothingEnabled = false; } }   /* night 2026-12-23 lighting rule 4: contact shadow under every unit / monster so nothing floats (baked shadow layer, size follows the body) */
     { const ZL = list.slice(), TOPF = [];
       for (const f of S.fx) { const k = (S.t - f.t0) / f.d; if (k < 0 || k >= 1) continue; const z = fxZ(f, k); if (z == null) TOPF.push(f); else ZL.push({ y: z, f }); }
@@ -257,7 +265,7 @@
     S.fx = S.fx.filter(f => S.t - f.t0 < f.d); S.flo = S.flo.filter(f => S.t - f.t0 < 0.7);
     // 웨이브 띠(전장 위)
     const bossOn = battle && G.mons.find(m => m.boss && !m.dead);   /* v6.59 B-133 보스가 살아 있는 동안 이름표 자리 = 이름 + 큰 체력 막대 */
-    const w = Math.min(G.wave, G.waves), cx = W / 2;
+    const w = shownW(), cx = W / 2;
     if (UIG) waveStripG(w, cx);   /* B-204 시안 G 웨이브 띠(지난 2 · 지금 크게 · 다음 2) */
     else { if (!P.nine('r_wave', cx - 54, FY - 1, 108, 15)) { P.rect(cx - 46, FY, 92, 13, 'rgba(18,12,22,0.8)'); }   /* 2026-12-10 웨이브 띠 = 그림(리본 모음) */
     P.icon('swords', cx - 42, FY + 3, 1, true); }
@@ -387,6 +395,28 @@
   const SFX_GROUND = { rune: 1, rune_r: 1, gring: 1 }; if (SFX.rune) { SFX.rune_r = Object.assign({}, SFX.rune, { src: 'img/fx6/rune_r.png' }); SFX_ADD.rune_r = SFX_ADD.rune; }   /* v7.50 B-231 ③ 보스 경고용 붉은 마법진(같은 그림 · 색만 돌림, autodev 도구 rune_red) */   /* 발밑 이펙트 = 바닥 층 */
   const HITFX = { knight: 'slash', fire: 'firehit', frost: 'ice', mech: 'spark', storm: 'zap' };   /* 계열별 타격 그림 */   /* 빛나는 이펙트는 밝게 더해 그림 */
   const sfx = (k, x, y, o) => { if (!SFX[k]) return; if (!S.sfx) S.sfx = []; if (S.sfx.length >= (k === 'hurt' || k === 'stepd' ? 18 : 34)) return; o = o || {}; S.sfx.push({ k, x, y, t0: S.t + (o.delay || 0), sc: (o.sc || 1) * (SFX_BIG[k] || 1), flip: !!o.flip, a: o.a || 1, zy: o.zy }); };
+  /* 2026-12-24 new tone effects (owner: A2 look = bright core + family colour + second colour + sparks + afterglow). Sheets js/fx9.js <- art_src/unit_motion_20261223/fx/recipe.py. [pixelfx 가져옴] melee, impacts, explosions, ice, fire, lightning, holy, projectiles - baked 4x, MIT (pixelfx_가져온목록.md) */
+  for (const k in (window.FX9 || {})) { Object.defineProperty(SFX, k, { value: window.FX9[k], enumerable: false }); SFX_ADD[k] = 0; }
+  const F9 = 64 / 104, F9ARC = { chop: 'smash', flail: 'smash', sweep: 'sweep', draw: 'sweep', dual: 'dual', thrust: 'stab', punch: 'stab', bash: 'smash', lampswing: 'smash', lamp: 'smash', point: 'sweep', banner: 'strike' }, F9SHOT = { throw: 1, shoot: 1, bow: 1, gun: 1, guns: 1, shoulder: 1, hose: 1, net: 1 };
+  const f9 = (n, x, y, o) => { const F = SFX[n]; if (F) sfx(n, x, y, Object.assign({}, o, { sc: F9 * D.UNIT_SCALE * (o.sc || 1), delay: (o.delay || 0) - (o.pre ? 0 : (F.hit || 0) / F.fps) })); };
+  const f9sc = u => 0.62 + u.g * 0.09 + (u.star - 1) * 0.06;   /* common units small, mythic about 1 */
+  const f9arc = u => { const PX = window.PX8[artOf(u).slice(3)], n = PX && F9ARC[PX.k]; if (!n || u.rng > 85) return null; const k = n + '_' + u.fam; return SFX[k] ? k : 'smash_' + u.fam; };
+  const WARM9 = {}; let warmT = -1;
+  function fx9Load(u, a) { const PX = window.PX8 && window.PX8[artOf(u).slice(3)]; if (!PX || !PX.k || warmT === S.t) return; const key = artOf(u); if (a.f9L === key) return; let left = 0;
+    for (const q of [PX.atk, PX.walk, PX.back, PX.atkL, PX.walkL, PX.backL, ...[f9arc(u), 'hit_' + u.fam, 'proj_' + u.fam, 'strike_' + u.fam].map(k => k && SFX[k])]) { if (!q || WARM9[q.src]) continue; const im = P.img(q.src); left++; if (!im) continue; WARM9[q.src] = 1; warmT = S.t; const c = P.ctx, g = c.globalAlpha; c.globalAlpha = 0.01; c.drawImage(im, 0, 0, 8, 8, W / 2, OY + BG.h / 2, 8, 8); c.globalAlpha = g; return; }
+    if (!left) a.f9L = key; }   /* prep screen: decode and upload one sheet per frame, so the first swing of a new unit does not stutter */
+  /* battle start: the browser may have dropped sheets decoded on the prep screen, so while both sides are still walking touch the attack sheets again, one every other frame (many first swings in one frame = 60-70 ms stall) */
+  let tq9 = [], tw9 = null, tn9 = 0;
+  function fx9Touch() { const id = G.phase === 'battle' ? G.wave : null; if (id !== tw9) { tw9 = id; tn9 = 0; const o = {}; tq9 = []; if (id != null) for (const u of G.units) { const PX = !u.dead && window.PX8 && window.PX8[artOf(u).slice(3)]; if (!PX || !PX.k) continue; for (const q of [PX.atk, PX.atkL, ...[f9arc(u), 'hit_' + u.fam].map(k => k && SFX[k])]) if (q && !o[q.src]) { o[q.src] = 1; tq9.push(q.src); } } }
+    if (!tq9.length || tn9++ % 2) return; const im = P.img(tq9.shift()), c = P.ctx; if (!im) return; const g = c.globalAlpha; c.globalAlpha = 0.01; c.drawImage(im, 0, 0, 8, 8, W / 2, OY + BG.h / 2, 8, 8); c.globalAlpha = g; }
+  /* the swing trail starts 1-2 drawn frames before contact, so the brightest frame is the contact frame */
+  function fx9Pre(u, a, x, y) { if (a.f9T > S.t - 0.35) return; const k = f9arc(u), m = k && G.mons.filter(q => !q.dead).sort((p, q) => Math.hypot(p.x - u.tx, (p.y - u.ty) * D.LAT) - Math.hypot(q.x - u.tx, (q.y - u.ty) * D.LAT))[0]; if (!m) return; const mp = pos(m.x, m.y); a.f9T = S.t; f9(k, mp.x + (x - mp.x) * 0.15, mp.y - 3, { sc: f9sc(u), flip: mp.x < x + 9, zy: Math.max(y, mp.y) + 0.5, pre: 1 }); }
+  function fx9Atk(u, ua, p, mp, my, A8, ufl, big) { const PX = window.PX8[artOf(u).slice(3)], K = PX.k, z = f9sc(u), k = f9arc(u), zy = mp.y + 0.5; const A = ufl && PX.atkL || A8, T = A.tip && A.tip[A.hit], s2 = A.s / 2 * D.UNIT_SCALE; let fly = 0;
+    if (k) { if (!(ua.f9T > S.t - 0.3)) f9(k, mp.x + (p.x - mp.x) * 0.15, mp.y - 3, { sc: z, flip: mp.x < p.x + 9, zy: Math.max(p.y, mp.y) + 0.5 }); }
+    else if (F9SHOT[K] || (u.rng > 85 && u.fam !== 'storm' && F9ARC[K])) { const ox = T ? p.x + T[0] * s2 : p.x, oy = T ? p.y + T[1] * s2 : p.y - 20; fly = Math.max(0.05, Math.min(0.16, Math.hypot(mp.x - ox, my - oy) / 620)); fx({ type: 'p9', k: 'proj_' + u.fam, x0: ox, y0: oy, x1: mp.x, y1: my, d: fly, sc: F9 * D.UNIT_SCALE * z * 1.1, zy0: p.y + 0.5, zy1: zy }); f9('hit_' + u.fam, mp.x, my, { sc: z, delay: fly, flip: ufl, zy }); }
+    else f9('strike_' + u.fam, mp.x, mp.y + 1, { sc: z * 0.8, flip: ufl, zy });   /* casters, supporters and guards without a reaching weapon: the effect appears on the monster itself (owner 2026-12-23) */
+    if (big || u.g >= 3 && (ua.n9 = (ua.n9 || 0) + 1) % 3 === 0) { if (k || fly) f9('strike_' + u.fam, mp.x, mp.y + 1, { sc: z * (big ? 0.85 : 0.65), delay: fly, flip: ufl, zy: zy + 0.1 }); sfx('gring', mp.x, mp.y + 1, { delay: fly, sc: 0.42 + u.g * 0.04 }); if (big) { hitStop(0.06); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
+    return fly; }
   /* 타격 멈춤: 큰 한 방이 들어간 순간 전투를 아주 잠깐 세운다(0.35초에 한 번까지 · 4배속에서는 안 함) */
   const hitStop = d => { if (S.speed >= 4 || S.t - (S.hsLast || -9) < 0.35) return; S.hstop = S.t + d; S.hsLast = S.t; };
   ['death_flash', 'death_ring', 'death_dust'].forEach(n => P.img('img/fx6/' + n + '.png'));   /* 죽음 이펙트 시트 미리 불러오기(첫 죽음에 비지 않게) */
@@ -644,6 +674,7 @@
         let ox = p.x, oy = p.y - (v8 ? (ua.h ? ua.h * 0.85 : 22) : 8), d0 = 0.04, d1 = 0.06, d2 = 0.17, dm = 0.06;
         const ufl = A8 ? uFace(ua, p.x, u.tx != null ? pos(u.tx, u.ty).x : mp.x) : false, TP = A8 ? tipOf(art8.slice(3), A8, A8.hit) : null;   /* 2026-12-21: 바라보는 쪽 · 무기 끝을 그리는 쪽과 같은 규칙으로 */
         if (A8) { d0 = 0; d1 = 0.01; d2 = 0.14; dm = 0; if (TP) { const sc = D.UNIT_SCALE, aX = A8.ax != null ? A8.ax : window.ATK8.ax, aY = A8.ay != null ? A8.ay : window.ATK8.ay; ox = p.x + (ufl ? -1 : 1) * (TP[0] - aX) / 2 * sc; oy = p.y + (TP[1] - aY) / 2 * sc; } }
+        if (A8 && A8.tm) { shotDl = fx9Atk(u, ua, p, mp, my, A8, ufl, e.big); continue; }
         if (u.rng >= 100 || (A8 && TP && (A8.tip || u.rng >= 100))) { const pd = u.fam === 'storm' ? 0.13 : Math.max(0.05, Math.min(0.13, Math.hypot(mp.x - ox, my - oy) / 700)), ph = u.fam === 'storm' ? 0.04 : pd;   /* night 2026-12-23 B-240: shot time follows distance (close targets do not wait 0.13s), lightning reaches the target in 0.04s */ if (!lite && !(A8 && A8.nomuzz)) fx({ type: 'fam', k: 'muzz', f: u.fam, x: ox, y: oy, d: 0.12, g: ft, delay: d0, zy: p.y + 0.5 }); fx({ type: 'fam', k: 'proj', f: u.fam, x0: ox, y0: oy, x1: mp.x, y1: my + 1, d: pd, g: ft, s: fs, delay: d1, zy0: p.y + 0.5, zy1: mp.y + 0.5 }); shotDl = d1 + ph; sfx(HITFX[u.fam] || 'spark', mp.x, my, { delay: d1 + ph, sc: gs, flip: fl, zy: mp.y + 0.5 }); }
         else { sfx(HITFX[u.fam] || 'slash', mp.x, my, { delay: dm, sc: gs, flip: fl, zy: mp.y + 0.5 }); }   /* 2026-12-10 코드로 그린 베기 · 착탄 원 대신 그린 타격 그림(오너: '원형 도형을 잘라 만든 느낌') */
         if (false) fx({ type: 'fam', k: 'halo', f: u.fam, x: mp.x, y: mp.y - 7, d: 0.3, g: ft + (e.big ? 1 : 0), s: fs, delay: hd });   /* 전설 이상 · 큰 한 방: 착탄 자리에 계열 색 고리 한 겹 더 */
@@ -686,7 +717,7 @@
         tg.forEach((t, i) => { S.ip.push({ k: e.k, u: t.u, m: t.m, t0: S.t + dl + i * 0.05 }); const uu = t.u != null ? G.unit(t.u) : null, mm = t.m != null ? G.mons.find(x => x.id === t.m) : null, qq = uu ? uPos(uu) : mm ? pos(mm.x, mm.y) : null; if (qq && fxk && !e.brk) sfx(fxk[0], qq.x, qq.y + fxk[1], { sc: fxk[2], delay: dl + i * 0.05 }); });   /* 아이템마다 다른 그린 이펙트(img/fx · img/fx6 시트) */
         const t0 = tg[0], tu = t0.u != null ? G.unit(t0.u) : null, tm = t0.m != null ? G.mons.find(x => x.id === t0.m) : null, q = tu ? uPos(tu) : tm ? pos(tm.x, tm.y) : null;
         if (q && e.k === 'bandage') flo('+', q.x, q.y - 22, '#7ed06a'); if (q && first) flo(D.ITEM[e.k].name + (IPS[e.k] ? ' · ' + IPS[e.k] : ''), Math.max(52, q.x), q.y - 44 - od * 16, '#ffe9a8', false, dl); }
-      else if (e.t === 'wavewin') { if (!META.tut) { META.tut = 1; } snd('win'); META.orig += G.reward.orig; reachSet(G.stage, G.diff, G.reward.wave); save(); { const g0 = G; S.dly = S.dly || []; S.dly.push({ at: S.t + bossBeat(G.reward.fail ? 0.25 : 0.40), fn: () => { if (G === g0 && S.screen === 'run' && G.phase === 'prep' && G.reward && !S.modal) S.modal = { type: 'reward', t0: S.t }; } }); } }   /* v7.57 M-58: the field stays visible 0.4s after the last kill, then the window opens */
+      else if (e.t === 'wavewin') { if (!META.tut) { META.tut = 1; } snd('win'); META.orig += G.reward.orig; reachSet(G.stage, G.diff, G.reward.wave); save(); { const g0 = G, bb = bossBeat(G.reward.fail ? 0.25 : 0.40); S.holdW = { g: G, w: G.reward.wave, until: S.t + bb + 0.1 }; S.dly = S.dly || []; S.dly.push({ at: S.t + bb, fn: () => { if (G === g0 && S.screen === 'run' && G.phase === 'prep' && G.reward && !S.modal) S.modal = { type: 'reward', t0: S.t }; } }); } }   /* v7.57 M-58: the field stays visible 0.4s after the last kill, then the window opens */
       else if (e.t === 'end') { const R = G.result; R.unlock = [];
         if (e.win) { (META.won = META.won || {})[D.STAGES[G.stage].id] = 1; const id = D.STAGES[G.stage].id, was = progOf(G.stage);
           if (was <= G.diff) { const capWas = D.mastCap(clears()); META.prog[id] = G.diff + 1; 
@@ -753,8 +784,10 @@
   /* ───── B-204 새 화면(시안 G) 위 HUD · 웨이브 띠 — 그림 = img/g/(tools/cut_g5.py 가 art_src/screen_v1/parts_g/ 에서 자름). 글자만 게임 글꼴 */
   Object.assign(P.UI, { '../g/hud_plate': { c: 16 }, '../g/wave_strip': { c: 22 } });
   const GPIC = (n, x, y, w, h) => P.pic('../g/' + n, x, y, w, h);
-  function arenaG() { return 'img/g/' + (G && D.waveKind(Math.min(G.wave, G.waves)).boss ? BG.boss : BG.st[G ? G.stage : 0] || BG.st[0]) + '.png'; }
-  function judgeLeft() { for (let n = G.wave; n <= G.waves; n++) { const k = D.waveKind(n); if (k.judge || k.boss) return n - G.wave; } return 0; }
+  /* 2026-12-24 QA M4: the rules move on to the next wave the moment the last monster dies; the picture (arena, wave strip, HUD) stays on the finished wave until its death scene and the reward window are over */
+  function shownW() { const h = S.holdW; if (h && G && h.g === G && G.phase === 'prep' && G.wave === h.w + 1 && (S.t < h.until || (S.modal && S.modal.type === 'reward'))) return h.w; return Math.min(G.wave, G.waves); }
+  function arenaG() { return 'img/g/' + (G && D.waveKind(shownW()).boss ? BG.boss : BG.st[G ? G.stage : 0] || BG.st[0]) + '.png'; }
+  function judgeLeft() { const w0 = shownW(); for (let n = w0; n <= G.waves; n++) { const k = D.waveKind(n); if (k.judge || k.boss) return n - w0; } return 0; }
   function waveStripG(w, cx) {
     const y0 = FY + 1; if (!P.nine('../g/wave_strip', cx - 52, y0 - 2, 104, 25)) P.rect(cx - 46, y0, 92, 13, 'rgba(40,20,50,0.85)');   /* v7.60 띠 높이 19 → 25: 큰 숫자가 띠 테에 닿지 않게(칸을 늘림) */   /* v7.57: strip grows to the big number height (the number used to stick out of the bar) */
     for (let i = -2; i <= 2; i++) { const n = w + i; if (n < 1 || n > G.waves) continue; const Wv = D.waveKind(n), col = Wv.boss ? '#ff7a6a' : Wv.judge ? '#ffb45a' : i === 0 ? '#fff6e0' : '#b9a7c8';
@@ -1016,7 +1049,7 @@
       const ix = (IGH ? gx : x + 5) + sx, iw = 10, iy = 6.5; if (!hb) { if (hs > 1.001) { ctx.save(); ctx.translate(ix + iw / 2, iy + 5); ctx.scale(hs, hs); ctx.translate(-ix - iw / 2, -iy - 5); } GPIC('hi_' + icon, ix, iy, iw, 10); if (hs > 1.001) ctx.restore(); }
       const tx0 = x + 16 + sx, tcx = IGH ? gx + 12 + P.tw(s) / 2 + sx : (tx0 + x + w - 4) / 2; if (sc > 1.001) { ctx.save(); ctx.translate(tcx, 11.5); ctx.scale(sc, sc); ctx.translate(-tcx, -11.5); } P.text(s, tcx, 7, tint, { a: 'c', ol: 'full' }); if (sc > 1.001) ctx.restore();
       P.hit(x, 1, w, 21, () => { S.hudTip = S.hudTip && S.hudTip.k === k && S.t - S.hudTip.t0 < 2.2 ? null : { k, t0: S.t, x, w }; }, 0, 'HUD ' + k); };
-    const nl = landed().length, over = nl > G.cap, w = Math.min(G.wave, G.waves);
+    const nl = landed().length, over = nl > G.cap, w = shownW();
     cell('gold', 'gold', String(hudShown('gold')), '#ffe7a0'); cell('lives', 'heart', String(hudShown('lives'))); cell('unit', 'unit', nl + '/' + G.cap, over ? '#ff8a80' : null);
     cell('wave', 'skull', w + '/' + G.waves); cell('judge', 'swords', String(judgeLeft()), judgeLeft() === 0 ? '#ffb45a' : null);
     const pr = S.pressed && S.pressed.label === '멈춤';
@@ -1739,7 +1772,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.72', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.73', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
