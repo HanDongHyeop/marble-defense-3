@@ -475,6 +475,7 @@
         const c = ((slot % 3) - 1) * D.PAIR_MID, y = solo ? (this.rnd() - 0.5) * 2 * D.BOSS_Y0 : Math.max(-1, Math.min(1, c + (half ? D.PAIR_Y : -D.PAIR_Y) + (this.rnd() - 0.5) * 0.16));
         this.queue.push({ at: 0.5 + slot * gap + (half ? D.PAIR_LAG : 0), k, hp: Math.round(M.hp * mul * (M.boss ? D.ECO_B * ((D.BOSS_HPX && D.BOSS_HPX[this.stage]) || 1) : 1)), atk: M.atk * am * (M.boss ? D.ECO_BA : 1), y, pair: solo ? 0 : 1 + half }); n++;
         if (solo || half) { slot++; half = 0; } else half = 1; }
+      if (W.judge && D.JUDGE_LEAD && this.queue.length > 1) { let L = this.queue[0]; for (const q of this.queue) if (q.hp > L.hp) L = q; let add = 0; for (const q of this.queue) if (q !== L) { const c = Math.floor(q.hp * D.JUDGE_LEAD); q.hp -= c; add += c; } L.hp += add; L.lead = 1; }   /* night 2026-12-24 judge boss: the toughest one of the wave leads it (total health unchanged, no extra random numbers) */
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, kbT: 0, kbS: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true, st: null });   /* v7.06 st = 상태 이상(웨이브마다 비움) */
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
@@ -605,7 +606,7 @@
     tick() {
       if (this.phase !== 'battle') return; const dt = DT, SM = D.speedMul(this.wave), SPD = D.MOVE * SM; this.t += dt; this.stopT -= dt;
       while (this.queue.length && this.queue[0].at <= this.t) { const q = this.queue.shift(), M = D.MON[q.k];
-        const m = this.mkMon(q.k, q.hp, q.atk, D.FIELD, q.y);   /* v7.06 B-203 ②: 몬스터 만들기를 mkMon으로(분열 꼬마 · 되살림도 같은 길) */ if (q.summ) { m.summ = q.summ; m.stun = 0.35; }   /* 보스 졸개: 동굴에서 솟는 0.35초 동안 서 있다 출발(M-28) */
+        const m = this.mkMon(q.k, q.hp, q.atk, D.FIELD, q.y);   /* v7.06 B-203 ②: 몬스터 만들기를 mkMon으로(분열 꼬마 · 되살림도 같은 길) */ if (q.lead) { m.mid = true; m.lead = 1; m.art = D.judgeArt(this.stage) || m.art; } if (q.summ) { m.summ = q.summ; m.stun = 0.35; }   /* 보스 졸개: 동굴에서 솟는 0.35초 동안 서 있다 출발(M-28) */
         if (this.trapN > 0) { this.trapN--; m.stun = 2; this.emit({ t: 'iproc', k: 'trap', m: m.id }); } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
       const al = this.alive(), live = this.mons.filter(m => !m.dead);
       // 아군: 가장 가까운 적에게 다가가 사거리 안이면 공격(저격 = 사거리 안에서 가장 먼 적)
