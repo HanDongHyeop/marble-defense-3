@@ -461,7 +461,7 @@
     startBattle() {
       const why = this.canStart(); if (why) return { ok: false, why };
       if (this.grail) { this.gold += this.grail; this.emit({ t: 'gain', i: -1, k: 'gold', v: this.grail }); this.emit({ t: 'corefire', k: 'grail' }); this.grail = 0; }   /* v7.56 탐욕의 성배 */
-      this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
+      this.phase = 'battle'; this.t = 0; this.kbCD = 0; this.kbN = 0; this.engaged = false; this.engT = 0; this.mons = []; this.gone = []; this.queue = []; this.mid = 1; this.escaped = 0; this.deaths = 0;
       const W = this.kind(), ST = D.STAGES[this.stage], mul = D.waveMul(this.wave) * ST.mul * (D.DICE ? (D.DICE_SMUL || [])[this.stage] || 1 : 1) * ((D.WAVE_HPX || [])[this.wave] || 1) * (this.diff ? (D.DIFF_HP || [])[this.diff] || 1 : 1), am = D.waveAtk(this.wave) * ST.atk * ((D.WAVE_ATX || [])[this.wave] || 1);   /* v6.72 B-166 웨이브별 곱 */ let n = 0; this.curMul = mul; this.curAtk = am;
       const set = D.waveSet ? D.waveSet(this.stage, this.wave) : D.WAVE_SETS[this.wave], vr = set[(this.rnd() * set.length) | 0], cm = D.DIFF[this.diff].cnt; this.jt = D.judgeType ? D.judgeType(this.stage, this.wave) : null; const JT = this.jt && set !== D.WAVE_SETS[this.wave] ? D.JUDGE_TYPES[this.jt] : null;   /* v6.89 B-109 ② 심판 타입(M-33) */
       const list = []; for (const [k, c] of vr) { const cc = D.MON[k].boss ? c : Math.max(1, Math.round(c * cm)); for (let i = 0; i < cc; i++) list.push(k); }
@@ -526,7 +526,7 @@
       if ((v = this.tv(u, '낙뢰')) && this.rnd() < 0.15) { const o = this.mons.filter(o => !o.dead).sort((a, b) => b.hp - a.hp)[0]; if (o) { this.hurtM(u, o, u.atk * v / 100, 'bolt'); this.emit({ t: 'strike', m: o.id }); } }
     }
     mkMon(k, hp, atk, x, y, raw) { const M = D.MON[k];
-      const m = { id: this.mid++, k, art: D.monArt(this.stage, k, this.wave), hp, mhp: hp, atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x, y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5, role: M.role || null, spf: D.MON_SPD && !M.boss && !M.role && M.spd ? Math.pow(M.spd / D.MON_SPD_REF, D.MON_SPD) : 1 };   /* v7.05 B-203 ② D.MON spd를 실제 이동에(07 1절 ⚠ — 스위치 D.MON_SPD 0 = 지금 그대로) */
+      const m = { id: this.mid++, k, art: D.monArt(this.stage, k, this.wave), hp, mhp: hp, atk, as: M.as, rng: M.rng, arm: M.arm || 0, boss: !!M.boss, x, y, cd: 0.5, stun: 0, slow: 0, burn: 0, vuln: 0, dead: false, mv: 0, skT: 5, role: M.role || null, spf: D.MON_SPD && !M.boss && !M.role && M.spd ? Math.pow(M.spd / D.MON_SPD_REF, D.MON_SPD) : 1, mid: !M.boss && !raw && M.hp >= 80 && !!this.kind(this.wave).judge };   /* v7.67 mid = the big ones of a judge wave (mid-boss class: heavier death effect than normal monsters) */   /* v7.05 B-203 ② D.MON spd를 실제 이동에(07 1절 ⚠ — 스위치 D.MON_SPD 0 = 지금 그대로) */
       if (D.MON_V2) { const SM = (D.MON_V2_MOD[this.stage % 3] || {})[k] || {};   /* v7.06 B-203 ② 몬스터 v2(07b 1 · 2절) */
         if (k === 'shield') { m.arm = 0; m.bub = SM.bub || D.MON_V2_BUB; m.rageB = SM.rage || 0; } if (!raw && !m.boss) m.hp = m.mhp = Math.max(1, Math.round(hp * (D.MON_V2_HPX[k] || 1) * D.MON_V2_HPALL)); if (k === 'brute') m.armF = m.mhp * D.MON_V2_ARM * (SM.armX || 1); if (M.split) m.splitN = D.MON_V2_SPLIT[2] || M.split; if (SM.third) m.third = SM.third; if (m.role === 'shaman') { m.shT = 2; m.shK = D.MON_V2_SHAMAN[this.stage % 3]; } if (m.boss && D.BOSS_V2) { const L = D.BOSS_V2[(this.stage % 3) + ':' + this.wave]; if (L) { m.bv = L; m.bT = L.map((s, i) => i === 0 ? 2.5 : 1.5); m.bph = 0; } } }
       return m; }
@@ -623,7 +623,7 @@
         } else for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
-        if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / this.uAs(u); this.unitAttack(u, tg); } }
+        if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / (this.uAs(u) * D.ATK_SPD); this.unitAttack(u, tg); } }
         else if (!(u.st && u.st.root > 0) && this.t >= D.UNIT_WAIT / SM && (this.engaged || ((this.engaged = bd <= D.ENGAGE || this.t >= D.ENGAGE_T) && (this.engT = this.t))) && this.t >= this.engT + D.REACT) {   /* 2026-12-09 오너: 알아챈 뒤 REACT(0.5초) 있다가 출발 → 몬스터가 더 들어와서 맞붙음 */   /* 한 명이라도 적이 가까워지면 모두 함께 출발(따로 나가면 앞 유닛만 맞는다) */ const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.mv = 1; }   /* v6.17: 전진 한계선 없음(사격형 몬스터에게도 끝까지 다가간다). 대신 적이 ENGAGE 거리 안에 들어와야 출발 → 싸움이 가운데 근처에서 붙는다 */
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
@@ -641,7 +641,7 @@
           if (!tg) { m.x -= SPD * D.MON_MOVE * (m.spf || 1) * sl0 * dt; m.mv = 1; m.tx = 0; m.ty = m.y; if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); const loss = end ? 99 : 1; this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end, n: this.escaped }); } continue; }
           const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
           if (m.aimT > 0) { m.aimT -= dt; if (m.aimT <= 0) { const t2 = this.unit(m.aimU); if (t2 && !t2.dead) { this.emit({ t: 'matk', m: m.id, u: t2.id, laser: 1 }); this.hurtU(m, t2, m.atk); } } continue; }   /* 조준 중에는 움직이지 않음(예고) */
-          if (d <= m.rng) { m.cd -= dt * sl0; if (m.cd <= 0) { m.cd = 30 / m.as; m.aimT = D.MON[m.k].aim || 0.6; m.aimU = tg.id; this.emit({ t: 'laim', m: m.id, u: tg.id, d: m.aimT }); } }
+          if (d <= m.rng) { m.cd -= dt * sl0; if (m.cd <= 0) { m.cd = 30 / (m.as * D.ATK_SPD); m.aimT = (D.MON[m.k].aim || 0.6)   /* v7.67: the aim telegraph is NOT shortened by ATK_SPD (reading time for the player) */; m.aimU = tg.id; this.emit({ t: 'laim', m: m.id, u: tg.id, d: m.aimT }); } }
           else { const k = Math.min(1, SPD * D.MON_MOVE * (m.spf || 1) * sl0 * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; m.mv = 1; }
           continue; }
         if (m.bv) { if (this.bossV2(m, dt, al2)) continue; } else   /* v7.07 B-203 ② 보스 v2 기술(켰을 때 · 그 보스 표가 있을 때 — 옛 단계 소환 · 소환 · 내려치기 대신) */
@@ -659,7 +659,7 @@
           if (d <= m.rng && D.MON[m.k].kb) {   /* v6.61 B-134 넉백(흐름서 M-29): 맞붙고 KB.first초 → 예고 KB.wind초(공격 멈춤) → 밀치기 */
             if (m.kbW > 0) { m.kbW -= dt; if (m.kbW <= 0) this.knock(m, tg); continue; }
             m.kbR = (m.kbR == null ? D.KB.first : m.kbR) - dt; if (m.kbR <= 0 && this.t >= this.kbCD) { m.kbR = D.KB.cd; this.kbCD = this.t + D.KB.cd; m.kbW = D.KB.wind; this.emit({ t: 'kbw', m: m.id }); continue; } }
-          if (d <= m.rng) { m.cd -= dt * sl * (m.drumT > 0 ? 1.3 : 1); if (m.cd <= 0) { m.cd = 30 / m.as; this.emit({ t: 'matk', m: m.id, u: tg.id }); m.hn = (m.hn || 0) + 1; this.hurtU(m, tg, m.atk * (m.third && m.hn % 3 === 0 ? m.third : 1)); } }
+          if (d <= m.rng) { m.cd -= dt * sl * (m.drumT > 0 ? 1.3 : 1); if (m.cd <= 0) { m.cd = 30 / (m.as * D.ATK_SPD); this.emit({ t: 'matk', m: m.id, u: tg.id }); m.hn = (m.hn || 0) + 1; this.hurtU(m, tg, m.atk * (m.third && m.hn % 3 === 0 ? m.third : 1)); } }
           else { const k = Math.min(1, SPD * D.MON_MOVE * (m.spf || 1) * (m.boss ? 0.6 : 1) * (m.drumT > 0 ? 1.2 : 1) * sl * dt / d); m.x += (tg.x - m.x) * k; m.y += (tg.y - m.y) * k; if (m.boss) m.y = Math.max(-D.BOSS_Y, Math.min(D.BOSS_Y, m.y)); m.mv = 1; } }   /* v6.59 B-133 보스는 길 가운데 띠(±BOSS_Y) 안에서만 — 위쪽 끝으로 올라가 UI에 가려지지 않게 */
         else { m.x -= SPD * D.MON_MOVE * (m.spf || 1) * sl * dt; m.mv = 1; m.tx = 0; m.ty = m.y;
           if (m.x <= 0) { m.dead = true; m.esc = true; this.escaped++; const KW = this.kind(this.wave), end = !!(KW.judge || KW.boss); let loss = end ? 99 : 1;   /* v6.36 오너 2026-12-09(B-108) 슬롯바운드대로: 일반 웨이브는 빠져나간 적 하나마다 목숨 -1 · 심판 · 보스는 하나라도 놓치면 그 판이 끝남 */ if (!end && loss && this.has('shield') && !this.shieldUsed && this.wave <= 4) { this.shieldUsed = true; loss = 0; this.emit({ t: 'shield' }); }   /* 트리 '초보 방패' */ this.lives -= loss; this.emit({ t: 'esc', m: m.id, loss, end, n: this.escaped }); } }
@@ -682,7 +682,7 @@
       const o1 = D.waveOrig(K, this.stage, this.diff), fr = o1 > 0 && w > (this.reach || 0), o = fr ? Math.round(o1 * (D.ORIG_FIRST || 2)) : o1; this.orig += o; if (fr) this.origFirst = (this.origFirst || 0) + (o - o1);   /* v6.64 B-146 ②: 처음 닿음 배수 D.ORIG_FIRST(1.5, 전 2) — first = 더 받은 몫 */   /* v6.49 B-127: 일반 웨이브 0 · 처음 닿은 심판 · 보스는 두 배(최초 도달) */
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
       this.reward = { gold: g, int: it, ess: e, orig: o, first: fr ? o - o1 : 0, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
-      this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.mons = []; this.nudgeUsed = 0; this.wf = {};   /* v7.56 웨이브마다 한 번인 코어 표시 */
+      this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.gone = this.mons.filter(m => m.dead && !m.esc);   /* v7.67 owner 2026-12-23 (8): the monsters killed in the tick that ends the wave stay findable for the screen - before, the list was emptied first, so the LAST monster of every wave (usually the judge / boss wave's boss) vanished without its death effect */ this.mons = []; this.nudgeUsed = 0; this.wf = {};   /* v7.56 웨이브마다 한 번인 코어 표시 */
       if (this.wave > this.waves) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();
       if (K.judge) this.fate = D.FATE.map(F => ({ base: this.stat.absorb, sb: this.stat[F.key] || 0, re: true, done: false }));
