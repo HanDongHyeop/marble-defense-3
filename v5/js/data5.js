@@ -556,12 +556,12 @@
     grail:  { name: '탐욕의 성배', d: '소환마다 10골드 적립(최대 30) · 꽝이면 잃음', dice: 1, ic: 'golden', r: 'U', sb: '탐욕의 성배' },
     black:  { name: '검은 쪽지', d: '웨이브 첫 굴림에 조커 1개가 꼭 나옴', dice: 1, ic: 'black', r: 'R', sb: '검은 쪽지' },
     anvil:  { name: '공명의 모루', d: '잭팟이면 1명 더(웨이브마다 한 번)', dice: 1, ic: 'big', r: 'R', sb: '공명의 모루' },
-    smile:  { name: '조커의 미소', d: '조커로 소환된 유닛은 등급을 두 번 뽑아 높은 쪽', dice: 1, ic: 'smile', r: 'U', sb: '조커의 미소' },
+    smile:  { name: '조커의 미소', d: '조커 소환 1명은 등급 두 번 뽑아 높은 쪽(웨이브 1번)', dice: 1, ic: 'smile', r: 'U', sb: '조커의 미소' },
     wild:   { name: '와일드카드', d: '굴림마다 6% 확률로 조커 · 조커로 소환되면 1명 더', dice: 1, ic: 'line', r: 'L', sb: '와일드카드' },
     fang:   { name: '맞물린 송곳니', d: '웨이브 첫 꽝이면 오른쪽이 가운데 그림으로', dice: 1, ic: 'fang', r: 'R', sb: '맞물린 송곳니' },
     torch:  { name: '마녀의 횃불', d: '웨이브 첫 2개 소환 뒤 남은 주사위 다시 굴림', dice: 1, ic: 'torch', r: 'U', sb: '마녀의 횃불' },
     recoil: { name: '반동축', d: '빗나간 넛지를 한 번 더(웨이브마다 한 번)', dice: 1, r: 'R', sb: '반동축' },
-    candle: { name: '광대의 촛불', d: '넛지 주사위에 조커 면 — 넛지 적중 +20%p', dice: 1, r: 'R', sb: '광대의 촛불' },
+    candle: { name: '광대의 촛불', d: '넛지 주사위에 조커 면 · 적중 +20%p(최대 85%)', dice: 1, r: 'R', sb: '광대의 촛불' },
     crest:  { name: '황금 문장', d: '넛지로 소환하면 포인트 그대로(웨이브마다 한 번)', dice: 1, r: 'R', sb: '황금 문장' },
   });
   for (const k of ['crown', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'seal', 'echo', 'leaf', 'mirror', 'ban', 'tooth', 'grail', 'black', 'anvil', 'smile', 'wild', 'fang', 'torch', 'recoil', 'candle', 'crest']) D.CORE[k].v56 = 1;   /* 새 경제(DICE_ECO2)에서만 나오는 코어 */
