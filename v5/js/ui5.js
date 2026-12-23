@@ -126,8 +126,8 @@
   const CGS = /[?&]coreart=v767/.test(location.search) ? {} : Object.fromEntries('crown rewind bell tail cherry seed torn seal echo leaf mirror ban dback tooth grail black anvil smile recoil torch fang wild candle dgold crest'.split(' ').map(k => [k, 1]));
   function pic(key, cx, cy, size) { if (key.indexOf('c_') === 0 && CGS[key.slice(2)] && (D.CORE[key.slice(2)] || {}).dice) key = 'cg_' + key.slice(2); else { const dc = key.indexOf('c_') === 0 && D.CORE[key.slice(2)]; if (dc && dc.ic) key = 'c_' + dc.ic; else if (dc && dc.dice) return picDice(key.slice(2), dc, cx, cy, size); }   /* v7.56 Slotbound 코어 = 카드 판 코어 그림을 같이 씀(ic) */ const im = P.img('img/i/' + key + '.png'); if (im) { P.ctx.drawImage(im, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size); if (P.qa && P.qaBox) P.qaBox('p', 'item:' + key, Math.round(cx - size / 2), Math.round(cy - size / 2), size, size, im.src); } return !!im; }
   function picDice(k, o, cx, cy, size) {   /* v7.11 B-204 ④-나 QA: 주사위 코어(dc_* · dc2_* · dnudge · dfree · dback · dgold)는 img/i 아이콘이 없어 빈 칸이었음 → 시안 G 주사위 부품(img/g die_C · em_<계열> · arr_u · hi_gold)을 겹쳐 그림(그린 그림만, 자리 · 크기만 코드) */
-    const X = P.ctx, die = P.img('img/g/die_C.png'); if (!die) return false; const dw = size, dh = size * 84 / 82; X.drawImage(die, Math.round(cx - dw / 2), Math.round(cy - dh / 2), Math.round(dw), Math.round(dh));
-    const put = (n, s2, dx, dy) => { const im = P.img('img/g/' + n + '.png'); if (!im) return; const w = Math.round(size * s2), h = Math.round(w * im.naturalHeight / im.naturalWidth); X.drawImage(im, Math.round(cx - w / 2 + (dx || 0) * size), Math.round(cy - h / 2 - size * 0.06 + (dy || 0) * size), w, h); };
+    const X = P.ctx, die = P.img('img/g/' + DBN('die_C') + '.png'); if (!die) return false; const dw = size, dh = size * 84 / 82; X.drawImage(die, Math.round(cx - dw / 2), Math.round(cy - dh / 2), Math.round(dw), Math.round(dh));
+    const put = (n, s2, dx, dy) => { const im = P.img('img/g/' + DBN(n) + '.png'); if (!im) return; const w = Math.round(size * s2), h = Math.round(w * im.naturalHeight / im.naturalWidth); X.drawImage(im, Math.round(cx - w / 2 + (dx || 0) * size), Math.round(cy - h / 2 - size * 0.06 + (dy || 0) * size), w, h); };
     if (o.fam) { put('em_' + o.fam, 0.42); if (k.indexOf('dc2_') === 0) put('em_' + o.fam, 0.26, 0.28, 0.26); } else if (k === 'dnudge' || k === 'dback' || k === 'recoil' || k === 'candle') put('arr_u', 0.3, 0, 0); else if (k === 'crest') { put('arr_u', 0.3, 0, 0); put('hi_gold', 0.22, 0.26, 0.26); } else put('hi_gold', 0.42); return true; }
   const FACE_SE = () => q.get('face') === 'se';   /* 2026-12-02 사용자 확정: 전투는 옆모습(e). 비스듬한 그림은 주소에 ?face=se 를 붙였을 때만(보관용) */   /* 전투 방향: e = 완전 옆(걷기 · 공격 그림 있음) / se = 비스듬히(미리보기) */
   const GLIDE = /^(storm_[123]$|storm_[012]_|mech_[12]$|mech_[01]_|fire_1$|fire_0_|frost_1$|frost_0_)/;
@@ -752,7 +752,8 @@
   const TRAYH = 185, TRAYO = 11, DIE_X = [83, 135, 187], DIE_Y = 44, DIE_H = 36, DSIDE = ['L', 'C', 'R'];
   const DGEO = { L: { f: [0.575, 0.47], s: [0.10, 0.48, 0.34, 0.33, 1] }, C: { f: [0.50, 0.43], s: [0.50, 0.915, 0.62, 1, 0.22] }, R: { f: [0.415, 0.47], s: [0.895, 0.48, 0.34, 0.33, 1] } };   /* 앞면 심볼 가운데 · 옆면 [가운데 x, y, 크기(몸통 높이 대비), 가로 줄임, 세로 줄임] */
   const arenaSc = () => UIG ? Math.max(1, (FH + TRAYO) / BG.w) : 1;
-  const GI = n => P.img('img/g/' + n + '.png');
+  const DICEB = !/[?&]dice=old/.test(location.search), DBN = n => DICEB && /^(die_[LCR]|em_[a-z]+)$/.test(n) ? 'db_' + n : n;   /* v7.71 오너 2026-12-23 '주사위 톤은 B로': 살짝 픽셀 + 차가운 뼈색(tools/dice_px5.py b · dicefx_bake6.py). 어두운 줄 위 작은 계열 표시는 옛 그림(GI) 그대로 · ?dice=old = 옛 크림색 */
+  const GI = n => P.img('img/g/' + n + '.png'), GD = n => P.img('img/g/' + DBN(n) + '.png');
   function dieRect(i) { if (D.DICE_V4 && P.IG5) { const x = dieX4(i, dice4K()); return { x: x - 8, y: BOT + DY4 - 8, s: 16 }; } return { x: DIE_X[i] - 8, y: BOT + DIE_Y - 8, s: 16 }; }
   /* ───── v7.55 주사위 v4(오너 2026-12-22): 옆면 눈 없음 · 넛지 = 넛지 주사위 하나 더(칸 3 → 4, 창이 살짝 길어짐) · 창 = ig5_dwin(판 그림의 창을 잘라 청록 펠트로 색 변형, art_src/dice_v4/cut_dwin.py)
      자리(논리 px): 3칸 주사위 x 83 · 135 · 187 / 4칸 66 · 112 · 158 · 204 · 창 x 41 폭 188 → x 33 폭 204 · 주사위 가운데 y 52 */
@@ -766,6 +767,11 @@
   function gDraw(im, x, y, w, h, al) { if (!im) return false; const ctx = P.ctx, sm = ctx.imageSmoothingEnabled; if (P.cover) P.cover(x, y, w, h); ctx.imageSmoothingEnabled = true; if (al != null) ctx.globalAlpha = al; ctx.drawImage(im, x, y, w, h); if (al != null) ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm; if (P.qaBox) P.qaBox('p', 'g:' + (im.src || '').split('/').pop(), x, y, w, h, im.src); return true; }
   const DFXQ = []; function dfxFlush() { DFXQ.sort((a, b) => (a[0] === 'djack') - (b[0] === 'djack')); for (const q of DFXQ) fxSheet(q[0], q[1], q[2], q[3], q[4], true, 1, true); DFXQ.length = 0; }   /* v7.60 주사위 당첨 이펙트는 주사위를 다 그린 뒤 한꺼번에(옆 주사위에 가리지 않게) · 잭팟이 맨 위 */
   function fxSheet(n, cx, cy, sz, k, add, al, px) { const im = P.img('proto/img/fx_' + n + '.png'); if (!im || k < 0 || k >= 1) return; const N = Math.max(1, Math.round(im.width / im.height)), fw = im.width / N, i = Math.min(N - 1, Math.floor(k * N)), ctx = P.ctx; ctx.save(); ctx.imageSmoothingEnabled = !px; ctx.globalAlpha = al == null ? 1 : al; if (add) ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(im, i * fw, 0, fw, im.height, cx - sz / 2, cy - sz / 2 * im.height / fw, sz, sz * im.height / fw); ctx.restore(); }   /* 그린 이펙트 시트(검은 바탕 · 더하기) */
+  /* v7.71 오너 2026-12-23 '맞았을 때 화려한 이펙트로 색감 · 2개랑 잭팟 다르게(3개가 더 화려)': 보통 합성(뼈색 위에서 하얗게 안 날아감) · 색 덩어리(_b)는 주사위 뒤, 파편(_f)은 앞
+     2개 = 맞은 계열 색 한 가지 폭발(주사위마다 · 0.65초) / 잭팟 = 금 · 자홍 · 하늘 세 겹 폭발 + 색종이 + 뒤따르는 작은 폭발 5번(1.2초) 위에 주사위마다 계열 색 폭발. 기준표 art_src/dicefx_20261223 · 굽기 tools/dicefx_bake6.py · ?dfx=v760 = 옛 흰 · 노랑 빛 */
+  const DFX2 = !/[?&]dfx=v760/.test(location.search), DP_T = 0.65, DJ_T = 1.2, DP_S = 101, DJ_S = 264;
+  function dfx2(z, xs, cy, el, fam, jack) { if (el == null || el < 0) return; if (z === 'f') for (const x of xs) fxSheet('dp_' + fam + '_f', x, cy, DP_S, el / DP_T, false, 1, true); if (jack) fxSheet('dj_' + z, W / 2, cy, DJ_S, el / DJ_T, false, 1, true); if (z === 'b') for (const x of xs) fxSheet('dp_' + fam + '_b', x, cy, DP_S, el / DP_T, false, 1, true); }
+  function diceShow() { const A = S.dAnim; return !!(A && A.land && S.t < Math.max(...A.land) + (A.same >= 3 || (A.big && A.hit !== false) ? DJ_T : A.same >= 2 || A.hit ? DP_T : 0.2)); }   /* v7.71 주사위가 구르거나 당첨 이펙트가 나오는 동안은 코어 고르기 창을 미룸(전에는 멈추기도 전에 창이 열려 이펙트를 어둡게 덮음) */
   function diceStart(e) {   /* 굴림: 왼 → 가운데 → 오른 하나씩 멈춤(앞 둘이 같으면 셋째 천천히) → 멈춘 순간 판정 · 당첨 반짝 → 유닛이 주사위에서 전장으로 */
     const T = S.t + 0.05, pair01 = e.faces[0] === e.faces[1], land = [T + 0.42, T + 0.66, T + 0.9 + (pair01 ? 0.38 : 0)];
     const from4 = !!(S.dAnim && S.dAnim.kind === 'nudge4' && S.dAnim.wave === G.wave);   /* v7.55 v4: 넛지로 4칸이던 창을 줄이며 굴림 */
@@ -780,7 +786,7 @@
   }
   function nudgeStart(e) {
     if (e.v4) { const T = S.t, land = T + 0.62;   /* v7.55 v4: 창이 0.22초에 4칸으로 → 넛지 주사위가 위에서 떨어지며 구르다 0.62초에 멈춤 → 판정 */
-      S.dAnim = { kind: 'nudge4', wave: G.wave, t0: T, land: [land, land, land, land], nf: e.face, hit: e.hit, big: e.same >= 3 };
+      S.dAnim = { kind: 'nudge4', wave: G.wave, t0: T, land: [land, land, land, land], nf: e.face, hit: e.hit, big: e.same >= 3, fam: e.fam };
       snd('card'); S.sq.push({ n: e.add ? (e.same >= 3 ? 'jackpot' : 'build') : 'thud', at: land });
       const win = e.add ? [0, 1, 2, 3].filter(i => (i === 3 ? e.face : G.dice[i].faces[G.dice[i].front]) === e.fam) : [];
       S.dly = S.dly || []; S.dly.push({ at: land, fn: () => { if (S.dAnim && S.dAnim.kind === 'nudge4') { S.dAnim.win = win; S.dAnim.hitT = S.t; } if (e.add && e.same >= 3) S.shake = S.t + 0.25; if (!e.add) (S.noK || (S.noK = {}))['die3'] = S.t; } });
@@ -792,10 +798,10 @@
     S.dly = S.dly || []; S.dly.push({ at: land, fn: () => { if (S.dAnim) { S.dAnim.win = win; S.dAnim.hitT = S.t; S.dAnim.big = e.same >= 3; } if (e.add && e.same >= 3) S.shake = S.t + 0.2; } });
     let k = 0; for (const q of S.sumq) if (e.units.includes(q.id)) { q.at = land + 0.2 + k * 0.15; q.cell = 'd' + e.i; S.hide[q.id] = q.at + 0.5; k++; }
   }
-  function drawDie(i, x, cy, front, side, al, tumble, sq, sdO) {   /* 몸통 그림 + 앞면 심볼 + 보이는 옆면 심볼(흑백) · v7.55 v4 = side 없음(옆면 눈 안 그림), sdO = 몸통 시점(L · C · R) 지정 */
-    const sd = sdO || DSIDE[i], body = GI('die_' + sd), g = DGEO[sd]; if (!body) return; const h = DIE_H * (sq ? sq[1] : 1), w = DIE_H * body.width / body.height * (sq ? sq[0] : 1), x0 = x - w / 2, y0 = cy - h / 2;
+  function drawDie(i, x, cy, front, side, al, tumble, sq, sdO, lit) {   /* 몸통 그림 + 앞면 심볼 + 보이는 옆면 심볼(흑백) · v7.55 v4 = side 없음(옆면 눈 안 그림), sdO = 몸통 시점(L · C · R) 지정 */
+    const sd = sdO || DSIDE[i], body = GD('die_' + sd), g = DGEO[sd]; if (!body) return; const h = DIE_H * (sq ? sq[1] : 1), w = DIE_H * body.width / body.height * (sq ? sq[0] : 1), x0 = x - w / 2, y0 = cy - h / 2;
     gDraw(body, x0, y0, w, h, al);
-    if (front) { const em = GI('em_' + front); if (em) { const eh = h * 0.46 * (tumble ? 0.85 : 1), ew = eh * em.width / em.height; gDraw(em, x0 + w * g.f[0] - ew / 2, y0 + h * g.f[1] - eh / 2, ew, eh, al); } }
+    if (front) { const em = lit && DICEB ? P.img('img/g/db_em_' + front + '_lit.png') || GD('em_' + front) : GD('em_' + front); if (em) { const eh = h * 0.46 * (tumble ? 0.85 : 1), ew = eh * em.width / em.height; gDraw(em, x0 + w * g.f[0] - ew / 2, y0 + h * g.f[1] - eh / 2, ew, eh, al); } }
     if (side) { const em = GI('em_' + side + '_side'); if (em) { const eh = h * g.s[2] * g.s[4], ew = h * g.s[2] * em.width / em.height * g.s[3]; gDraw(em, x0 + w * g.s[0] - ew / 2, y0 + h * g.s[1] - eh / 2, ew, eh, (al == null ? 1 : al) * 0.85); } }
   }
   function drawDice4(y0, prep, A) {   /* v7.55 v4 주사위 판: 펠트 창(3칸 ↔ 4칸) + 주사위(옆면 눈 없음) + 넛지 주사위(4번째) */
@@ -804,7 +810,8 @@
     if (S.panelHit && S.t - S.panelHit < 0.12) { ctx.globalAlpha = 0.16 * (1 - (S.t - S.panelHit) / 0.12); P.rect(wx + 6, y0 + 27, ww - 12, 50, '#fff3d0'); ctx.globalAlpha = 1; }
     const V = G.diceView(), R = G.roll, nd = A && A.kind === 'nudge4' && A.wave === G.wave ? A : null, has4 = !!(nd || (R && R.wave === G.wave && R.nd)) && k > 0.98;
     const ht0 = A ? (A.kind === 'roll' ? (A.same >= 2 ? (A.win.length === 2 && Math.max(...A.win) < 2 ? A.land[Math.max(...A.win)] : A.land[2]) : null) : A.hitT) : null;   /* 당첨 순간: 2개 자리가 1-2면 둘째가 멈출 때 */
-    const n = has4 ? 4 : 3;
+    const n = has4 ? 4 : 3, jackW = !!(A && A.win && A.win.length >= 3), fxT = DFX2 && A && A.win && A.win.length >= 2 && ht0 != null && A.fam ? S.t - ht0 : null, fxX = fxT != null ? A.win.map(i => i < 3 ? dieX4(i, k) : D4X4[3]) : [];
+    dfx2('b', fxX, y0 + DY4, fxT, A && A.fam, jackW);
     for (let i = 0; i < n; i++) { const v = i < 3 ? V[i] : null; let x = i < 3 ? dieX4(i, k) : D4X4[3], cy = y0 + DY4, front = i < 3 ? (v && v.front) : (nd && S.t < nd.land[0] ? null : G.ndie && G.ndie.faces[G.ndie.front]), tumble = false, sq = null, al = prep ? 1 : 0.55;
       if (i < 3 && !v) continue;
       if (A && A.kind === 'roll' && i < 3 && S.t < A.land[i]) { const el = S.t - A.t0; if (el >= 0) { tumble = true; const ph = Math.floor(el / 0.06 + i * 2); front = D.FAMS6[(ph * 7 + i * 3) % 6]; cy -= Math.abs(Math.sin(el * 18 + i)) * 4; const sx = 1 - Math.abs(Math.sin(el * 18 + i)) * 0.12; sq = [sx, 1 + (1 - sx) * 0.5]; } }
@@ -816,10 +823,11 @@
       const won = A && A.win && A.win.includes(i), ht = ht0, hk = won && ht != null && S.t >= ht ? (S.t - ht) / 0.55 : 9;
       if (hk < 0.25) { const pop = 1 + 0.14 * Math.sin(hk / 0.25 * Math.PI); sq = [pop, pop]; cy -= Math.sin(hk / 0.25 * Math.PI) * 3; }
       const sd = i === 0 ? 'L' : i === n - 1 ? 'R' : 'C';
-      drawDie(i, x, cy, front, null, al, tumble, sq, sd);
-      if (hk < 1) { DFXQ.push(['dpair', x, cy - 1, DIE_H * 2.3, hk]); if (!S.panelHit || S.panelHit < ht) S.panelHit = ht; }   /* v7.60 당첨 빛 = PixelLab 이펙트 시트(섬광 → 고리 → 방사 불꽃 → 별) · 닿는 프레임(ht)에 시작 · 주사위를 다 그린 뒤 위에 */
+      drawDie(i, x, cy, front, null, al, tumble, sq, sd, won && fxT != null && fxT >= 0);
+      if (hk < 1) { if (!DFX2) DFXQ.push(['dpair', x, cy - 1, DIE_H * 2.3, hk]); if (!S.panelHit || S.panelHit < ht) S.panelHit = ht; }   /* v7.60 당첨 빛 = PixelLab 이펙트 시트(섬광 → 고리 → 방사 불꽃 → 별) · 닿는 프레임(ht)에 시작 · 주사위를 다 그린 뒤 위에 */
     }
-    if (A && A.win && A.win.length >= 3 && ht0 != null && S.t >= ht0 && S.t - ht0 < 0.95) DFXQ.push(['djack', W / 2, y0 + DY4, 210, (S.t - ht0) / 0.95]);   /* 잭팟: 2개 일치보다 2.7배 큰 폭발 */
+    dfx2('f', fxX, y0 + DY4, fxT, A && A.fam, jackW);
+    if (!DFX2 && A && A.win && A.win.length >= 3 && ht0 != null && S.t >= ht0 && S.t - ht0 < 0.95) DFXQ.push(['djack', W / 2, y0 + DY4, 210, (S.t - ht0) / 0.95]);   /* 잭팟: 2개 일치보다 2.7배 큰 폭발 */
     dfxFlush();
   }
   const NGK = /[?&]ng=ring/.test(location.search) ? 'ring' : 'die', NGI = n => P.img('img/ui/ng_' + NGK + '_' + n + '.png');   /* v7.60 넛지 게이지 그림(PixelLab · tools/nudge_gauge5.py): 주사위 모양 3칸(기본) · ?ng=ring = 원형(비교용) */
@@ -857,7 +865,7 @@
       P.hits.push({ x: side ? q.x - 20.5 : q.x - 10 /* centred on the socket, covers the number beside it; the part outside the screen is harmless */, y: q.y - 9.5, w: side ? 41 : 20, h: 19, on: true, z: 2, label: '코어 칸 ' + (k || '빈 ' + i), fn: () => { const kk = k || 'empty'; S.itip = null; if (cpickOk(kk)) { S.ctip = null; S.modal = { type: 'cpick', core: kk }; snd('card'); return; } S.ctip = S.ctip && S.ctip.k === kk && (k || S.ctip.i === i) && S.t - S.ctip.t0 < 1 ? null : { k: kk, i, x: q.x, y: COREPOS === 'top' ? q.y + 60 : y0 - 2 /* above the tray: never covers SUMMON or the n/limit label */, t0: S.t }; snd('card'); } }); } }
   /* v7.70 owner 2026-12-23 'pick the symbol yourself like Slotbound': worn crown (any time in prep) and ban seal (once a wave, only symbols showing on the dice now). Opened by tapping the socket; crown also opens right after it is gained */
   function cpickOk(k) { return !!(D.DICE_ECO2 && D.DICE_V4 && G.phase === 'prep' && (k === 'crown' ? G.core('crown') : k === 'ban' && G.canBan() === '')); }
-  function miniDie(f, cx, cy, sz, al) { const d = GI('die_C'), em = GI('em_' + f); if (!d) return; const w = sz, h = sz * d.height / d.width, g = DGEO.C; gDraw(d, cx - w / 2, cy - h / 2, w, h, al); if (em) { const eh = h * 0.5, ew = eh * em.width / em.height; gDraw(em, cx - w / 2 + w * g.f[0] - ew / 2, cy - h / 2 + h * g.f[1] - eh / 2, ew, eh, al); } }   /* the same drawn die as the reel, small */
+  function miniDie(f, cx, cy, sz, al) { const d = GD('die_C'), em = GD('em_' + f); if (!d) return; const w = sz, h = sz * d.height / d.width, g = DGEO.C; gDraw(d, cx - w / 2, cy - h / 2, w, h, al); if (em) { const eh = h * 0.5, ew = eh * em.width / em.height; gDraw(em, cx - w / 2 + w * g.f[0] - ew / 2, cy - h / 2 + h * g.f[1] - eh / 2, ew, eh, al); } }   /* the same drawn die as the reel, small */
   function drawCorePick(M) {
     const crown = M.core === 'crown', C0 = D.CORE[M.core], x = 25, w = 220, h = 236, y = Math.max(TOP + 8, Math.round((BOT - h) / 2)), opts = crown ? D.FAMS6 : G.banOpts(); if (M.sel === undefined) M.sel = crown ? G.crownFam : opts.length === 1 ? opts[0] : null;
     P.panel(x, y, w, h, '#3b3142'); pic('c_' + M.core, x + 26, y + 22, 24); winT(C0.name, x, y + 2, w, '#e6dcff');
@@ -930,7 +938,7 @@
       else if (u >= 1.8) S.why = null; }
     // B-223 조각: 남은 굴림 칸(굴리기 단추 오른쪽 · 그린 LCD 칸 + 주사위 그림 + 남은 수) — 다 쓰기 전에 보이게(calc '굴림 한도가 화면에 없음 · 계획이 깨짐')
     if (V4) drawNudgeBtn(y0, prep, A, busy);   /* v7.55 오너 12-22: '남은 굴림' 칸 → 넛지 단추(5번 답 · 보고서) */
-    else if (G.dice && (IG || KIT) && !D.DICE_ECO2) { const mx = G.rollMax(), left = Math.max(0, mx - G.scrWave), dim = !prep, cx = 239, cy = y0 + 94.5, ic = GI('die_C'), ih = 14, iw = ic ? ih * ic.width / ic.height : 0, s2 = String(left), tw = P.tw(s2, 'big'), lw = 46, lh = 21;
+    else if (G.dice && (IG || KIT) && !D.DICE_ECO2) { const mx = G.rollMax(), left = Math.max(0, mx - G.scrWave), dim = !prep, cx = 239, cy = y0 + 94.5, ic = GD('die_C'), ih = 14, iw = ic ? ih * ic.width / ic.height : 0, s2 = String(left), tw = P.tw(s2, 'big'), lw = 46, lh = 21;
       P.nine('ig5_lcd', cx - lw / 2, cy - lh / 2, lw, lh, dim ? 0.6 : 1); const gx = Math.round(cx - (iw + 3 + tw) / 2); if (ic) { gDraw(ic, gx, cy - ih / 2, iw, ih, dim ? 0.5 : 1); const sy = GI('em_knight'); if (sy) gDraw(sy, gx + iw / 2 - 3.5, cy - 4.5, 7, 8, dim ? 0.5 : 1); }   /* 주사위 그림 = 판 주사위와 같은 몸통 + 심볼(그린 그림 겹침) */
       ctx.globalAlpha = dim ? 0.5 : 1; P.text(s2, gx + iw + 3, cy, left ? '#e8f4ff' : '#ff9a90', { f: 'big', vc: true, ol: 'full' }); ctx.globalAlpha = 1;
       P.hits.push({ x: cx - lw / 2, y: cy - lh / 2, w: lw, h: lh, on: true, z: 2, label: '남은 굴림', fn: () => { S.why = { k: 'left', t0: S.t }; } }); }
@@ -1718,7 +1726,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.70', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.71', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
@@ -2021,7 +2029,7 @@
       if (S.drag && S.drag.moved) { const u = G.unit(S.drag.id); if (u) { const v = unpos(S.drag.x, S.drag.y + 6), ok = S.absorb ? false : placeOk(S.drag.x, S.drag.y + 6); SPR_SC = D.UNIT_SCALE; drawUnitArt(artOf(u), S.drag.x, S.drag.y + 6, 'front', { t: S.t, alpha: 0.9, sil: S.absorb ? (S.drag.over ? '#ffffff' : '#e2574f') : S.drag.over ? '#7ed06a' : ok ? '#ffffff' : '#e2574f' }); SPR_SC = 1; } }
       if (S.ab && S.ab.phase !== 'pick') drawAbPanel();
       drawMiniTips(); drawTip(); drawOver();
-      if (!S.modal && G.phase === 'prep' && G.pending.length && !(S.ab && S.ab.phase === 'done') && !roulBusy(S.roul && S.roul.kind === 'lunch' ? 1.5 : 0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
+      if (!S.modal && G.phase === 'prep' && G.pending.length && !diceShow() && !(S.ab && S.ab.phase === 'done') && !roulBusy(S.roul && S.roul.kind === 'lunch' ? 1.5 : 0.6) && !(S.luckFx && S.luckFx.push && S.luckFx.hit && S.t - S.luckFx.t0 < 1.05)) { S.modal = { type: G.pending[0].type }; S.sel = null; }
       drawModal(); if (D.DRAW3 && !S.modal) drawLvB();   /* v6.66 Lv 표는 소환 알림(토스트)보다 위 */
       drawToasts();   /* v6.74 B-168 시스템 토스트 = 맨 위 층(창이 열려 있으면 전장 맨 위쪽) */
     }
@@ -2168,7 +2176,7 @@
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { S.drag = null; S.tdrag = null; S.tpin = null; S.tp = {}; }); cv.addEventListener('wheel', e => { if (S.screen === 'tree' && S.tcam) { e.preventDefault(); const p = ptr(e); treeZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, p.x, p.y); } }, { passive: false });
     if (P.modern && document.fonts) Promise.all([document.fonts.load('600 12px LBSans', '가Aa1'), document.fonts.load('700 12px LBSans', '가Aa1'), document.fonts.load('900 12px LBSans', '가Aa1'), document.fonts.load('16px LBPix', 'PLAY 1'), document.fonts.load('16px LBDisp', 'PLAY 1')]).then(() => { if (P.textReset) P.textReset(); }, () => { });   /* B-181 새 글꼴은 기다리지 않음(첫 화면이 늦어짐) — 오면 폭 재기를 다시 */
     try { await Promise.all([document.fonts.load('16px NeoDGM', '가Aa1'), document.fonts.load('12px Galmuri11', '가')]); } catch (e) { }
-    P.img(BG.src); if (D.CHAR_V8 && window.CH8) { for (const f in D.LINE) P.img(window.CH8['front_src_' + f]); P.img(window.CH8.back_src); }   /* PixelLab 캐릭터 줄 그림은 전부 미리 부르지 않음(150종 ≈ 30MB — 폰 첫 로딩) → drawV8 이 그 유닛을 처음 그릴 때 4동작을 한꺼번에 부름(2026-12-17 밤) */ if (UIG) { P.img('img/ui/../g/hi_heart_l.png'); P.img('img/ui/../g/hi_heart_r.png'); } if (UIG) for (const n of ['hp_bg', 'hp_g', 'hp_r', 'bw_band', 'bw_skull', 'bw_glow_v', 'bw_glow_h']) P.img('img/g/' + n + '.png'); if (window.FX6R) P.img(window.FX6R.src); if (window.FX6D) P.img(window.FX6D.src); if (window.FX6B) P.img(window.FX6B.src); for (const k in (window.FX6P || {})) P.img(window.FX6P[k].src); for (const St of D.STAGES) P.img(St.bg); for (const n of UIPRE) P.img('img/ui/' + n + '.png'); if (UIG) { for (const n of ['tray', 'die_L', 'die_C', 'die_R', 'arr_r', 'arr_l', 'arr_u', 'tab_units', 'tab_items', 'tab_cores', 'tab_battle', ...D.FAMS6.map(f => 'em_' + f), ...D.FAMS6.map(f => 'em_' + f + '_side'), ...BG.st, BG.boss, 'hud_bar', 'hud_edge', 'hud_plate', 'hud_pause', 'wave_strip', 'hi_gold', 'hi_heart', 'hi_unit', 'hi_skull', 'hi_swords']) P.img('img/g/' + n + '.png'); for (const n of [...BG.st, BG.boss]) for (const sd of 'LR') P.img('img/g/' + n.replace('ar_', 'side_') + '_' + sd + '.png'); for (const n of ['frame', 'confetti', 'jack']) P.img('proto/img/fx_' + n + '.png'); }   /* B-204 새 화면 그림 */ for (const n of ICPRE) P.iconImg(n);   /* 2026-12-10 그림 부품 · 아이콘을 켤 때 모두 미리 불러옴(늦게 오면 그 사이 옛 코드 모양이 보임) */ for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
+    P.img(BG.src); if (D.CHAR_V8 && window.CH8) { for (const f in D.LINE) P.img(window.CH8['front_src_' + f]); P.img(window.CH8.back_src); }   /* PixelLab 캐릭터 줄 그림은 전부 미리 부르지 않음(150종 ≈ 30MB — 폰 첫 로딩) → drawV8 이 그 유닛을 처음 그릴 때 4동작을 한꺼번에 부름(2026-12-17 밤) */ if (UIG) { P.img('img/ui/../g/hi_heart_l.png'); P.img('img/ui/../g/hi_heart_r.png'); } if (UIG) for (const n of ['hp_bg', 'hp_g', 'hp_r', 'bw_band', 'bw_skull', 'bw_glow_v', 'bw_glow_h']) P.img('img/g/' + n + '.png'); if (window.FX6R) P.img(window.FX6R.src); if (window.FX6D) P.img(window.FX6D.src); if (window.FX6B) P.img(window.FX6B.src); for (const k in (window.FX6P || {})) P.img(window.FX6P[k].src); for (const St of D.STAGES) P.img(St.bg); for (const n of UIPRE) P.img('img/ui/' + n + '.png'); if (UIG) { for (const n of ['tray', 'die_L', 'die_C', 'die_R', 'arr_r', 'arr_l', 'arr_u', ...(DICEB ? ['db_die_L', 'db_die_C', 'db_die_R', ...D.FAMS6.map(f => 'db_em_' + f), ...D.FAMS6.map(f => 'db_em_' + f + '_lit')] : []), 'tab_units', 'tab_items', 'tab_cores', 'tab_battle', ...D.FAMS6.map(f => 'em_' + f), ...D.FAMS6.map(f => 'em_' + f + '_side'), ...BG.st, BG.boss, 'hud_bar', 'hud_edge', 'hud_plate', 'hud_pause', 'wave_strip', 'hi_gold', 'hi_heart', 'hi_unit', 'hi_skull', 'hi_swords']) P.img('img/g/' + n + '.png'); for (const n of [...BG.st, BG.boss]) for (const sd of 'LR') P.img('img/g/' + n.replace('ar_', 'side_') + '_' + sd + '.png'); for (const n of ['frame', 'confetti', 'jack', ...(DFX2 ? ['dj_b', 'dj_f', ...D.FAMS6.flatMap(f => ['dp_' + f + '_b', 'dp_' + f + '_f'])] : [])]) P.img('proto/img/fx_' + n + '.png'); }   /* B-204 새 화면 그림 */ for (const n of ICPRE) P.iconImg(n);   /* 2026-12-10 그림 부품 · 아이콘을 켤 때 모두 미리 불러옴(늦게 오면 그 사이 옛 코드 모양이 보임) */ for (const k in AN.chars) P.img(AN.chars[k].idle.src); for (const k in DIR) if (DIR[k].e) P.img(DIR[k].e.src); for (const k in NEW) P.img(NEW[k].src); for (const k in SIDE) for (const a in SIDE[k]) P.img(SIDE[k][a].src);
     if (window.SND5) SND5.set(!META.mute); if (q.get('start')) startRun();
     window.S5 = S; window.UI5 = { startRun, resumeRun, pos, ipPos, unpos, cellRect, uPos, at, hudShown, sysToast, get BOT() { return BOT; }, _draw: draw }; requestAnimationFrame(loop);
   });
