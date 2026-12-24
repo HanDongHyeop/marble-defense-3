@@ -95,6 +95,8 @@
     if (K.idle && !m.mv) return { A: K.idle, f: Math.floor((S.t + m.id * 0.31) * K.idle.fps) % K.idle.n };
     if (K.glide && !(m.stun > 0)) return { A: K, f: K.order[Math.floor((S.t + m.id * 0.31) * K.fps) % K.order.length] };
     return null; }
+  /* 2026-12-24 put the content hash on every unit sheet once, before anything loads: the prep-screen preload used the bare address and drawing used the hashed one, so each sheet was decoded twice (about 85 MB in a 20-unit battle) */
+  { const X = window.PX8 || {}; for (const k in X) { if (X[k]._v) continue; X[k]._v = 1; for (const a in X[k]) if (X[k][a] && X[k][a].v && X[k][a].src.indexOf('?') < 0) X[k][a].src += '?v=' + X[k][a].v; } }
   /* 유닛 공격 그린 프레임: PixelLab 캐릭터(PX8.atk)가 있으면 그것, 없으면 옛 확정분(ATK8) */
   function atk8Of(art) { if (!art || art.indexOf('v8_') !== 0) return null; const k = art.slice(3); return (window.PX8 && window.PX8[k] && window.PX8[k].atk) || (window.ATK8 && window.ATK8[k]) || null; }
   function atkTime(u, A) { const per = 30 / (Math.max(1, u.asv || 30) * D.ATK_SPD), d0 = A.n / A.fps, ts = Math.min(1 / D.ATK_SPD, 0.92 * per / d0);   /* v7.67 owner: attack animation also x 1/1.2 */ return { ts, dur: d0 * ts, hitT: A.hit / A.fps * ts }; }
@@ -403,11 +405,11 @@
   const f9arc = u => { const PX = window.PX8[artOf(u).slice(3)], n = PX && F9ARC[PX.k]; if (!n || u.rng > 85) return null; const k = n + '_' + u.fam; return SFX[k] ? k : 'smash_' + u.fam; };
   const WARM9 = {}; let warmT = -1;
   function fx9Load(u, a) { const PX = window.PX8 && window.PX8[artOf(u).slice(3)]; if (!PX || !PX.k || warmT === S.t) return; const key = artOf(u); if (a.f9L === key) return; let left = 0;
-    for (const q of [PX.atk, PX.walk, PX.back, PX.atkL, PX.walkL, PX.backL, ...[f9arc(u), 'hit_' + u.fam, 'proj_' + u.fam, 'strike_' + u.fam].map(k => k && SFX[k])]) { if (!q || WARM9[q.src]) continue; const im = P.img(q.src); left++; if (!im) continue; WARM9[q.src] = 1; warmT = S.t; const c = P.ctx, g = c.globalAlpha; c.globalAlpha = 0.01; c.drawImage(im, 0, 0, 8, 8, W / 2, OY + BG.h / 2, 8, 8); c.globalAlpha = g; return; }
+    for (const q of [PX.atk, PX.walk, PX.back, PX.atkL, PX.walkL, PX.backL, ...[f9arc(u), 'hit_' + u.fam, 'proj_' + u.fam, 'strike_' + u.fam, u.g >= 4 && 'myth_' + u.fam].map(k => k && SFX[k])]) { if (!q || WARM9[q.src]) continue; const im = P.img(q.src); left++; if (!im) continue; WARM9[q.src] = 1; warmT = S.t; const c = P.ctx, g = c.globalAlpha; c.globalAlpha = 0.01; c.drawImage(im, 0, 0, 8, 8, W / 2, OY + BG.h / 2, 8, 8); c.globalAlpha = g; return; }
     if (!left) a.f9L = key; }   /* prep screen: decode and upload one sheet per frame, so the first swing of a new unit does not stutter */
   /* battle start: the browser may have dropped sheets decoded on the prep screen, so while both sides are still walking touch the attack sheets again, one every other frame (many first swings in one frame = 60-70 ms stall) */
   let tq9 = [], tw9 = null, tn9 = 0;
-  function fx9Touch() { const id = G.phase === 'battle' ? G.wave : null; if (id !== tw9) { tw9 = id; tn9 = 0; const o = {}; tq9 = []; if (id != null) for (const u of G.units) { const PX = !u.dead && window.PX8 && window.PX8[artOf(u).slice(3)]; if (!PX || !PX.k) continue; for (const q of [PX.atk, PX.atkL, ...[f9arc(u), 'hit_' + u.fam].map(k => k && SFX[k])]) if (q && !o[q.src]) { o[q.src] = 1; tq9.push(q.src); } } }
+  function fx9Touch() { const id = G.phase === 'battle' ? G.wave : null; if (id !== tw9) { tw9 = id; tn9 = 0; const o = {}; tq9 = []; if (id != null) for (const u of G.units) { const PX = !u.dead && window.PX8 && window.PX8[artOf(u).slice(3)]; if (!PX || !PX.k) continue; for (const q of [PX.atk, PX.atkL, ...[f9arc(u), 'hit_' + u.fam, u.g >= 4 && 'myth_' + u.fam].map(k => k && SFX[k])]) if (q && !o[q.src]) { o[q.src] = 1; tq9.push(q.src); } } }
     if (!tq9.length || tn9++ % 2) return; const im = P.img(tq9.shift()), c = P.ctx; if (!im) return; const g = c.globalAlpha; c.globalAlpha = 0.01; c.drawImage(im, 0, 0, 8, 8, W / 2, OY + BG.h / 2, 8, 8); c.globalAlpha = g; }
   /* the swing trail starts 1-2 drawn frames before contact, so the brightest frame is the contact frame */
   function fx9Pre(u, a, x, y) { if (a.f9T > S.t - 0.35) return; const k = f9arc(u), m = k && G.mons.filter(q => !q.dead).sort((p, q) => Math.hypot(p.x - u.tx, (p.y - u.ty) * D.LAT) - Math.hypot(q.x - u.tx, (q.y - u.ty) * D.LAT))[0]; if (!m) return; const mp = pos(m.x, m.y); a.f9T = S.t; f9(k, mp.x + (x - mp.x) * 0.15, mp.y - 3, { sc: f9sc(u), flip: mp.x < x + 9, zy: Math.max(y, mp.y) + 0.5, pre: 1 }); }
@@ -415,6 +417,7 @@
     if (k) { if (!(ua.f9T > S.t - 0.3)) f9(k, mp.x + (p.x - mp.x) * 0.15, mp.y - 3, { sc: z, flip: mp.x < p.x + 9, zy: Math.max(p.y, mp.y) + 0.5 }); }
     else if (F9SHOT[K] || (u.rng > 85 && u.fam !== 'storm' && F9ARC[K])) { const ox = T ? p.x + T[0] * s2 : p.x, oy = T ? p.y + T[1] * s2 : p.y - 20; fly = Math.max(0.05, Math.min(0.16, Math.hypot(mp.x - ox, my - oy) / 620)); fx({ type: 'p9', k: 'proj_' + u.fam, x0: ox, y0: oy, x1: mp.x, y1: my, d: fly, sc: F9 * D.UNIT_SCALE * z * 1.1, zy0: p.y + 0.5, zy1: zy }); f9('hit_' + u.fam, mp.x, my, { sc: z, delay: fly, flip: ufl, zy }); }
     else f9('strike_' + u.fam, mp.x, mp.y + 1, { sc: z * 0.8, flip: ufl, zy });   /* casters, supporters and guards without a reaching weapon: the effect appears on the monster itself (owner 2026-12-23) */
+    if (u.g >= 4 && SFX['myth_' + u.fam]) { f9('myth_' + u.fam, mp.x, mp.y + 1, { sc: z * 0.95, delay: fly, flip: ufl, zy: zy + 0.05 }); }   /* mythic = one step above legendary: a wide ground burst with a double family element on every blow, long embers (owner 2026-12-24) */
     if (big || u.g >= 3 && (ua.n9 = (ua.n9 || 0) + 1) % 3 === 0) { if (k || fly) f9('strike_' + u.fam, mp.x, mp.y + 1, { sc: z * (big ? 0.85 : 0.65), delay: fly, flip: ufl, zy: zy + 0.1 }); sfx('gring', mp.x, mp.y + 1, { delay: fly, sc: 0.42 + u.g * 0.04 }); if (big) { hitStop(0.06); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
     return fly; }
   /* 타격 멈춤: 큰 한 방이 들어간 순간 전투를 아주 잠깐 세운다(0.35초에 한 번까지 · 4배속에서는 안 함) */
@@ -1772,7 +1775,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V7.73', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V7.74', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const panelH = pad + 24 + 4 + 12 + 10 + th + 12 + playH + rsH + pad, top = 30, avail = icY - 10 - top, lr = lbAsp('lb4_logo') || 0.5;
