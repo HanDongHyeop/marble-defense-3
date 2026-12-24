@@ -394,7 +394,7 @@
       { const ml = Math.min(D.MAST.max, +this.meta['m_' + u.fam] || 0); if (ml) { hp *= 1 + D.MAST.v * ml; atk *= 1 + D.MAST.v * ml; } }   /* 계열 숙련 */
       hp *= 1 + 0.15 * this.item('armor'); atk *= 1 + 0.1 * this.item('whet') + 0.06 * this.item('fist'); if (rng >= 100 && this.item('bowstr')) { atk *= 1 + 0.45 * this.item('bowstr'); as *= Math.pow(0.75, this.item('bowstr')); } if (u.star >= 2) atk *= 1 + 0.12 * this.item('crown'); as *= 1 + 0.08 * this.item('metro'); if (rng >= 100) rng += 30 * this.item('scope');
       for (const a of u.awake) { const A = D.AWAKE[a]; if (A.k === 'hp') hp *= 1 + A.v; if (A.k === 'atk') atk *= 1 + A.v; if (A.k === 'as') as *= 1 + A.v; if (A.k === 'rng') rng += A.v; }
-      if (u.traits.includes('도발')) hp *= 1.15; const p = this.tv(u, '포격'); if (p) rng += p;
+      if (u.traits.includes('도발')) hp *= 1.15; const p = this.tv(u, '긴 사거리'); if (p) rng += p; if (b[3] <= 85) rng = Math.min(85, rng);   /* 근접 무기는 무기 끝이 닿는 85까지만(그 위는 탄 · 기운을 쓰는 원거리 연출) */
       const F = this.factions(); hp *= 1 + F.guard.v / 100; atk *= 1 + F.charge.v / 100; as *= 1 + F.hunt.v / 100;
       return { hp: Math.round(hp), atk: Math.round(atk * 10) / 10, as: Math.round(as), rng: Math.round(rng) };
     }
@@ -496,7 +496,7 @@
     near(m, r, ex) { return this.mons.filter(o => !o.dead && o !== m && this.dist(o, m) <= r && !(ex && ex.includes(o))); }
     unitAttack(u, tg) {
       u.n++; let mult = 1; const tr = u.traits;
-      if (tr.includes('장전') && u.first) mult *= 3; { let v0; if (u.first && (v0 = this.tv(u, '거합'))) mult *= v0; } u.first = false;
+      if (tr.includes('첫 일격') && u.first) mult *= 3; { let v0; if (u.first && (v0 = this.tv(u, '거합'))) mult *= v0; } u.first = false;
       { let v0; if ((v0 = this.tv(u, '일격')) && this.rnd() < v0 / 100) mult *= 2; if ((v0 = this.tv(u, '선혈')) && tg.hp >= tg.mhp) mult *= 1 + v0 / 100; if ((v0 = this.tv(u, '무쌍'))) { if (u.musW !== this.wave) { u.musW = this.wave; u.mus = 0; } mult *= 1 + u.mus * v0 / 100; } }   /* v6.93 B-196 ① 검객 흔적 */
       if (tr.includes('강타') && u.n % 3 === 0) mult *= 2; if (tr.includes('분노') && u.hp < u.mhp / 2) mult *= 1.4; if (tr.includes('저격')) mult *= 1.25;
       if (tr.includes('처형') && tg.hp / tg.mhp <= 0.25) mult *= 2; if (tg.boss) { if (tr.includes('보스 사냥')) mult *= 1.4; for (const a of u.awake) if (D.AWAKE[a].k === 'boss') mult *= 1 + D.AWAKE[a].v; }
@@ -508,7 +508,7 @@
       if (tr.includes('관통탄')) { const o = this.mons.filter(o => !o.dead && o !== tg && o.x >= tg.x).sort((a, b) => a.x - b.x)[0]; if (o) this.hurtM(u, o, base * 0.6); }
       if (tr.includes('감전')) for (const o of this.near(tg, 140).slice(0, 2)) { this.hurtM(u, o, base * 0.4 * sp, 'bolt'); this.emit({ t: 'arc', a: tg.id, b: o.id }); }
       if (tr.includes('빙결타') && this.rnd() < 0.15) tg.stun = Math.max(tg.stun, tg.boss ? 0.3 : 0.8);
-      if (tr.includes('연사') && this.rnd() < 0.2) this.hurtM(u, tg, base * 0.8);
+      if (tr.includes('몰아치기') && this.rnd() < 0.2) this.hurtM(u, tg, base * 0.8);
       let v;
       if ((v = this.tv(u, '충격타')) && this.rnd() < 0.18) tg.stun = Math.max(tg.stun, tg.boss ? v * 0.4 : v);
       if ((v = this.tv(u, '지진')) && this.rnd() < 0.12) { for (const o of this.near(tg, 120).concat([tg])) this.hurtM(u, o, u.atk * v / 100 * sp, 'aoe'); this.emit({ t: 'quake', x: tg.x }); }
@@ -518,10 +518,10 @@
       if ((v = this.tv(u, '냉기'))) { tg.slow = 2; tg.slowV = Math.max(tg.slowV || 0, v); }
       if ((v = this.tv(u, '얼음')) && this.rnd() < v / 100) tg.stun = Math.max(tg.stun, tg.boss ? 0.4 : 1);
       if ((v = this.tv(u, '타임리스')) && this.stopT <= -3 && this.rnd() < v / 100) { this.stopT = 1; for (const o of this.mons) if (!o.dead) o.stun = Math.max(o.stun, o.boss ? 0.5 : 1); this.emit({ t: 'stop' }); }
-      if ((v = this.tv(u, '연발')) && u.n % 3 === 0) this.hurtM(u, tg, u.atk * v / 100);
+      if ((v = this.tv(u, '연타')) && u.n % 3 === 0) this.hurtM(u, tg, u.atk * v / 100);
       if ((v = this.tv(u, '쌍격')) && u.n % 4 === 0 && !tg.dead) this.hurtM(u, tg, u.atk * v / 100);
       if (tg.dead && this.tv(u, '무쌍')) { if (u.musW !== this.wave) { u.musW = this.wave; u.mus = 0; } u.mus = Math.min(5, u.mus + 1); }
-      if ((v = this.tv(u, '관통'))) for (const o of this.mons.filter(o => !o.dead && o !== tg && o.x >= tg.x).sort((a, b) => a.x - b.x).slice(0, v)) this.hurtM(u, o, base * 0.35);
+      if ((v = this.tv(u, '충격파'))) for (const o of this.mons.filter(o => !o.dead && o !== tg && o.x >= tg.x).sort((a, b) => a.x - b.x).slice(0, v)) this.hurtM(u, o, base * 0.35);
       if (this.tv(u, '과열')) u.heat = Math.min(5, u.heat + 1);
       if ((v = this.tv(u, '전이')) && this.rnd() < 0.25) { const os = this.near(tg, 400); if (os.length) { const o = this.pick(os); this.hurtM(u, o, u.atk * v / 100, 'bolt'); this.emit({ t: 'arc', a: tg.id, b: o.id }); } }
       if ((v = this.tv(u, '대전'))) { tg.vuln = 3; tg.vulnV = Math.max(tg.vulnV || 0, v); }
@@ -693,7 +693,7 @@
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
     save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np', 'wf', 'cdisc', 'halfNext', 'sealNext', 'grail', 'lastFam', 'rollN', 'tailRoll', 'crownFam', 'banNext']) o[k] = this[k]; return JSON.stringify(o); }
-    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
+    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); { const RN = D.RENAME; for (const u of (g.units || [])) { if (u.traces) for (const t of u.traces) t.k = RN[t.k] || t.k; if (u.traits) u.traits = u.traits.map(t => RN[t] || t); } } g.diff = g.diff || 0; g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
       if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); if (D.DICE_V4 && !g.ndie) { g.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 }; g.np = g.np || 0; } }   /* v7.55 옛 저장 = 넛지 주사위 새로 */ else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
       g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
