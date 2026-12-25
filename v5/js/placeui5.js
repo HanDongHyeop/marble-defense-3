@@ -53,12 +53,14 @@
   /* 사건 */
   U.ev = e => { const S = B.S, G = B.G(), p = G.plOf && G.plOf(e.p); if (e.t === 'pladd') { st(e.p).wait = 1; (S.plq || (S.plq = [])).push(e.p); return true; }
     if (e.t === 'plfix') { for (const id of e.ps) { const o = G.plOf(id); if (!o) continue; const a = st(id), q = vis(o.k, o.a, o.l); if (o.k === 'mine') a.pop = S.t + 0.1; else a.fix = S.t; a.brk = null; if (!GR[o.k]) B.sfx('b8_dust', q.x, q.y + 2, { sc: 0.7, on: o, at: q.y }); } B.snd('build'); return true; }
-    if (!p) return /^p(l|dmg|break|mine|thorn|mud|rock|bump|rend)/.test(e.t); const a = st(p.id), q = ppos(p);
+    if (!p) return /^p(l|dmg|burst|break|mine|thorn|mud|rock|bump|rend)/.test(e.t); const a = st(p.id), q = ppos(p);
     if (e.t === 'plup') { B.sfx('b8_dust', q.x, q.y - DECK + 2, { sc: 0.55, on: G.unit(e.u) || p, at: q.y }); B.snd('build'); }
     else if (e.t === 'pdmg') a.hurt = S.t;
     else if (e.t === 'pbreak') { a.brk = S.t; B.sfx('b8_dust', q.x, q.y + 3, { sc: p.k === 'tower' ? 1.5 : 1, on: p, delay: 0.12, at: q.y }); B.snd('thud'); S.shake = Math.max(S.shake || 0, S.t + 0.14); }
     else if (e.t === 'plfall') { (S.pfall || (S.pfall = {}))[e.u] = { t0: S.t, x: q.x, y: q.y - DECK }; const u = G.unit(e.u); B.later(0.36, () => { if (!u || u.dead) return; const g = B.uPos(u); B.sfx('b8_dust', g.x, g.y + 2, { sc: 0.7, on: u, at: g.y }); B.snd('thud'); }); }
-    else if (e.t === 'pmine') { U.boom(q.x, q.y); if (e.v) B.flo(String(e.v), q.x, q.y - 34, '#ffc04a', true, 0.03); }   /* 한 번에 여럿이 맞으므로 숫자는 합쳐서 하나 */
+    else if (e.t === 'pmine') { U.boom(q.x, q.y); if (e.v) B.flo(String(e.v), q.x, q.y - 46, '#ffc04a', true, 0.03); }   /* 한 번에 여럿이 맞으므로 숫자는 합쳐서 하나 */
+    else if (e.t === 'plre') { a.pop = S.t; B.sfx('b8_dust', q.x, q.y + 2, { sc: 0.6, at: q.y }); B.snd('build'); }   /* 이중 뇌관: 지뢰가 다시 살아남 */
+    else if (e.t === 'pburst') { B.sfx('gring', q.x, q.y + 2, { sc: 1.1 }); B.sfx('boom', q.x, q.y - 14, { sc: 1.1, at: q.y + 1 }); B.snd('boom'); }
     else if (e.t === 'pthorn') a.hit = S.t;
     else if (e.t === 'pmud') { const m = G.mons.find(x => x.id === e.m); if (m) { const g = B.pos(m.x, m.y); B.sfx('b8_dust', g.x, g.y + 2, { sc: 0.55, a: 0.8, on: m, at: g.y }); } }
     else if (e.t === 'prock') { B.snd('thud'); for (let i = 0; i < 4; i++) B.later(0.12 + i * 0.16, () => { if (p.used !== 1) return; const g = ppos(p); B.sfx('b8_dust', g.x, g.y + 4, { sc: 0.75, on: p, under: 1, at: g.y }); }); }

@@ -150,6 +150,8 @@
     T('abs', 'grow', 'c_14', '힘을 삼키는 자', '흡수 {n}번', cnt('abs'), [[10, 10], [150, 25], [800, 60], [3000, 120]]),
     T('tree', 'grow', 'a_14', '뻗어 가는 나무', '성장 트리 {n}칸 열기', A => A.x.tree, [[5, 10], [20, 25], [50, 50], [90, 100], [140, 150, 2]]),
     T('mast', 'grow', 'a_1', '계열의 스승', '계열 숙련을 모두 더해 Lv {n}', A => A.x.mast, [[3, 15], [15, 40], [30, 80], [50, 150, 2]]),
+    T('book', 'grow', 'b_13', '빠짐없는 기록', '도감에 적 · 아이템 · 코어 {n}가지 기록', A => A.x.book, [[15, 10], [35, 30], [55, 60], [75, 120, 2]]),
+    T('bstar', 'trip', 'b_14', '보스의 별', '도감에서 보스 별 {n}개 모으기', A => A.x.bstar, [[4, 10], [12, 40], [24, 80, 1], [36, 150, 3]]),
     T('clear', 'trip', 'b_15', '세 땅의 주인', '스테이지 · 난이도 {n}곳 깨기', A => A.x.clears, [[1, 10], [3, 30], [6, 60], [9, 150, 3]]),
     T('daily', 'trip', 'b_8', '날마다 도전', '오늘의 도전을 {n}일 완주', cnt('daily'), [[1, 10], [5, 40], [15, 80], [40, 150, 2]]),
     T('rush', 'trip', 'b_9', '토벌대장', '한 주에 토벌 보스 {n}마리', A => A.rbest || 0, [[3, 20], [6, 50], [9, 120, 3]]),
@@ -162,7 +164,8 @@
   M.acct = META => { const A = META.md5 || (META.md5 = {}); A.c = A.c || {}; A.got = A.got || {}; return A; };
   /* 하루 · 한 주가 바뀌면 새로(META를 읽을 때마다 부름) */
   M.roll = (META, now) => { const A = M.acct(META), d = M.day(now), w = M.week(d); if (A.day !== d) { A.day = d; A.base = Object.assign({}, A.c); A.mgot = [0, 0, 0]; A.dwin = 0; A.dbest = 0; A.dtry = 0; } if (A.week !== w) { A.week = w; A.rgot = 0; A.rwk = 0; }
-    A.x = { seen: Object.keys(META.seen || {}).length, tree: Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length, mast: Object.keys(META.nodes || {}).filter(k => k.indexOf('m_') === 0).reduce((s, k) => s + (+META.nodes[k] || 0), 0), clears: Object.values(META.prog || {}).reduce((s, v) => s + v, 0) }; return A; };
+    A.x = { seen: Object.keys(META.seen || {}).length, tree: Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length, mast: Object.keys(META.nodes || {}).filter(k => k.indexOf('m_') === 0).reduce((s, k) => s + (+META.nodes[k] || 0), 0), clears: Object.values(META.prog || {}).reduce((s, v) => s + v, 0) };
+    { const c = META.cx || {}, L = o => Object.keys(o || {}).filter(k => o[k] > 0), bs = L(c.m).filter(k => /_(mid|boss\d?)$/.test(k)); A.x.book = L(c.m).length + L(c.i).length + L(c.c).length; A.x.bstar = bs.reduce((s, k) => s + [1, 5, 20].filter(v => c.m[k] >= v).length, 0); } return A; };
   /* 판 기록(G.stat)에서 늘어난 만큼만 계정에 더함 — 저장했다 이어 해도 두 번 세지 않게 마지막 값을 stat._r 에 같이 저장 */
   const SK = { kill: 'kill', boss: 'boss', judge: 'judge', clean: 'clean', waves: 'waves', dsame2: 'pair', dsame3: 'jack', nudgeHit: 'nudge', star2: 'star2', star3: 'star3', absorb: 'abs', g3: 'leg', g4: 'myth' };
   M.record = (META, G) => { const A = M.roll(META), S = G.stat, R = S._r || (S._r = {}); for (const k in SK) { const v = S[k] || 0, d = v - (R[k] || 0); if (d > 0) A.c[SK[k]] = (A.c[SK[k]] || 0) + d; R[k] = v; } return A; };

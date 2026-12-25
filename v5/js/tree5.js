@@ -82,6 +82,19 @@
   N('zh2', 'shop', '첫 손님 선물', '판의 첫 상점이 열릴 때 정수 +2', 30, 'sreroll', 'h_gift', { cond: 0 });
   N('zh3', 'shop', '단골 손님 Ⅱ', '다시 진열 값이 정수 1개를 넘지 않음', 150, 'zh1', 'h_tag', { cond: 4 });
   N('zh4', 'shop', '수집가', '다른 아이템이 4개 이상이면 아군 생명력 · 공격력 +6%', 340, 'zh3', 'h_shelf', { cond: 6, m: 5, kind: 2 });
+  // ── 전장 시설(2026-12-26 · 놓는 아이템 js/place5.js 를 키우는 칸 · 보스 인장 쓸 곳). 놓는 아이템을 끄면(?place=0) 같이 없음
+  if (!((root.location && /[?&]place=0/.test(root.location.search)) || (typeof process !== 'undefined' && process.env && process.env.PLACE === '0'))) {
+    N('zp1', 'shop', '공방 망치', '나무탑 · 허수아비 생명력 +30%', 28, 'zh2', 'p_hammer', { cond: 0 });
+    N('zp2', 'shop', '화약통', '지뢰 피해 +30%', 48, 'zp1', 'p_powder', { cond: 1 });
+    N('zp3', 'shop', '억센 넝쿨', '가시넝쿨 피해 +35%', 48, 'zp1', 'p_vine', { cond: 1 });
+    N('zp4', 'shop', '높은 발판', '나무탑 위 유닛의 공격력 +12%', 130, 'zp1', 'p_tower', { cond: 3 });
+    N('zp5', 'shop', '깊은 수렁', '진흙탕에 빠진 적이 받는 피해 +15%', 170, 'zp3', 'p_mud', { cond: 4, kind: 1 });
+    N('zp6', 'shop', '이중 뇌관', '지뢰가 터지고 5초 뒤 한 번 더 살아남', 260, 'zp2', 'p_mine', { cond: 4, m: 4, kind: 1 });
+    N('zp7', 'shop', '개척자의 짐', '나무탑 · 지뢰 · 넝쿨 중 하나를 가지고 판을 시작', 150, 'zp4', 'p_pack', { cond: 3, m: 3, kind: 1 });
+    N('zp8', 'shop', '무거운 바위', '굴림 바위에 부딪힌 적이 큰 피해도 받음', 210, 'zp5', 'p_rock', { cond: 5 });
+    N('zp9', 'shop', '폭죽 인형', '허수아비가 부서질 때 둘레의 적이 1.2초 기절', 280, 'zp7', 'p_doll', { cond: 6, m: 4, kind: 1 });
+    N('zp10', 'shop', '시설 대가', '나무탑 · 지뢰 · 가시넝쿨을 1개씩 더 놓을 수 있음', 520, 'zp6', 'p_master', { cond: 7, m: 14, kind: 2 });
+  }
   // ── 코어(Slotbound '앞당긴 선택' · '빛나는 첫 선택' · '빛의 여운')
   N('zk1', 'core', '앞당긴 선택', '코어 고르기가 굴림 1번씩 빨리 옴', 45, 'c_freshen', 'k_glass', { cond: 0, kind: 1 });
   N('zk2', 'core', '빛나는 첫 선택', '첫 코어 선택지에 고급 이상이 꼭 하나 나옴', 90, 'zk1', 'k_gem', { cond: 1, kind: 1 });
@@ -107,7 +120,7 @@
   // ───── 규칙: 엔진(sim5.js)의 함수를 감싼다. 트리 칸이 하나도 없으면 난수 순서까지 옛 판과 같음
   const G = root.Game5.prototype, W = (k, fn) => { const o = G[k]; G[k] = function (...a) { return fn.call(this, o, a); }; };
   const st = g => g.t2 || (g.t2 = { miss: 0, n8: 0, sum: 0, of: 0 }), zf = (g, f, i) => g.has('zf_' + f + '_' + i);
-  D.t2init = g => { st(g); if (g.has('zs3')) g.gold += 10; if (g.has('zs6')) g.lives += 1; if (g.has('zk1')) g.scr += 1; };   /* sim5 constructor 끝에서 부름 */
+  D.t2init = g => { st(g); if (g.has('zs3')) g.gold += 10; if (g.has('zs6')) g.lives += 1; if (g.has('zk1')) g.scr += 1; if (g.plAdd && g.has('zp7')) { const k = ['tower', 'mine', 'thorn'][(g.rnd() * 3) | 0]; g.items.push(k); g.plAdd(k); } };   /* sim5 constructor 끝에서 부름 */
   D.critMeta = (o => g => { if (o) o(g); g.critAdd = (g.critAdd || 0) + (g.has('zu3') ? 0.02 : 0) + (g.has('zu4') ? 0.03 : 0); g.critXAdd = (g.critXAdd || 0) + (g.has('zu5') ? 0.2 : 0); })(D.critMeta);
   W('save', function (o, a) { const s = o.apply(this, a); if (!s) return s; const j = JSON.parse(s); j.t2 = st(this); return JSON.stringify(j); });
   const uniq = a => new Set(a).size;
