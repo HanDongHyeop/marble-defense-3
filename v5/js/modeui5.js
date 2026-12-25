@@ -36,7 +36,7 @@
     const sh = S.mdShow || (S.mdShow = { o: META.orig || 0, m: META.mark || 0 }), hold = (S.mdFly || []).some(f => S.t < f.t0 + f.d), step = (a, b) => Math.abs(b - a) < 1 ? b : a + (b - a) * 0.18; if (!hold) { sh.o = step(sh.o, META.orig || 0); sh.m = step(sh.m, META.mark || 0); }
     if (S.mdSel) { drawSel(S.mdSel, H, A); return; }
     const cy = 41; P.nine('ps_well', 8, 31, 60, 20); P.nine('ps_well', 70, 31, 42, 20); coin('orig', 18, cy, 12); coin('mark', 80, cy, 12); P.text(String(Math.round(sh.o)), 62, cy, '#d8f4ff', { a: 'r', vc: true }); P.text(String(Math.round(sh.m)), 106, cy, '#ffd9c4', { a: 'r', vc: true });
-    const nr = M.ready(META); [['play', '도전', open('daily') && !A.dwin ? 1 : 0], ['mis', '임무 · 업적', nr]].forEach(([k, l, n], i) => { const w = i ? 86 : 60, x = i ? 180 - 2 : 116; P.btn(x, 31, w - (i ? 2 : 0), 20, l, { col: S.mdTab === k ? 'blue' : 'gray', fn: () => { S.mdTab = k; S.mdT0 = S.t; } }); if (n && S.mdTab !== k) dot(x + w - 6, 32, n); });
+    const nr = M.ready(META); [['play', '도전', open('daily') && !A.dwin ? 1 : 0], ['mis', '임무 · 업적', nr]].forEach(([k, l, n], i) => { const w = i ? 86 : 60, x = i ? 180 - 2 : 116; P.btn(x, 31, w - (i ? 2 : 0), 20, l, { col: S.mdTab === k ? 'blue' : 'gray', fn: () => { S.mdTab = k; S.mdT0 = S.t; } }); if (n && S.mdTab !== k) dot(x + w - 6, 37, n); });
     if (S.mdTab === 'play') drawCards(H, A); else drawMis(H, A);
     drawFly();
   };
@@ -143,8 +143,8 @@
     R.forEach((r, i) => { const y = y0 + i * (HS + 5); let cx = HUDX, cy = y, s = HS; if (r.tac) { const q = S.t - S.mdTacT; ic(r.ic, cx, cy, s, cl(q / 0.12), 1 + 0.7 * (1 - eo(q / 0.28))); return; } const k = fl != null ? fl : kin < 1.7 ? kin - 0.3 - i * 0.16 : 9; if (k < 0) return;   /* 처음에는 가운데에 크게 내려앉은 뒤 제자리로 */
       if (k < 0.95) { const dn = eo(k / 0.18), mv = eo((k - 0.55) / 0.4), bx = W / 2 + (i - (n0 - 1) / 2) * (n0 > 3 ? 58 : 62), by = X.FY() + 96; cx = bx + (HUDX - bx) * mv; cy = by - (1 - dn) * 40 + (y - by) * mv; s = 54 + (HS - 54) * mv; if (k >= 0.16 && !(S.mdTh || {})[i + ':' + (fl != null ? S.mdFlag.t0 : S.mdIn)]) { (S.mdTh = S.mdTh || {})[i + ':' + (fl != null ? S.mdFlag.t0 : S.mdIn)] = 1; X.snd('thud'); } }
       ic(r.ic, cx, cy, s); });
-    if (S.modal) return; P.hit(0, y0 - 13, 28, R.length * (HS + 5) + 4, () => { S.mdTip = S.mdTip && S.t - S.mdTip < 4 ? null : S.t; }, 4, '지금 규칙');
-    if (S.mdTip != null && S.t - S.mdTip < 4) { S.toast = null; S.banner = null; const h = 10 + R.length * 25, w = Math.min(196, 24 + Math.max(...R.map(r => Math.max(P.tw(r.n), P.tw(r.d))))), x = 27, y = y0 - 14; P.nine('ig5_slotbox', x, y, w, h); R.forEach((r, i) => { P.text(r.n, x + 10, y + 11 + i * 25, r.good ? '#9fe88a' : '#ff9c8a', { vc: true }); P.text(X.fitT(r.d, w - 18), x + 10, y + 22 + i * 25, '#e6e0f0', { vc: true }); }); }
+    if (S.modal) return; P.hit(0, y0 - 13, 28, R.length * (HS + 5) + 4, () => { S.mdTip = S.tipWas === 'md' ? null : S.t; }, 4, '지금 규칙');
+    if (S.mdTip != null && S.t - S.mdTip >= 3) S.mdTip = null; if (S.mdTip != null) { S.toast = null; S.banner = null; const h = 10 + R.length * 25, w = Math.min(196, 24 + Math.max(...R.map(r => Math.max(P.tw(r.n), P.tw(r.d))))), x = 27, y = y0 - 14; P.nine('ig5_slotbox', x, y, w, h); R.forEach((r, i) => { P.text(r.n, x + 10, y + 11 + i * 25, r.good ? '#9fe88a' : '#ff9c8a', { vc: true }); P.text(X.fitT(r.d, w - 18), x + 10, y + 22 + i * 25, '#e6e0f0', { vc: true }); }); }
   };
   /* ───── 결과: 완주와 실패 모두 */
   MU.waveWin = (G, w) => { const r = M.onWave(X.META, G, w); if (r && G.reward) G.reward.md = r; X.save(); };
