@@ -91,12 +91,13 @@
   /* 전술(도전 · 토벌): 한쪽으로 치우친 팀이 손해만 보지 않게 — 넷 이상일 때 한 명만 빼고 모두 근접 = 돌격 · 모두 원거리 = 사격 · 한 명이 Lv 6 이상이고 둘째의 두 배 = 선봉장. 하나만 켜진다. 값 = M.V.tac(생명력 · 공격력에 더하는 몫) */
   M.TAC = { mel: { ic: 't_0', name: '돌격 전술', d: '근접 유닛 생명력 · 공격력 +{v}%' }, rng: { ic: 't_1', name: '사격 전술', d: '원거리 유닛 생명력 · 공격력 +{v}%' }, van: { ic: 't_2', name: '선봉장', d: '레벨이 가장 높은 유닛 생명력 · 공격력 +{v}%' } };
   M.isMel = u => D.baseStats(u.fam, u.g, u.star, u.br)[3] < 100;
-  M.tac = G => { const L = G.units; if (!G.mode || G.mode.id === 'endless' || !M.V.tac || L.length < 4) return null; const m = L.filter(M.isMel).length; if (m >= L.length - 1) return { k: 'mel' }; if (m <= 1) return { k: 'rng' };
+  M.tac = G => { const L = G.units; if (!G.mode || (G.mode.id === 'endless' && !M.V.endTac) || !M.V.tac || L.length < 4) return null; const m = L.filter(M.isMel).length; if (m >= L.length - 1) return { k: 'mel' }; if (m <= 1) return { k: 'rng' };
     let a = null, b = 0; for (const u of L) { if (!a || u.lv > a.lv) { b = a ? a.lv : 0; a = u; } else if (u.lv > b) b = u.lv; } return a.lv >= 6 && a.lv >= b * 2 ? { k: 'van', id: a.id } : null; };
-  M.tacText = k => M.TAC[k].d.replace('{v}', Math.round(M.V.tac[k] * 100));
+  M.tacV = k => (M.cur && M.cur.id === 'endless' && M.V.endTac || M.V.tac)[k];   /* 무한 원정은 길어서 치우친 팀이 더 뒤처짐 → 전술 값을 따로 */
+  M.tacText = k => M.TAC[k].d.replace('{v}', Math.round(M.tacV(k) * 100));
   M.endBoss = w => { const s = Math.floor((w - 1) / 10); return { st: s % 3, tier: (s + Math.floor(s / 3)) % 3 }; };   /* 구간마다 맵과 보스가 바뀜 — 90웨이브 동안 보스 9마리를 모두 만남 */
   /* 값(봇으로 맞춤): 무한 30웨이브 뒤 1웨이브마다 곱 · 토벌 보스 아홉의 세기 */
-  M.V = { end0: 0.65, endG: 1.14, endA: 1.05, rushHp: [0.82, 1.29, 1.87, 2.65, 3.74, 5.23, 7.25, 9.83, 13.26], rushAt: [0.72, 1.12, 1.68, 2.48, 3.68, 5.36, 8, 11.6, 16.8], rushGold: 130, rushWg: 95, dailyHp: 1.1, npGold: 15, tow: [1.15, 0.06, 1.1, 0.045, 0.15], towF: [1.0, 1.2, 1.08, 0.74, 0.46, 1.0, 1.22, 1.08, 0.82, 0.64, 0.86, 1.0, 0.74, 0.55, 0.72, 0.98, 1.42, 1.07, 1.0, 1.0, 1.47, 2.31, 1.0, 1.97, 1.29, 2.54, 1.29, 1.29, 1.97, 1.67], tac: { mel: 0.15, rng: 0.35, van: 0.25 } };
+  M.V = { end0: 0.65, endG: 1.14, endA: 1.05, rushHp: [0.82, 1.29, 1.87, 2.65, 3.74, 5.23, 7.25, 9.83, 13.26], rushAt: [0.72, 1.12, 1.68, 2.48, 3.68, 5.36, 8, 11.6, 16.8], rushGold: 130, rushWg: 95, dailyHp: 1.1, npGold: 15, endTac: { mel: 0.12, rng: 0.5, van: 0.6 }, tow: [1.15, 0.06, 1.1, 0.045, 0.15], towF: [1.0, 1.2, 1.08, 0.74, 0.46, 1.0, 1.22, 1.08, 0.82, 0.64, 0.86, 1.0, 0.74, 0.55, 0.72, 0.98, 1.42, 1.07, 1.0, 1.0, 1.47, 2.31, 1.0, 1.97, 1.29, 2.54, 1.29, 1.29, 1.97, 1.67], tac: { mel: 0.15, rng: 0.35, van: 0.25 } };
   /* 위층일수록 뒤 웨이브의 몬스터 무리가 나옴(11층부터 11~19웨이브 · 21층부터 21~29웨이브 구성). 무리의 합이 같게 한 마리 값을 나눔 */
   M.towMul = (w, a) => { const [h, hg, t, tg, r0] = M.V.tow, n = M.cur.fl - 1, v = (a ? t * (1 + tg * n) : h * (1 + hg * n)) * (M.V.towF[n] || 1); return 1 + (v - 1) * (r0 + (1 - r0) * Math.min(1, (w - 1) / 9)); };   /* 층이 오를수록 세지되 첫 웨이브는 어느 층이나 거의 같게(시작 부대는 같으니까) */
   M.towSet = n => Math.min(2, Math.floor((n - 1) / 10));
@@ -136,10 +137,10 @@
   pre('odds', function (o, a) { const v = o.apply(this, a); return this.mode && tw('elite') ? v * 2 : v; });
   pre('rollCost', function (o, a) { const v = o.apply(this, a); return this.mode && v > 0 && tw('cost') ? v + 3 : v; });
   pre('canNudge4', function (o, a) { return this.mode && tw('lock') ? 'mode' : o.apply(this, a); });
-  pre('stats', function (o, a) { const s = o.apply(this, a); if (this.mode && tw('fest') && a[0].fam === this.mode.fam) { s.hp = Math.round(s.hp * 1.35); s.atk = Math.round(s.atk * 13.5) / 10; } if (this.mode && tw('frail')) s.hp = Math.round(s.hp * 0.88); if (this.mode && tw('dull')) s.atk = Math.round(s.atk * 9) / 10; const tc = this.mode && M.tac(this); if (tc && (tc.k === 'van' ? tc.id === a[0].id : M.isMel(a[0]) === (tc.k === 'mel'))) { const v = 1 + M.V.tac[tc.k]; s.hp = Math.round(s.hp * v); s.atk = Math.round(s.atk * v * 10) / 10; } return s; });
+  pre('stats', function (o, a) { const s = o.apply(this, a); if (this.mode && tw('fest') && a[0].fam === this.mode.fam) { s.hp = Math.round(s.hp * 1.35); s.atk = Math.round(s.atk * 13.5) / 10; } if (this.mode && tw('frail')) s.hp = Math.round(s.hp * 0.88); if (this.mode && tw('dull')) s.atk = Math.round(s.atk * 9) / 10; const tc = this.mode && M.tac(this); if (tc && (tc.k === 'van' ? tc.id === a[0].id : M.isMel(a[0]) === (tc.k === 'mel'))) { const v = 1 + M.tacV(tc.k); s.hp = Math.round(s.hp * v); s.atk = Math.round(s.atk * v * 10) / 10; } return s; });
   pre('addUnit', function (o, a) { const u = o.apply(this, a); const S = this.stat; if (u.g >= 3) S['g' + u.g] = (S['g' + u.g] || 0) + 1; if (this.mode && tw('vet')) u.lv = 3; return u; });
   /* 도전 · 토벌: 넛지가 이미 가득 찬 채 꽝이 나오면 버려지던 한 점을 골드로(넛지를 아끼는 방식이 손해만 보던 원인). 넛지가 없는 날(묶인 넛지)은 빼고 */
-  pre('rollDice4', function (o, a) { const n0 = this.np || 0, r = o.apply(this, a), v = M.V.npGold; if (this.mode && id() !== 'endless' && v && !tw('lock') && r && r.ok && n0 >= this.npNeed() && this.roll.same < 2) { this.gold += v; this.emit({ t: 'gain', i: -1, k: 'gold', v }); } return r; });
+  pre('rollDice4', function (o, a) { const n0 = this.np || 0, r = o.apply(this, a), v = M.V.npGold; if (this.mode && (id() !== 'endless' || M.V.endTac) && v && !tw('lock') && r && r.ok && n0 >= this.npNeed() && this.roll.same < 2) { this.gold += v; this.emit({ t: 'gain', i: -1, k: 'gold', v }); } return r; });
   pre('mkMon', function (o, a) { const m = o.apply(this, a); if (!this.mode || !m) return m; const L = this.mode.lg && M.LG[this.mode.lg];
     if (tw('fast')) m.spf = (m.spf || 1) * 1.3; if (tw('swift')) m.as *= 1.2; if (tw('armor')) m.arm = 1 - (1 - (m.arm || 0)) * 0.85; if (tw('boss') && (m.boss || this.kind().judge)) m.atk *= 1.35;
     if (L) { if (L.spd) m.spf = (m.spf || 1) * L.spd; if (L.as) m.as *= L.as; if (L.atk) m.atk *= L.atk; if (L.arm) m.arm = 1 - (1 - (m.arm || 0)) * (1 - L.arm); } return m; });
