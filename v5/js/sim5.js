@@ -378,7 +378,7 @@
     // 자리 = 길 위 아무 곳(a = 성문에서 거리 30~PLACE_MAX, l = 길 폭 −1~1). 전투 시작 전까지 마음대로 옮김
     freeSpot(melee) {
       const base = melee ? 300 : 170; let best = null, bd = -1;
-      for (let k = 0; k < 40; k++) { const a = Math.max(40, Math.min(D.PLACE_MAX, base + (this.rnd() - 0.5) * 150)), l = (this.rnd() * 2 - 1) * 0.85; let md = 1e9; for (const u of this.units) md = Math.min(md, Math.hypot(u.pos.a - a, (u.pos.l - l) * D.LAT)); if (md > bd) { bd = md; best = { a, l }; } if (md > 60) break; }
+      for (let k = 0; k < 40; k++) { const a = Math.max(40, Math.min(D.PLACE_MAX, base + (this.rnd() - 0.5) * 150)), l = (this.rnd() * 2 - 1) * 0.85; let md = 1e9; for (const u of this.units) md = Math.min(md, Math.hypot(u.pos.a - a, (u.pos.l - l) * D.LAT)); if (this.places) for (const p of this.places) if (D.PL.UP[p.k]) md = Math.min(md, Math.hypot(p.a - a, (p.l - l) * D.LAT)); if (md > bd) { bd = md; best = { a, l }; } if (md > 60) break; }
       return best;
     }
     moveUnit(id, a, l) {
@@ -454,7 +454,7 @@
     buyFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || !this.fateOn(i) || !this.has('stand')) return false; f.done = true; f.bought = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }   /* 스톤 가판대: 기원석 값은 화면(ui5)이 치른다 */
     kind(w) { return D.waveKind(w == null ? this.wave : w); }
     // ───── 상점
-    rollShop() { const all = Object.keys(D.ITEM).filter(k => !D.ITEM[k].node || this.has(D.ITEM[k].node)), last = (this.shop && this.shop.items) || [], a = [];   /* 트리에서 연 아이템만 */
+    rollShop() { const all = Object.keys(D.ITEM).filter(k => (!D.ITEM[k].node || this.has(D.ITEM[k].node)) && !(D.ITEM[k].pl && this.plFull(k))), last = (this.shop && this.shop.items) || [], a = [];   /* 트리에서 연 아이템만 */
       const fresh = all.filter(k => !last.includes(k)), pool = fresh.length >= 3 ? fresh : all;   /* v6.53 B-106: 바로 앞 진열에 있던 것은 다시 안 나옴(후보가 모자랄 때만 허용) — 진열이 늘 같아 보이던 문제 */ while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: this.has('sreroll') ? 0 : 1 }; }
     buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 1; this.emit({ t: 'item', k }); return true; }
     rerollShop() { const S = this.shop; if (!S || this.ess < S.reroll) return false; this.ess -= S.reroll; const r = S.reroll + 1; this.rollShop(); this.shop.reroll = r; return true; }
@@ -643,7 +643,7 @@
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / (this.uAs(u) * D.ATK_SPD); this.unitAttack(u, tg); } }
-        else if (!(u.st && u.st.root > 0) && this.t >= D.UNIT_WAIT / SM && (this.engaged || ((this.engaged = bd <= D.ENGAGE || this.t >= D.ENGAGE_T) && (this.engT = this.t))) && this.t >= this.engT + D.REACT) {   /* 2026-12-09 오너: 알아챈 뒤 REACT(0.5초) 있다가 출발 → 몬스터가 더 들어와서 맞붙음 */   /* 한 명이라도 적이 가까워지면 모두 함께 출발(따로 나가면 앞 유닛만 맞는다) */ const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.mv = 1; }   /* v6.17: 전진 한계선 없음(사격형 몬스터에게도 끝까지 다가간다). 대신 적이 ENGAGE 거리 안에 들어와야 출발 → 싸움이 가운데 근처에서 붙는다 */
+        else if (!u.tw && !(u.st && u.st.root > 0) && this.t >= D.UNIT_WAIT / SM && (this.engaged || ((this.engaged = bd <= D.ENGAGE || this.t >= D.ENGAGE_T) && (this.engT = this.t))) && this.t >= this.engT + D.REACT) {   /* 2026-12-09 오너: 알아챈 뒤 REACT(0.5초) 있다가 출발 → 몬스터가 더 들어와서 맞붙음 */   /* 한 명이라도 적이 가까워지면 모두 함께 출발(따로 나가면 앞 유닛만 맞는다) */ const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.mv = 1; }   /* v6.17: 전진 한계선 없음(사격형 몬스터에게도 끝까지 다가간다). 대신 적이 ENGAGE 거리 안에 들어와야 출발 → 싸움이 가운데 근처에서 붙는다 */
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
       const al2 = this.alive();
@@ -673,7 +673,8 @@
               if (sk === 'summon') this.summonGrunts(m, 2);
               else { this.emit({ t: 'bskill', m: m.id, k: 'slam' }); for (const u of al2) if (!u.dead && this.dist(u, m) <= 170) this.hurtU(m, u, m.atk * 0.6, 1); } } } }
         const sl = m.slow > 0 ? 1 - m.slowV / 100 : 1; let tg = null, bd = 1e9;
-        for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }
+        for (const u of al2) { if (u.dead) continue; let d = this.dist(u, m); if (u.tw) d += D.PL.back;   /* 나무탑 위 유닛은 나중에 노림(js/place5.js) */ if (u.traits.includes('도발') && d < 220) d -= 150; if (d < bd) { bd = d; tg = u; } }
+        if (tg && this.places && this.places.length) tg = this.plDoll(m, tg);   /* 허수아비가 가까우면 그쪽부터 */
         if (tg) { const d = this.dist(tg, m); m.tx = tg.x; m.ty = tg.y;
           if (d <= m.rng && D.MON[m.k].kb) {   /* v6.61 B-134 넉백(흐름서 M-29): 맞붙고 KB.first초 → 예고 KB.wind초(공격 멈춤) → 밀치기 */
             if (m.kbW > 0) { m.kbW -= dt; if (m.kbW <= 0) this.knock(m, tg); continue; }
@@ -715,5 +716,5 @@
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
   }
   root.Game5 = Game; root.DT5 = DT;
-  if (typeof require !== 'undefined' && typeof window === 'undefined') require('./tree5.js');   /* 2026-12-25 성장 트리 2판(js/tree5.js) — 화면에선 index.html이 부름 */
+  if (typeof require !== 'undefined' && typeof window === 'undefined') { require('./tree5.js'); require('./place5.js'); }   /* 2026-12-25 성장 트리 2판(js/tree5.js) — 화면에선 index.html이 부름 */
 })(typeof window !== 'undefined' ? window : globalThis);

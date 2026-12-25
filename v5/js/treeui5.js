@@ -14,7 +14,7 @@
   function frame(kind, st, cx, cy, s) { const f = im('fr'); if (f) X.P.ctx.drawImage(f, st * 96, (kind || 0) * 96, 96, 96, cx - s / 2, cy - s / 2, s, s); }
   const mark = (cx, cy, s) => { const i = X.P.img('img/i/orig_mark.png'); if (i) X.P.ctx.drawImage(i, cx - s / 2, cy - s / 2, s, s); }, gem = (cx, cy) => X.P.iconC('orig', cx, cy, 1, true);
   const by = (() => { let m = null; return () => { if (!m) { m = {}; for (const n of D.TREE) m[n.id] = n; } return m; }; })(), kids = (() => { let m = null; return id => { if (!m) { m = {}; for (const n of D.TREE) if (n.req) (m[n.req] || (m[n.req] = [])).push(n); } return m[id] || []; }; })();
-  const own = id => !!X.meta().nodes[id], near = n => own(n.id) || !n.req || own(n.req), pay = n => X.meta().orig >= n.c && (X.meta().mark || 0) >= (n.m || 0), SZ = [27, 30, 40];
+  const own = id => !!X.meta().nodes[id], near = n => own(n.id) || !n.req || own(n.req), pay = n => X.meta().orig >= n.c && (X.meta().mark || 0) >= (n.m || 0), SZ = [33, 33, 33], IR = 0.66;   /* 칸 크기 · 그림 크기 = 모두 같게(오너 2026-12-26). 종류는 테 모양으로만: 네모 = 능력치 · 팔각 = 새 규칙 · 동그라미 = 각성/큰 칸 */
   TU.pay = pay; const st = n => X.can(n) ? pay(n) ? 2 : 1 : own(n.id) ? 3 : 0;   /* 반복 칸(rep)은 연 뒤에도 can */
   const clampCam = c => { c.tx = Math.max(-11, Math.min(11, c.tx)); c.ty = Math.max(-12, Math.min(12, c.ty)); c.tz = Math.max(Z0, Math.min(Z1, c.tz)); };
   function fit(L, zm) { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const n of L) { a = Math.min(a, n.x); b = Math.max(b, n.x); c = Math.min(c, n.y); d = Math.max(d, n.y); } const vh = X.H() - PH - VT; return { x: (a + b) / 2, y: (c + d) / 2, z: Math.max(Z0, Math.min(zm || 1.15, (W - 16) / ((b - a + 1) * U0), (vh - 14) / ((d - c + 1) * U0))) }; }
@@ -25,7 +25,7 @@
     M.orig -= n.c; M.mark = (M.mark || 0) - (n.m || 0); M.nodes[n.id] = n.rep ? (+M.nodes[n.id] || 0) + 1 : 1; X.save(); S.treeFx = { id: n.id, t0: S.t, k: n.kind || 0, snd: 0 }; X.snd('tap');
     const K = kids(n.id), c = S.tcam; let sx = n.x, sy = n.y; K.forEach((k, i) => { S.trev[k.id] = S.t + (n.kind === 2 ? 0.75 : 0.42) + i * 0.1; sx += k.x; sy += k.y; }); c.tx += (sx / (K.length + 1) - c.tx) * 0.6; c.ty += (sy / (K.length + 1) - c.ty) * 0.6; if (c.tz < 0.75) c.tz = 0.75; }
   TU.reset = () => { const S = X.S, M = X.meta(); let g = 0, m = 0; for (const t of D.TREE) if (M.nodes[t.id]) { const r = window.TREE5.refund(t, +M.nodes[t.id] || 1); g += r[0]; m += r[1]; } for (const f of D.FAMS6) for (let i = 0; i < (M.nodes['m_' + f] || 0); i++) g += D.MAST.cost[i]; M.nodes = {}; M.orig += g; M.mark = (M.mark || 0) + m; X.save(); S.tLast = null; S.treeSel = null; S.treeFx = null; X.toast('초기화: 기원석 ' + g + ' · 인장 ' + m + ' 돌려받음', 'info'); };   /* 디버그 */
-  TU.preload = () => { ['ic', 'fr', 'bg', 'rod'].forEach(im); X.P.img('img/i/orig_mark.png'); };
+  TU.preload = () => { ['ic', 'fr', 'bg', 'rod', 'sel'].forEach(im); X.P.img('img/i/orig_mark.png'); };
   /* 연출 그림: 이미 구워 둔 타격 시트(js/fx9.js). 갈래 색 → 계열 시트 */
   const FXC = { fam: 'knight', unit: 'knight', research: 'frost', core: 'storm', lot: 'knight', boss: 'sword', supply: 'mech', shop: 'fire', trip: 'frost', etc: 'frost' };
   /* 보통 칸 = 계열 타격(칸 앞) · 각성/큰 칸 = 신화 타격(칸 뒤, 발치에서 솟음) + 타격 한 겹 */
@@ -47,13 +47,14 @@
     function bar(r, s, x0, y0, x1, y1, L, h) { if (L < 1) return; ctx.save(); ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.drawImage(r, 0, s * 14, 96, 14, 0, -h / 2, L, h); ctx.restore(); }
     // ── 칸
     const F = S.treeFx && S.t - S.treeFx.t0 < 1.4 ? S.treeFx : S.treeFx = null, late = [];
+    /* 고른 칸 = 빛 번짐(그린 그림)을 모든 칸 뒤에. 옆 칸에 닿지 않는 크기(칸 사이 거리 안) */
+    { const n = B[S.treeSel], g = im('sel'); if (n && g && !(F && F.id === n.id)) { const x = px(n), y = py(n), k = eo((S.t - (S.tselT || 0)) / 0.2), w = U * 1.24 * (0.75 + 0.25 * k) * (1 + 0.035 * Math.sin(S.t * 3.4)), h = w * g.height / g.width; ctx.globalAlpha = k * (0.88 + 0.12 * Math.sin(S.t * 3.4)); ctx.drawImage(g, x - w / 2, y - h / 2, w, h); ctx.globalAlpha = 1; } }
     for (const n of D.TREE) { const x = px(n), y = py(n), kd = n.kind || 0; if (!vis(x, y, 34)) continue; const nr = near(n), a = nr ? ap(n) : 1; let s = st(n), sc = nr && a < 1 ? 0.4 + 0.6 * eb(a) : 1; const fx = F && F.id === n.id ? S.t - F.t0 : null;
       if (fx != null) { if (fx < 0.12) { s = 2; sc = 1 - 0.22 * eo(fx / 0.12); } else sc = 0.78 + 0.22 * eb((fx - 0.12) / 0.28); if (fx >= 0.12 && !F.snd) { F.snd = 1; X.snd(F.k === 2 ? 'evolve' : 'tierup'); } }   /* 꾹 눌림 → 터짐 → 자리 잡음 */
-      const sel = S.treeSel === n.id, z9 = SZ[kd] * z * sc; if (fx != null) { ctx.globalAlpha = 1; burst(n, x, y, z, 'b'); }
+      const z9 = SZ[kd] * z * sc; if (fx != null) { ctx.globalAlpha = 1; burst(n, x, y, z, 'b'); }
       ctx.globalAlpha = (nr ? s ? 1 : 0.92 : 0.5) * dimS(n); frame(kd, s, x, y, z9);
-      ctx.globalAlpha = (nr ? s >= 2 ? 1 : s === 1 ? 0.85 : 0.6 : 0.3) * dimS(n); { const q = P.qa, cut = x < 16 || x > W - 16 || y < VT + 16 || y > VB - 16; if (cut) P.qa = null; icon(n, x, y, z9 * (kd === 2 ? 0.46 : 0.66)); P.qa = q; } ctx.globalAlpha = 1;   /* 지도 가장자리에서 잘리는 칸은 끌어서 보는 것이라 겹침 점검에서 뺌 */
+      ctx.globalAlpha = (nr ? s >= 2 ? 1 : s === 1 ? 0.85 : 0.6 : 0.3) * dimS(n); { const q = P.qa, cut = x < 16 || x > W - 16 || y < VT + 16 || y > VB - 16; if (cut) P.qa = null; icon(n, x, y, z9 * IR); P.qa = q; } ctx.globalAlpha = 1;   /* 지도 가장자리에서 잘리는 칸은 끌어서 보는 것이라 겹침 점검에서 뺌 */
       if (fx != null) late.push(() => burst(n, x, y, z, 'f'));
-      if (sel && fx == null) { const im2 = P.UI.ps_sel, r = z9 / 2 + 3 + Math.sin(S.t * 4) * 0.7; if (im2) late.push(() => P.nine('ps_sel', x - r, y - r, r * 2, r * 2)); }
       if (n.pips > 1 && nr && z > 0.72) tx(ROM[n.pips], x + z9 * 0.3, y + z9 * 0.3, '#e9e4f4', { a: 'c', ol: 'full', vc: true, clip: 1 });
       const hr = Math.max(z9 / 2 + 1, 11), hy0 = Math.max(VT, y - hr), hy1 = Math.min(VB, y + hr); if (hy1 > hy0 && !(y > VB - 26 && (x > W - 126 || x < 58))) P.hits.push({ x: x - hr, y: hy0, w: hr * 2, h: hy1 - hy0, fn: () => { select(n.id); X.snd('card'); }, on: true, z: 1, label: 'node:' + n.id }); }
     late.forEach(f => f()); ctx.restore(); ctx.imageSmoothingEnabled = sm;
@@ -68,7 +69,7 @@
     P.btn(W - 122, VB - 22, 36, 18, '−', { col: 'gray', on: true, z: 2, fn: () => TU.zoom(1 / 1.4) }); P.btn(W - 84, VB - 22, 36, 18, '+', { col: 'gray', on: true, z: 2, fn: () => TU.zoom(1.4) }); P.btn(W - 46, VB - 22, 42, 18, '전체', { col: 'gray', on: true, z: 2, fn: () => { S.tsec = null; go(fit(D.TREE)); } }); P.btn(4, VB - 22, 48, 18, '초기화', { col: 'gray', on: true, z: 2, fn: TU.reset });
     // ── 설명 판
     X.steel(VB, PH); X.strip('lip', VB - 1); P.nine('ps_card', 4, VB + 6, W - 8, PH - 10);
-    const n = B[S.treeSel]; if (n) { const s = st(n), k = eo((S.t - (S.tselT || 0)) / 0.18), oy = (1 - k) * 8, y = VB + 13 + oy, kd = n.kind || 0, o1 = own(n.id), can = X.can(n); ctx.save(); ctx.imageSmoothingEnabled = true; frame(kd, s, 32, y + 20, kd === 2 ? 46 : 40); icon(n, 32, y + 20, kd === 2 ? 21 : 26); ctx.restore();
+    const n = B[S.treeSel]; if (n) { const s = st(n), k = eo((S.t - (S.tselT || 0)) / 0.18), oy = (1 - k) * 8, y = VB + 13 + oy, kd = n.kind || 0, o1 = own(n.id), can = X.can(n); ctx.save(); ctx.imageSmoothingEnabled = true; frame(kd, s, 32, y + 20, 42); icon(n, 32, y + 20, 42 * IR); ctx.restore();
       const tag = n.rep ? '반복' : kd === 2 ? (n.fam ? '각성' : '큰 칸') : kd === 1 ? '새 규칙' : '능력치', sn = D.TREE_SEC[n.sec].name + ' · ' + tag, sw = P.tw(sn);
       tx(X.fitT(n.name, W - 78 - sw, 'big'), 60, y + 7, '#f4f0ff', { f: 'big', vc: true }); tx(sn, W - 14, y + 7, kd === 2 ? '#ffb48a' : kd ? '#9fe0c0' : '#b0aac0', { a: 'r', vc: true });
       X.wrapL(josa(n.d), W - 76).slice(0, 2).forEach((l, i) => tx(l, 60, y + 23 + i * 13, '#e4deee', { vc: true }));
