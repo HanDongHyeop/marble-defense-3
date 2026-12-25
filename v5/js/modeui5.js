@@ -2,9 +2,9 @@
    코드는 자리와 움직임만. 그림 먼저 · 글자 마지막. 끄기 = ?modes=0 */
 (function () {
   const X = {}, MU = window.MODEUI = { OLD: /[?&]modes=0/.test(location.search), bind(o) { Object.assign(X, o); for (const k in o) if (typeof o[k] === 'function') X[k] = o[k]; } };
-  const D = window.D5, M = D.MD, IDS = ['daily', 'rush', 'endless'], NM = { daily: '오늘의 도전', rush: '보스 토벌', endless: '무한 원정' }, IC = { daily: 'b_8', rush: 'b_9', endless: 'b_10' }, W = 270;
+  const D = window.D5, M = D.MD, TOW = !/[?&]tower=0/.test(location.search), IDS = ['daily', 'rush', 'endless'].concat(TOW ? ['tower'] : []), NM = { daily: '오늘의 도전', rush: '보스 토벌', endless: '무한 원정', tower: '시련의 탑' }, IC = { daily: 'b_8', rush: 'b_9', endless: 'b_10', tower: 'e_0' }, W = 270;
   const cl = v => Math.max(0, Math.min(1, v)), eo = k => 1 - Math.pow(1 - cl(k), 3), im = n => X.P.img('img/md/' + n + '.png');
-  const FILES = ['daily', 'rush', 'endless'].concat('road', ...['a', 'b', 'c'].map(g => [...Array(16)].map((x, i) => g + '_' + i).filter(n => !/^c_(8|9|13)$/.test(n))), 't_0', 't_1', 't_2', ...[0, 1, 3, 4, 5, 6, 7, 8, 9, 12].map(i => 'p_' + i));
+  const FILES = ['daily', 'rush', 'endless'].concat('road', ...['a', 'b', 'c'].map(g => [...Array(16)].map((x, i) => g + '_' + i).filter(n => !/^c_(8|9|13)$/.test(n))), 't_0', 't_1', 't_2', ...[0, 1, 3, 4, 5, 6, 7, 8, 9, 12].map(i => 'p_' + i), 'tower', 'tower2', 'e_0', 'e_1', 'e_3', 'e_4');
   MU.preload = () => FILES.forEach(im);
   /* 그림 하나: 가운데 (cx, cy) · 크기 s */
   function ic(n, cx, cy, s, a, sc) { const i = im(n); if (!i) return; const c = X.P.ctx, z = s * (sc || 1), sm = c.imageSmoothingEnabled; c.save(); c.imageSmoothingEnabled = true; if (a != null) c.globalAlpha *= a; c.drawImage(i, cx - z / 2, cy - z / 2, z, z); c.restore(); c.imageSmoothingEnabled = sm; if (X.P.qaBox) X.P.qaBox('p', 'md/' + n, cx - z / 2, cy - z / 2, z, z, i.src); }
@@ -17,13 +17,15 @@
   const acc = () => M.roll(X.META), open = id => M.isOpen(X.META, id), clears = () => acc().x.clears, stOpen = () => { let n = 1; for (let i = 1; i < 3; i++) if (X.stageOpen(i)) n = i + 1; return n; };
   /* 저장한 판: 날 · 주가 지난 판은 버림 */
   const KEY = id => 'lb5_run_' + id; MU.key = G => G && G.mode ? KEY(G.mode.id) : 'lb5_run';
-  function saved(id) { try { const s = localStorage.getItem(KEY(id)); if (!s) return null; const j = JSON.parse(s), A = acc(); if (!j.mode || (id === 'daily' && j.mode.day !== A.day) || (id === 'rush' && j.mode.week !== A.week)) { localStorage.removeItem(KEY(id)); return null; } return j; } catch (e) { return null; } }
-  function start(id) { const A = acc(); try { localStorage.removeItem(KEY(id)); } catch (e) { } const o = { meta: X.META.nodes, open: stOpen(), day: A.day, week: A.week, tries: A.dtry || 0 }; if (id === 'daily') { A.dtry = (A.dtry || 0) + 1; } X.save(); const s = new URLSearchParams(location.search).get('seed'); if (s) o.seed = +s; X.enter(M.start(id, o)); X.S.mdIn = X.S.t; }
+  function saved(id) { try { const s = localStorage.getItem(KEY(id)); if (!s) return null; const j = JSON.parse(s), A = acc(); if (!j.mode || (id === 'daily' && j.mode.day !== A.day) || (id === 'rush' && j.mode.week !== A.week) || (id === 'tower' && j.mode.fl !== floorN(A))) { localStorage.removeItem(KEY(id)); return null; } return j; } catch (e) { return null; } }
+  const floorN = A => Math.min(M.TOWN, (A.tfl || 0) + 1);   /* 지금 도전할 층 */
+  function start(id) { const A = acc(); try { localStorage.removeItem(KEY(id)); } catch (e) { } const o = { meta: X.META.nodes, open: stOpen(), day: A.day, week: A.week, tries: A.dtry || 0 }; if (id === 'daily') { A.dtry = (A.dtry || 0) + 1; } if (id === 'tower') { const n = floorN(A); o.floor = n; o.tries = A.ttry || 0; o.bless = M.floor(n, o.tries).bl[X.S.mdBl || 0]; A.ttry = (A.ttry || 0) + 1; X.S.mdBl = null; } X.save(); const s = new URLSearchParams(location.search).get('seed'); if (s) o.seed = +s; X.enter(M.start(id, o)); X.S.mdIn = X.S.t; }
   const go = id => { if (saved(id)) X.resume(KEY(id)); else start(id); };
   MU.ready = () => MU.OLD ? 0 : M.ready(X.META) + (open('daily') && !acc().dwin ? 1 : 0);
   MU.openHub = () => { const S = X.S; S.screen = 'mode'; S.mdTab = S.mdTab || 'play'; S.mdSel = null; S.mdT0 = S.t; MU.preload(); };
 
   MU._enter = g => { X.enter(g); X.S.mdIn = X.S.t; };   /* 시험용 */
+  MU.icon = ic; MU.NM = NM; MU.ids = IDS;
   MU.lobIc = (x, y, s) => ic('b_9', x, y, s);
   /* ───── 허브 */
   MU.draw = function () {
@@ -40,24 +42,24 @@
   };
   function dot(x, y, n) { const P = X.P, b = Math.sin(X.S.t * 5) > 0.6 ? 0.5 : 0; P.nine('lb4_chip_on', x - 9.5, y - 9 - b, 19, 19); X.pxText(String(Math.min(9, n || 1)), x, y + 0.5 - b, '#fff', 0.5); }   /* 로비 배지와 같은 판 */
   function drawCards(H, A) {
-    const { P, S } = X, c = P.ctx, y0 = 57, gap = 6, ch = Math.min(158, Math.floor((H - y0 - 8 - gap * 2) / 3)), bot = 38;
-    IDS.forEach((id, i) => { const ap = eo((S.t - S.mdT0 - i * 0.06) / 0.22); if (ap <= 0) return; const x = 7, w = W - 14, y = y0 + i * (ch + gap), on = open(id), sv = on && saved(id), done = id === 'daily' ? A.dwin : id === 'rush' ? (A.rgot || 0) >= 9 : 0, key = 'md_' + id;
+    const { P, S } = X, c = P.ctx, y0 = 57, gap = 6, ch = Math.min(158, Math.floor((H - y0 - 8 - gap * (IDS.length - 1)) / IDS.length)), bot = 38;
+    IDS.forEach((id, i) => { const ap = eo((S.t - S.mdT0 - i * 0.06) / 0.22); if (ap <= 0) return; const x = 7, w = W - 14, y = y0 + i * (ch + gap), on = open(id), sv = on && saved(id), done = id === 'daily' ? A.dwin : id === 'rush' ? (A.rgot || 0) >= 9 : id === 'tower' ? (A.tfl || 0) >= M.TOWN : 0, key = 'md_' + id;
       c.save(); c.globalAlpha = ap; c.translate(0, (1 - ap) * 14); X.pressPop(key, x, y, w, ch, () => {
         P.nine('ps_card', x, y, w, ch); banner(id, x + 7, y + 7, w - 14, ch - 14 - bot + 6, on ? 1 : 0.3);
         const by = y + ch - bot - 1, ty = by + bot / 2 - 2; ic(IC[id], x + 25, ty, 30, on ? 1 : 0.45); if (!on) X.icAt('lb4_ic_lock', W / 2, y + (ch - bot) / 2 + 3, 22);
         if (done) ic('b_15', x + w - 26, y + 25, 32); else if (sv) ic('b_11', x + w - 26, y + 25, 0.01);
         X.midText(NM[id], x + 45, ty - 7, on ? '#f1edf8' : '#b8b3c4', 0.75, 'l');
-        const d = !on ? M.OPEN[id][0] : sv ? '이어 하기 · ' + sv.wave + '웨이브' : id === 'daily' ? (A.dwin ? '완주! 새 도전까지 ' + hm(M.leftMs()) : '규칙 셋이 날마다 바뀌어요') : id === 'rush' ? (A.rwk ? '이번 주 ' + A.rwk + ' / 9마리' : '보스 아홉과 연달아 싸워요') : A.ebest ? '최고 기록 ' + A.ebest + '웨이브' : '어디까지 버틸 수 있을까요';
+        const d = !on ? M.OPEN[id][0] : sv ? '이어 하기 · ' + sv.wave + '웨이브' : id === 'daily' ? (A.dwin ? '완주! 새 도전까지 ' + hm(M.leftMs()) : '규칙 셋이 날마다 바뀌어요') : id === 'rush' ? (A.rwk ? '이번 주 ' + A.rwk + ' / 9마리' : '보스 아홉과 연달아 싸워요') : id === 'tower' ? (done ? '꼭대기까지 올랐어요' : floorN(A) + '층 · 층마다 규칙이 달라요') : A.ebest ? '최고 기록 ' + A.ebest + '웨이브' : '어디까지 버틸 수 있을까요';
         P.text(X.fitT(d, w - 62), x + 45, ty + 8, on ? sv ? '#a8f090' : '#c6c0d4' : '#ffd08a', { vc: true });
-        if (on && !done) { if (id === 'daily') reward(x + w - 12, ty - 7, M.dailyBonus(clears()), 1); else if (id === 'rush') { let o = 0, k = 0; for (let n = (A.rgot || 0) + 1; n <= 9; n++) { o += M.RUSH_ORIG[n - 1]; k += M.RUSH_MARK[n] || 0; } reward(x + w - 12, ty - 7, o, k); } else { const nx = M.END_STEP.find(n => n > (A.ebest || 0)); if (nx) { const rw = reward(x + w - 12, ty - 7, 0, 2); P.text(nx + '웨이브', x + w - 14 - rw, ty - 7, '#b9b2ca', { a: 'r', vc: true }); } } }
+        if (on && !done) { if (id === 'daily') reward(x + w - 12, ty - 7, M.dailyBonus(clears()), 1); else if (id === 'rush') { let o = 0, k = 0; for (let n = (A.rgot || 0) + 1; n <= 9; n++) { o += M.RUSH_ORIG[n - 1]; k += M.RUSH_MARK[n] || 0; } reward(x + w - 12, ty - 7, o, k); } else if (id === 'tower') { const R = M.towRew(floorN(A)); reward(x + w - 12, ty - 7, R.orig, R.mark); } else { const nx = M.END_STEP.find(n => n > (A.ebest || 0)); if (nx) { const rw = reward(x + w - 12, ty - 7, 0, 2); P.text(nx + '웨이브', x + w - 14 - rw, ty - 7, '#b9b2ca', { a: 'r', vc: true }); } } }
       }); c.restore();
-      X.lhit(key, x, y, w, ch, () => { if (!on) { X.lbNo(key); return; } S.mdSel = id; S.mdT0 = S.t; }, NM[id]); });
+      X.lhit(key, x, y, w, ch, () => { if (!on) { X.lbNo(key); return; } S.mdSel = id; S.mdT0 = S.t; S.mdBl = null; }, NM[id]); });
   }
   /* ───── 상세 */
   const box = (x, y, w, h) => X.P.nine('ps_well', x, y, w, h);
   function drawSel(id, H, A) {
     const { P, S } = X, c = P.ctx, k = S.t - S.mdT0, bh = Math.min(150, Math.round(H * 0.225)), btnY = H - 42, x = 8, w = W - 16; let y = 34;
-    P.nine('ps_card', x - 1, y, w + 2, bh); banner(id, x + 6, y + 7, w - 12, bh - 14, 1); y += bh + 5;
+    P.nine('ps_card', x - 1, y, w + 2, bh); banner(id === 'tower' ? 'tower2' : id, x + 6, y + 7, w - 12, bh - 14, 1, id === 'tower' ? 0.3 : null); y += bh + 5;
     const ap = i => eo((k - 0.05 - i * 0.07) / 0.2), row = (i, f) => { const a = ap(i); if (a <= 0) return; c.save(); c.globalAlpha = a; c.translate((1 - a) * 24, 0); f(); c.restore(); }, room = btnY - 6 - y;
     if (id === 'daily') { const md = M.daily(A.day, stOpen()), foot = 46 + TIPH, rh = Math.min(64, Math.floor((room - foot - 22) / 3) - 4);
       box(x, y, w, 20); P.text(D.STAGES[md.stage].name + ' · ' + M.DAILY_W + '웨이브', x + 10, y + 10, '#e6e0f0', { vc: true }); P.text('심판 5 · 10  보스 15', x + w - 10, y + 10, '#ffbe72', { a: 'r', vc: true }); y += 24;
@@ -67,12 +69,22 @@
       for (let n = 1; n <= 9; n++) { const st = Math.floor((n - 1) / 3), t = (n - 1) % 3, xx = x + t * (cw + 4), yy = y + st * (ch + 3), got = n <= (A.rgot || 0), kk = ['boss', 'boss2', 'boss3'][t]; row(st + t * 0.5, () => { P.nine('ig5_slotbox', xx, yy, cw, ch); c.save(); c.beginPath(); c.rect(xx + 4, yy + 4, cw - 8, ch - 8 - 26); c.clip(); X.drawMon(D.monArt(st, kk, 10 * (t + 1)), xx + cw / 2, yy + ch - 32, S.t + n * 0.3, ch - 40, cw - 12, got); c.restore(); if (got) ic('b_15', xx + cw - 14, yy + 15, 20);
           P.text(X.fitT(D.bossName(st, 10 * (t + 1)), cw - 8), xx + cw / 2, yy + ch - 23, got ? '#8f8a9c' : '#efe9f8', { a: 'c', vc: true }); const mk = M.RUSH_MARK[n] || 0, rw = P.tw(String(M.RUSH_ORIG[n - 1])) + 13 + (mk ? P.tw(String(mk)) + 17 : 0); reward(xx + cw / 2 + rw / 2, yy + ch - 10, M.RUSH_ORIG[n - 1], mk, got); }); }
       y = tips(y + 3 * (ch + 3)); foots(y, btnY, [['이번 주 ' + (A.rwk || 0) + ' / 9마리', '새 토벌까지 ' + hm(M.leftMs(true))]]);
+    } else if (id === 'tower') { const n = floorN(A), F = M.floor(n, A.ttry || 0), gate = M.towGate(n), R = M.towRew(n), all = (A.tfl || 0) >= M.TOWN;
+      /* 층 · 장소 · 보스 → 이 층의 시련(고정) → 축복 셋 중 하나 고르기 → 첫 돌파 보상 */
+      P.nine('ps_well', x, y, w, 26); if (gate) ic('e_1', x + 18, y + 13, 20); X.midText(n + '층', x + (gate ? 34 : 12), y + 13, gate ? '#ffbe72' : '#f1edf8', 0.8, 'l'); P.text(D.STAGES[F.stage].name, x + (gate ? 34 : 12) + 38, y + 13, '#c6c0d4', { vc: true }); P.text((gate ? '문지기 ' : '보스 ') + D.bossName(F.stage, 10 * (F.tier + 1)), x + w - 10, y + 13, '#ff9c8a', { a: 'r', vc: true }); y += 30;
+      const bw = Math.floor((w - 8) / 3), nt = F.tr.length, free = btnY - 6 - y - 46 - 66 - 21 - nt * 31, LD = free >= 50 ? 50 : 0, ex = Math.max(0, free - LD), bhh = 66 + Math.min(18, Math.round(ex * 0.35)), th = 28 + Math.min(18, Math.floor((ex - (bhh - 66)) / nt));
+      F.tr.forEach((t, i) => { const T = M.TW[t], yy = y + i * (th + 3); row(i, () => { P.nine('ig5_slotbox', x, yy, w, th); ic(T.ic, x + 20, yy + th / 2, Math.min(30, th - 5)); const nw = 84; P.text(X.fitT(T.name, nw), x + 40, yy + th / 2, '#ff9c8a', { vc: true }); P.text(X.fitT(M.twText(t, F.fam), w - 50 - 72), x + 112, yy + th / 2, '#d5cfe2', { vc: true }); }); }); y += nt * (th + 3) + 1;
+      const pick = S.mdBl, bz = S.mdBz != null && S.t - S.mdBz < 0.35 ? Math.sin((S.t - S.mdBz) * 60) * 2.5 : 0; P.text(pick == null ? '축복 하나를 고르세요' : M.TW[F.bl[pick]].name + ' · ' + X.fitT(M.twText(F.bl[pick], F.fam), w - 24 - P.tw(M.TW[F.bl[pick]].name + ' · ')), W / 2, y + 7, pick == null ? '#ffbe72' : '#9fe88a', { a: 'c', vc: true }); y += 16;
+      F.bl.forEach((t, i) => { const T = M.TW[t], xx = x + i * (bw + 4), on = pick === i; row(nt + i * 0.6, () => { c.save(); c.translate(bz, 0); if (pick != null && !on) c.globalAlpha *= 0.55; P.nine(on ? 'ps_card' : 'ig5_slotbox', xx, y, bw, bhh); const k2 = on && S.mdBlT != null ? S.t - S.mdBlT : 9; ic(T.ic, xx + bw / 2, y + bhh / 2 - 7, 34, 1, k2 < 0.2 ? 1 + 0.18 * Math.sin(k2 / 0.2 * Math.PI) : 1); P.text(X.fitT(T.name, bw - 12), xx + bw / 2, y + bhh - 13, on ? '#9fe88a' : '#e6e0f0', { a: 'c', vc: true }); c.restore(); });
+        P.hit(xx, y, bw, bhh, () => { S.mdBl = i; S.mdBlT = S.t; X.snd('card'); }, 5, '축복 ' + T.name); }); y += bhh + 4;
+      if (LD) { P.nine('ig5_slotbox', x, y, w, 46); const b0 = n - 1 - (n - 1) % 5; for (let i = 0; i < 5; i++) { const q = b0 + i + 1, cx = x + 28 + i * (w - 56) / 4, ok = q <= (A.tfl || 0), cur = q === n && !ok, b = cur ? Math.sin(S.t * 3) * 1.2 : 0; if (i) X.pip(ok || cur ? 13 : 6, cx - (w - 56) / 4 + 13, y + 16, (w - 56) / 4 - 26, 5); ic(ok ? 'b_15' : q % 5 ? 'e_0' : 'e_1', cx, y + 18 + b, cur ? 26 : 22, ok || cur ? 1 : 0.6); P.text(q + '층', cx, y + 37, cur ? '#ffbe72' : ok ? '#ffd0b8' : '#9a94a8', { a: 'c', vc: true }); } y += 50; }
+      foots(y, btnY, [[all ? '모든 층을 올랐어요' : '첫 돌파 보상', '', null, all ? 0 : R.orig, all ? 0 : R.mark], [all ? '언제든 다시 오를 수 있어요' : A.ttry ? '이 층 도전 ' + A.ttry + '번' : '이 층은 처음', all ? '' : gate ? '문지기 층' : '문지기까지 ' + (5 - n % 5) + '층']]);
     } else { const best = A.ebest || 0; box(x, y, w, 20); P.text('10웨이브마다 새 맵과 보스 · 심판 뒤에는 길목', x + 10, y + 10, '#e6e0f0', { vc: true }); y += 24;
       const gh = Math.min(190, room - 24 - 24 - 62); P.nine('ig5_slotbox', x, y, w, gh); X.midText('보스를 이기면 군세 하나를 골라요', W / 2, y + 14, '#ffbe72', 0.7); const ks = Object.keys(M.LG), cw = (w - 16) / 4, rh = (gh - 28) / 2;
       ks.forEach((q, i) => { const cx = x + 8 + cw * (i % 4 + 0.5), cy = y + 25 + rh * Math.floor(i / 4); row(i * 0.4, () => { const s = Math.min(48, rh - 16); ic(M.LG[q].ic, cx, cy + s / 2, s); P.text(M.LG[q].name.replace(' 군세', ''), cx, cy + s + 6, '#d5cfe2', { a: 'c', vc: true }); }); }); y += gh + 5;
       box(x, y, w, 52); P.text('새 기록마다', x + 10, y + 11, '#c6c0d4', { vc: true }); reward(x + w - 10, y + 11, 0, 2); M.END_STEP.forEach((n, i) => { const cx = x + 17 + i * (w - 34) / 9, ok = best >= n; if (ok) ic('b_15', cx, y + 28, 16); else X.pip(6, cx - 7, y + 25, 14, 7); P.text(String(n), cx, y + 42, ok ? '#ffd0b8' : '#9a94a8', { a: 'c', vc: true }); }); y += 57;
       foots(y, btnY, [['최고 기록 ' + best + '웨이브', '다음 목표 ' + (M.END_STEP.find(n => n > best) || '끝없이')]]); }
-    const sv = saved(id), two = !!sv; if (two) { P.btn(x + 4, btnY, 82, 30, '새로 시작', { col: 'gray', fn: () => start(id), z: 5 }); P.btn(x + 92, btnY, w - 96, 30, '이어 하기 · ' + sv.wave + '웨이브', { col: 'green', fn: () => go(id), z: 5 }); } else P.btn(x + 34, btnY, w - 68, 30, '출전', { col: 'green', fn: () => go(id), z: 5 });
+    const sv = saved(id), two = !!sv, nb = id === 'tower' && S.mdBl == null, nz = () => { S.mdBz = S.t; X.snd('thud'); }; if (two) { P.btn(x + 4, btnY, 82, 30, '새로 시작', { col: 'gray', fn: () => nb ? nz() : start(id), z: 5 }); P.btn(x + 92, btnY, w - 96, 30, '이어 하기 · ' + sv.wave + '웨이브', { col: 'green', fn: () => go(id), z: 5 }); } else P.btn(x + 34, btnY, w - 68, 30, nb ? '축복을 고르세요' : '출전', { col: nb ? 'gray' : 'green', fn: () => nb ? nz() : go(id), z: 5 });
   }
   /* 두 모드에만 있는 규칙 두 줄 */
   const TIPH = 34; function tips(y, lock) { const P = X.P, w = W - 16; box(8, y, w, TIPH - 3); P.text(X.fitT('근접 · 원거리 · 한 명에게 몰면 전술이 켜져요', w - 20), 18, y + 9, '#9fe88a', { vc: true }); P.text(X.fitT(lock ? '오늘은 넛지를 쓸 수 없어요' : '넛지가 가득 찬 뒤에는 꽝마다 골드 ' + M.V.npGold, w - 20), 18, y + 22, '#e6e0f0', { vc: true }); return y + TIPH; }
@@ -85,7 +97,7 @@
     P.text('오늘의 임무', x + 4, y + 7, '#ffbe72', { vc: true }); P.text(hm(M.leftMs()) + ' 뒤 새 임무', x + w - 4, y + 7, '#a9a3b8', { a: 'r', vc: true }); y += 15;
     P.nine('ig5_slotbox', x, y, w, mh * 3 + 6); list.forEach((m, i) => line('m' + i, m, x, y + 3 + i * mh, w, mh, () => M.takeMis(X.META, m.q))); y += mh * 3 + 11;
     if (!S.mdCat) S.mdCat = 'fight'; const tw = (w - 9) / 4; M.CATS.forEach(([k, l], i) => { const xx = x + i * (tw + 3), n = M.ACH.filter(a => a.cat === k && M.achOf(A, a).ok).length; P.btn(xx, y, tw, 21, l, { col: S.mdCat === k ? 'blue' : 'gray', fn: () => { S.mdCat = k; } }); if (n) dot(xx + tw - 6, y + 1, n); }); y += 25;
-    const L = M.ACH.filter(a => a.cat === S.mdCat), ah = Math.min(58, Math.floor((H - y - 6) / 6)); P.nine('ig5_slotbox', x, y, w, ah * L.length + 6);
+    const L = M.ACH.filter(a => a.cat === S.mdCat), ah = Math.min(58, Math.floor((H - y - 12) / Math.max(6, L.length))); P.nine('ig5_slotbox', x, y, w, ah * L.length + 6);
     L.forEach((a, i) => { const s = M.achOf(A, a); line(a.id, { ic: a.ic, title: a.name, name: a.d.replace('{n}', s.n), v: Math.min(s.v, s.n), n: s.n, orig: s.orig, mark: s.mark, got: s.max, ok: s.ok, g: s.g, gm: a.st.length }, x, y + 3 + i * ah, w, ah, () => M.takeAch(X.META, a.id)); });
   }
   function line(key, m, x, y, w, h, take) {
@@ -125,11 +137,11 @@
   function roadFx() { const { P, S } = X, f = S.mdRoad; if (!f) return; const k = S.t - f.t0; if (k > 1.3) { S.mdRoad = null; return; } const c = P.ctx, dn = eo(k / 0.18), out = cl((k - 1.0) / 0.3), y = X.FY() + 100; if (k >= 0.16 && !f.th) { f.th = 1; X.snd(f.s === '꽝' ? 'thud' : 'coin'); } c.save(); c.globalAlpha = dn * (1 - out); ic(f.ic, W / 2, y - (1 - dn) * 40 - out * 8, 54, null, k > 0.18 && k < 0.36 ? 1 + 0.1 * Math.sin((k - 0.18) / 0.18 * Math.PI) : 1); if (k > 0.18 && f.s) X.midText(f.s, W / 2, y + 38 - out * 8, f.s === '꽝' ? '#c9c4d6' : '#9fe88a', 0.9); c.restore(); }
   /* ───── 전장: 지금 규칙 그림(왼쪽 세로 줄) · 누르면 설명 */
   const HUDX = 13, HS = 19;
-  const rules = md => md.id === 'daily' ? md.tw.map(t => ({ ic: M.TW[t].ic, n: M.TW[t].name, d: M.twText(t, md.fam), good: M.TW[t].good })) : md.lg ? [{ ic: M.LG[md.lg].ic, n: M.LG[md.lg].name, d: M.LG[md.lg].d }] : [];
+  const rules = md => md.tw ? md.tw.map(t => ({ ic: M.TW[t].ic, n: M.TW[t].name, d: M.twText(t, md.fam), good: M.TW[t].good })) : md.lg ? [{ ic: M.LG[md.lg].ic, n: M.LG[md.lg].name, d: M.LG[md.lg].d }] : [];
   MU.hud = function () {
-    const { P, S } = X, c = P.ctx, G = X.G(), md = G && G.mode; if (!md) return; if (!S.modal) roadFx(); const R = rules(md), tc = M.tac(G), tk = tc && tc.k; if (S.mdTac !== tk) { if (tk && S.mdTac !== undefined) X.snd('card'); S.mdTac = tk; S.mdTacT = S.t; } if (!R.length && !tk) return; const n0 = R.length; if (tk) R.push({ ic: M.TAC[tk].ic, n: M.TAC[tk].name, d: M.tacText(tk), good: 1, tac: 1 }); const y0 = X.FY() + 50, fl = S.mdFlag && S.t - S.mdFlag.t0 < 0.95 ? S.t - S.mdFlag.t0 : null, kin = S.mdIn != null && md.id === 'daily' ? S.t - S.mdIn : 9;
+    const { P, S } = X, c = P.ctx, G = X.G(), md = G && G.mode; if (!md) return; if (!S.modal) roadFx(); const R = rules(md), tc = M.tac(G), tk = tc && tc.k; if (S.mdTac !== tk) { if (tk && S.mdTac !== undefined) X.snd('card'); S.mdTac = tk; S.mdTacT = S.t; } if (!R.length && !tk) return; const n0 = R.length; if (tk) R.push({ ic: M.TAC[tk].ic, n: M.TAC[tk].name, d: M.tacText(tk), good: 1, tac: 1 }); const y0 = X.FY() + 50, fl = S.mdFlag && S.t - S.mdFlag.t0 < 0.95 ? S.t - S.mdFlag.t0 : null, kin = S.mdIn != null && md.tw ? S.t - S.mdIn : 9;
     R.forEach((r, i) => { const y = y0 + i * (HS + 5); let cx = HUDX, cy = y, s = HS; if (r.tac) { const q = S.t - S.mdTacT; ic(r.ic, cx, cy, s, cl(q / 0.12), 1 + 0.7 * (1 - eo(q / 0.28))); return; } const k = fl != null ? fl : kin < 1.7 ? kin - 0.3 - i * 0.16 : 9; if (k < 0) return;   /* 처음에는 가운데에 크게 내려앉은 뒤 제자리로 */
-      if (k < 0.95) { const dn = eo(k / 0.18), mv = eo((k - 0.55) / 0.4), bx = n0 > 1 ? W / 2 + (i - 1) * 62 : W / 2, by = X.FY() + 96; cx = bx + (HUDX - bx) * mv; cy = by - (1 - dn) * 40 + (y - by) * mv; s = 54 + (HS - 54) * mv; if (k >= 0.16 && !(S.mdTh || {})[i + ':' + (fl != null ? S.mdFlag.t0 : S.mdIn)]) { (S.mdTh = S.mdTh || {})[i + ':' + (fl != null ? S.mdFlag.t0 : S.mdIn)] = 1; X.snd('thud'); } }
+      if (k < 0.95) { const dn = eo(k / 0.18), mv = eo((k - 0.55) / 0.4), bx = W / 2 + (i - (n0 - 1) / 2) * (n0 > 3 ? 58 : 62), by = X.FY() + 96; cx = bx + (HUDX - bx) * mv; cy = by - (1 - dn) * 40 + (y - by) * mv; s = 54 + (HS - 54) * mv; if (k >= 0.16 && !(S.mdTh || {})[i + ':' + (fl != null ? S.mdFlag.t0 : S.mdIn)]) { (S.mdTh = S.mdTh || {})[i + ':' + (fl != null ? S.mdFlag.t0 : S.mdIn)] = 1; X.snd('thud'); } }
       ic(r.ic, cx, cy, s); });
     if (S.modal) return; P.hit(0, y0 - 13, 28, R.length * (HS + 5) + 4, () => { S.mdTip = S.mdTip && S.t - S.mdTip < 4 ? null : S.t; }, 4, '지금 규칙');
     if (S.mdTip != null && S.t - S.mdTip < 4) { S.toast = null; S.banner = null; const h = 10 + R.length * 25, w = Math.min(196, 24 + Math.max(...R.map(r => Math.max(P.tw(r.n), P.tw(r.d))))), x = 27, y = y0 - 14; P.nine('ig5_slotbox', x, y, w, h); R.forEach((r, i) => { P.text(r.n, x + 10, y + 11 + i * 25, r.good ? '#9fe88a' : '#ff9c8a', { vc: true }); P.text(X.fitT(r.d, w - 18), x + 10, y + 22 + i * 25, '#e6e0f0', { vc: true }); }); }
@@ -141,11 +153,11 @@
   MU.result = function (Mo) {
     const { P, S } = X, c = P.ctx, H = X.H(), G = X.G(), md = G.mode, id = md.id, R = G.result, A = acc(), k = S.t - Mo.t0, w = 226, x = (W - w) / 2, bh = 86, got = R.win ? G.waves : Math.max(0, G.wave - 1), nr = M.ready(X.META), h = bh + 116, y = Math.max(34, Math.round((H - h - 40) * (H < 530 ? 0.25 : 0.4))); X.overlay(0.74 * cl(k / 0.2) || 0.001);
     const a = eo(k / 0.25); c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 12); P.nine('ps_card', x, y, w, h); banner(id, x + 7, y + 7, w - 14, bh - 7, R.win || id === 'endless' ? 1 : 0.6);
-    const best = id === 'daily' ? A.dbest || 0 : id === 'rush' ? A.rbest || 0 : A.ebest || 0, rec = got > 0 && got >= best, sk = k - 0.45; if (R.win && sk > 0) { const z = sk < 0.14 ? 2.2 - 1.2 * eo(sk / 0.14) : 1; if (sk > 0.1 && !Mo.st) { Mo.st = 1; X.snd('thud'); S.shake = S.t + 0.18; } ic('b_15', x + w - 34, y + 36, 46, cl(sk / 0.08), z); }
-    X.midText(R.win ? (id === 'rush' ? '토벌 완료' : '완주!') : id === 'endless' ? '원정 끝' : '성문이 뚫렸어요', W / 2, y + bh + 17, R.win ? '#ffe08a' : id === 'endless' ? '#cdb6ec' : '#ff9c8a', 1);
-    P.text(NM[id] + ' · ' + (id === 'rush' ? '보스 ' + got + ' / 9' : got + '웨이브') + (rec ? ' · 최고 기록' : ' · 최고 ' + best), W / 2, y + bh + 38, '#e6e0f0', { a: 'c', vc: true });
+    const best = id === 'daily' ? A.dbest || 0 : id === 'rush' ? A.rbest || 0 : id === 'tower' ? A.tfl || 0 : A.ebest || 0, rec = id === 'tower' ? !!md.eo : got > 0 && got >= best, sk = k - 0.45; if (R.win && sk > 0) { const z = sk < 0.14 ? 2.2 - 1.2 * eo(sk / 0.14) : 1; if (sk > 0.1 && !Mo.st) { Mo.st = 1; X.snd('thud'); S.shake = S.t + 0.18; } ic('b_15', x + w - 34, y + 36, 46, cl(sk / 0.08), z); }
+    X.midText(R.win ? (id === 'rush' ? '토벌 완료' : id === 'tower' ? md.fl + '층 돌파!' : '완주!') : id === 'endless' ? '원정 끝' : '성문이 뚫렸어요', W / 2, y + bh + 17, R.win ? '#ffe08a' : id === 'endless' ? '#cdb6ec' : '#ff9c8a', 1);
+    P.text(id === 'tower' ? md.fl + '층 · ' + (R.win ? (rec ? '처음 넘은 층' : '다시 넘음') : got + '웨이브까지') + ' · 최고 ' + best + '층' : NM[id] + ' · ' + (id === 'rush' ? '보스 ' + got + ' / 9' : got + '웨이브') + (rec ? ' · 최고 기록' : ' · 최고 ' + best), W / 2, y + bh + 38, '#e6e0f0', { a: 'c', vc: true });
     const O = (R.orig || 0) + (md.eo || 0), q = cl((k - 0.35) / 0.5), yy = y + bh + 52; box(x + 14, yy, w - 28, 24); P.text('얻은 보상', x + 24, yy + 12, '#c6c0d4', { vc: true }); if (O || md.ek) reward(x + w - 24, yy + 12, Math.round(O * eo(q)), Math.round((md.ek || 0) * q)); else P.text('없음', x + w - 24, yy + 12, '#9a94a8', { a: 'r', vc: true });
     if (nr) P.text('받을 수 있는 임무 · 업적 ' + nr + '개', W / 2, y + h - 21, '#9fe88a', { a: 'c', vc: true }); c.restore();
-    if (k > 0.8) { const by = y + h + 8, lv = s => { X.leave(); S.mdTab = nr && s !== 'again' ? 'mis' : 'play'; S.mdSel = nr ? null : id; S.mdT0 = S.t; }; P.btn(x, by, 109, 28, '다시 도전', { col: 'blue', z: 5, fn: () => { lv('again'); start(id); } }); P.btn(x + 117, by, 109, 28, nr ? '보상 받기' : '확인', { col: 'green', z: 5, fn: () => lv() }); }
+    if (k > 0.8) { const by = y + h + 8, lv = s => { X.leave(); S.mdTab = nr && s !== 'again' ? 'mis' : 'play'; S.mdSel = nr ? null : id; S.mdT0 = S.t; }; P.btn(x, by, 109, 28, id === 'tower' && R.win ? '다음 층' : '다시 도전', { col: 'blue', z: 5, fn: () => { lv('again'); if (id === 'tower') { S.mdSel = 'tower'; S.mdBl = null; } else start(id); } }); P.btn(x + 117, by, 109, 28, nr ? '보상 받기' : '확인', { col: 'green', z: 5, fn: () => lv() }); }
   };
 })();
