@@ -13,6 +13,7 @@
     gold: ['..yyyy..', '.ywwyyo.', 'ywyyyyyo', 'ywyooyyo', 'yyyooyyo', 'yyyyyyyo', '.oyyyyo.', '..oooo..'],
     ess: ['..ppp..', '.pwwpp.', 'pwppppp', 'ppppppq', '.ppppq.', '.pppqq.', '..pqq..', '...q...'],
     orig: ['...c...', '..cwc..', '.cwccb.', 'cwcccbb', '.cccbb.', '..cbb..', '...b...'],
+    mark: ['...c...', '..cwc..', '.cwccb.', 'cwcccbb', '.cccbb.', '..cbb..', '...b...'],   /* 2026-12-25 보스 인장 = 그림 img/icon/mark.png(이 비트맵은 자리 크기만) */
     peek: ['.bbbb...', 'bwccb...', 'bcccb...', 'bcccb...', '.bbbb...', '....mm..', '.....mm.', '......mm'],
     bomb: ['.....y..', '....m...', '..dddd..', '.ddwddd.', 'ddwddddd', 'dddddddd', 'dddddddd', '.dddddd.', '..dddd..'],
     up: ['...y...', '..yyy..', '.yyyyy.', 'yyyyyyy', '..yyy..', '..yyy..', '..yyy..', '..yyy..'],
