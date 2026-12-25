@@ -275,7 +275,7 @@
     const T = [], N = (id, sec, name, d, c, req, x, y, ic, o) => T.push(Object.assign({ id, sec, name, d, c, req, x, y, ic }, o || {}));
     N('seal', 'etc', '봉인 해제', '성장 트리의 봉인이 풀린다', 1, null, 0, 0, { bm: 'lock' });
     // 연구(위쪽): 등급 열기 → 연구 Ⅰ → 연구 Ⅱ · 운명 스톤
-    N('g1', 'research', '희귀 등급', '복권에서 희귀 유닛이 나옴(9%)', 4, 'seal', 0, -1, { gem: 1 });
+    N('g1', 'research', '희귀 등급', '희귀 유닛이 나옴(9%)', 4, 'seal', 0, -1, { gem: 1 });
     N('r1a', 'research', '희귀 연구 Ⅰ', '희귀 확률 9% → 12%', 15, 'g1', 1, -2, { gem: 1, pips: 1 });
     N('r1b', 'research', '희귀 연구 Ⅱ', '희귀 확률 12% → 15%', 30, 'r1a', 2, -2, { gem: 1, pips: 2 });
     N('g2', 'research', '영웅 등급', '영웅 유닛이 나옴(3%)', 35, 'g1', 0, -3, { gem: 2 }, { cond: 0 });
