@@ -12,7 +12,9 @@
       D.STAGES.forEach((St, i) => D.DIFF.forEach((Df, d) => { const w = Math.max(((META.reach || {})[St.id + ':' + d]) || 0, ((META.prog || {})[St.id] || 0) > d ? Df.waves : 0); n += Math.floor(w / 10) * 2; }));
       META.mark = (META.mark || 0) + n; META.t2v = 1; return n; },
     onWave(META, G) { if (G.reward && G.reward.mark) this.gain(META, { mark: G.reward.mark }); },
-    onEnd(META, G) { const R = G.result || {}; if (G.phase === 'win') this.onWave(META, G); else if (R.lesson) this.gain(META, { orig: R.lesson }); }
+    onEnd(META, G) { const R = G.result || {}; if (G.phase === 'win') this.onWave(META, G); else { if (R.lesson) this.gain(META, { orig: R.lesson }); const n = this.first3(META, G); if (n) { this.gain(META, { orig: n }); R.orig = (R.orig || 0) + n; } } },
+    /* 2026-12-26 v7.87 첫 걸음: 성장 트리를 아직 안 연 계정이 본편에서 지면 가진 기원석을 3까지 채워 줌(봉인 해제 1 + 추가 목숨 2). 처음 하는 사람은 첫 판의 59~85%가 기원석 0으로 끝나 성장을 시작도 못 했음. 봉인을 열면 끝 — 모아 둘 수 없음 */
+    first3(META, G) { return G.mode || (META.nodes || {}).seal ? 0 : Math.max(0, 3 - (META.orig || 0)); }
   };
   if (!D.TREE2) return;
   const FN = { knight: '기사', fire: '불', frost: '서리', mech: '기계', storm: '폭풍', sword: '검객' };
