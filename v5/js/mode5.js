@@ -20,6 +20,8 @@
     elite: { good: 1, ic: 'a_13', name: '정예 소집', d: '높은 등급 확률이 두 배', pw: -2 },
     ess: { good: 1, ic: 'a_14', name: '정수 창고', d: '정수 8을 더 들고 시작', pw: -1 },
     vet: { good: 1, ic: 'a_15', name: '숙련병', d: '새 유닛이 Lv3으로 등장', pw: -2 },
+    fort: { good: 1, pl: 1, ic: 'p_0', name: '요새의 날', d: '나무탑 둘을 들고 시작', pw: -1 },
+    field: { good: 1, pl: 1, ic: 'p_1', name: '지뢰밭', d: '지뢰 둘 · 가시넝쿨 하나를 들고 시작', pw: -1 },
     fast: { ic: 'a_0', name: '질주', d: '몬스터 이동 +30%', pw: 1 },
     tough: { ic: 'a_1', name: '강철 무리', d: '몬스터 생명력 +20%', pw: 1 },
     camp: { ic: 'a_2', name: '좁은 야영지', d: '유닛 한도 −1', pw: 1 },
@@ -28,8 +30,13 @@
     lock: { ic: 'a_5', name: '묶인 넛지', d: '넛지 없음 · 시작 골드 +60', pw: 1, no: 'nudge' },
     horde: { ic: 'a_6', name: '두 배 무리', d: '일반 몬스터 두 배 · 생명력은 절반', pw: 1 },
     boss: { ic: 'a_7', name: '성난 보스', d: '심판 · 보스의 공격력 +35%', pw: 1 },
+    frail: { ic: 'p_8', name: '금 간 방패', d: '우리 유닛 생명력 −12%', pw: 1 },
+    dull: { ic: 'p_9', name: '지친 부대', d: '우리 유닛 공격력 −10%', pw: 1 },
   };
-  M.daily = (day, open) => { const r = rng(day + 77), G = Object.keys(M.TW).filter(k => M.TW[k].good), B = Object.keys(M.TW).filter(k => !M.TW[k].good), g = G[(r() * G.length) | 0], b = [];
+  const PLon = () => !!(D.PL && D.PL.on);
+  /* 놓는 아이템을 바로 줌(상점 밖) — 자리가 없으면 안 줌 */
+  M.give = (G, k) => { if (!PLon() || !D.PL.spot(G, k, D.PL.K[k].a, D.PL.K[k].zone === 'side' ? 1 : 0)) return false; G.items.push(k); if (G.plAdd(k)) return true; G.items.pop(); return false; };
+  M.daily = (day, open) => { const r = rng(day + 77), G = Object.keys(M.TW).filter(k => M.TW[k].good && (!M.TW[k].pl || PLon())), B = Object.keys(M.TW).filter(k => !M.TW[k].good), g = G[(r() * G.length) | 0], b = [];
     while (b.length < 2) { const k = B[(r() * B.length) | 0]; if (b.includes(k) || M.TW[k].no === g) continue; b.push(k); }
     const st = Math.min(Math.max(1, open || 1), 3); return { id: 'daily', day, tw: [g, b[0], b[1]], fam: D.FAMS6[(r() * 6) | 0], stage: (r() * st) | 0, seed: (r() * 1e9) | 0 }; };
   M.twText = (k, fam) => M.TW[k].d.replace('{f}', fam ? D.FAM[fam].name : '');
@@ -60,6 +67,14 @@
     merc: { ic: 'c_6', name: '길 잃은 용병', rw: '희귀 이상 유닛 합류', free: 1, can: () => true, go: G => { const u = G.addUnit(G.pick(D.FAMS6), Math.min(G.maxGrade(), Math.max(1, G.rollGrade()))); return D.GRADES[u.g] + ' 합류'; } },
     scroll: { ic: 'c_7', name: '봉인된 두루마리', cost: '정수 −8', rw: '코어 하나 고르기', can: G => G.ess >= 8 && G.cores.length < 6, go: G => { G.ess -= 8; M.giveCore(G); return '코어'; } },
   };
+  const plc = k => G => PLon() && !G.plFull(k);
+  Object.assign(M.RD, {
+    wood: { ic: 'p_3', name: '길가의 목공소', cost: '골드 −50', rw: '나무탑 하나', can: G => G.gold >= 50 && plc('tower')(G), go: G => { if (M.give(G, 'tower')) G.gold -= 50; return '나무탑'; } },
+    store: { ic: 'p_4', name: '버려진 화약고', rw: '지뢰 하나', free: 1, can: plc('mine'), go: G => { M.give(G, 'mine'); return '지뢰'; } },
+    garden: { ic: 'p_5', name: '가시 정원', rw: '가시넝쿨 하나', free: 1, can: plc('thorn'), go: G => { M.give(G, 'thorn'); return '가시넝쿨'; } },
+    hill: { ic: 'p_6', name: '바위 언덕', cost: '정수 −2', rw: '굴림 바위 하나', can: G => G.ess >= 2 && plc('rock')(G), go: G => { if (M.give(G, 'rock')) G.ess -= 2; return '굴림 바위'; } },
+    cart: { ic: 'p_12', name: '보급 마차', rw: '골드 +30 · 정수 +2', free: 1, can: () => true, go: G => { G.gold += 30; G.ess += 2; return '골드 +30 · 정수 +2'; } },
+  });
   M.road = G => { const L = G.mode.rds || (G.mode.rds = []), ok = Object.keys(M.RD).filter(k => M.RD[k].can(G)), nw = ok.filter(k => !L.slice(-3).includes(k)), pool = nw.length >= 3 ? nw : ok, o = []; while (o.length < 3 && pool.length) o.push(pool.splice((G.rnd() * pool.length) | 0, 1)[0]); L.push(...o); if (L.length > 6) L.splice(0, L.length - 6); G.pending.push({ type: 'road', opts: o }); };
   /* 전술(도전 · 토벌): 한쪽으로 치우친 팀이 손해만 보지 않게 — 넷 이상일 때 한 명만 빼고 모두 근접 = 돌격 · 모두 원거리 = 사격 · 한 명이 Lv 6 이상이고 둘째의 두 배 = 선봉장. 하나만 켜진다. 값 = M.V.tac(생명력 · 공격력에 더하는 몫) */
   M.TAC = { mel: { ic: 't_0', name: '돌격 전술', d: '근접 유닛 생명력 · 공격력 +{v}%' }, rng: { ic: 't_1', name: '사격 전술', d: '원거리 유닛 생명력 · 공격력 +{v}%' }, van: { ic: 't_2', name: '선봉장', d: '레벨이 가장 높은 유닛 생명력 · 공격력 +{v}%' } };
@@ -77,7 +92,7 @@
   M.make = (id, o) => { o = o || {}; if (id === 'daily') return M.daily(o.day == null ? M.day() : o.day, o.open); if (id === 'rush') return { id, week: o.week == null ? M.week(M.day()) : o.week, stage: 0 }; return { id: 'endless', stage: 0, lg: null, lgs: [] }; };
   M.start = (id, o) => { M.off(); const md = M.make(id, o), g = new Game(Object.assign({}, o, { stage: md.stage, diff: id === 'endless' ? 2 : id === 'rush' ? 1 : 1, reach: 1e9, seed: o && o.seed != null ? o.seed : id === 'daily' ? md.seed + (((o && o.tries) || 0) * 7919) : undefined }));
     g.mode = md; M.cur = md; M.G = g; g.waves = id === 'daily' ? M.DAILY_W : id === 'rush' ? 9 : 999;
-    if (id === 'daily') { const h = k => md.tw.includes(k); if (h('gold')) g.gold += 60; if (h('lock')) g.gold += 60; if (h('ess')) g.ess += 8; if (h('gate')) g.lives = 2; if (h('nudge')) g.np = g.npNeed(); if (h('core')) M.giveCore(g); }
+    if (id === 'daily') { const h = k => md.tw.includes(k); if (h('gold')) g.gold += 60; if (h('lock')) g.gold += 60; if (h('ess')) g.ess += 8; if (h('gate')) g.lives = 2; if (h('nudge')) g.np = g.npNeed(); if (h('core')) M.giveCore(g); if (h('fort')) { M.give(g, 'tower'); M.give(g, 'tower'); } if (h('field')) { M.give(g, 'mine'); M.give(g, 'mine'); M.give(g, 'thorn'); } }
     if (id === 'rush') { g.gold += M.V.rushGold; M.giveCore(g); g.rollShop(); }
     return g; };
   const tw = k => !!(M.cur && M.cur.tw && M.cur.tw.includes(k)), id = () => M.cur && M.cur.id;
@@ -103,7 +118,7 @@
   pre('odds', function (o, a) { const v = o.apply(this, a); return this.mode && tw('elite') ? v * 2 : v; });
   pre('rollCost', function (o, a) { const v = o.apply(this, a); return this.mode && v > 0 && tw('cost') ? v + 3 : v; });
   pre('canNudge4', function (o, a) { return this.mode && tw('lock') ? 'mode' : o.apply(this, a); });
-  pre('stats', function (o, a) { const s = o.apply(this, a); if (this.mode && tw('fest') && a[0].fam === this.mode.fam) { s.hp = Math.round(s.hp * 1.35); s.atk = Math.round(s.atk * 13.5) / 10; } const tc = this.mode && M.tac(this); if (tc && (tc.k === 'van' ? tc.id === a[0].id : M.isMel(a[0]) === (tc.k === 'mel'))) { const v = 1 + M.V.tac[tc.k]; s.hp = Math.round(s.hp * v); s.atk = Math.round(s.atk * v * 10) / 10; } return s; });
+  pre('stats', function (o, a) { const s = o.apply(this, a); if (this.mode && tw('fest') && a[0].fam === this.mode.fam) { s.hp = Math.round(s.hp * 1.35); s.atk = Math.round(s.atk * 13.5) / 10; } if (this.mode && tw('frail')) s.hp = Math.round(s.hp * 0.88); if (this.mode && tw('dull')) s.atk = Math.round(s.atk * 9) / 10; const tc = this.mode && M.tac(this); if (tc && (tc.k === 'van' ? tc.id === a[0].id : M.isMel(a[0]) === (tc.k === 'mel'))) { const v = 1 + M.V.tac[tc.k]; s.hp = Math.round(s.hp * v); s.atk = Math.round(s.atk * v * 10) / 10; } return s; });
   pre('addUnit', function (o, a) { const u = o.apply(this, a); const S = this.stat; if (u.g >= 3) S['g' + u.g] = (S['g' + u.g] || 0) + 1; if (this.mode && tw('vet')) u.lv = 3; return u; });
   /* 도전 · 토벌: 넛지가 이미 가득 찬 채 꽝이 나오면 버려지던 한 점을 골드로(넛지를 아끼는 방식이 손해만 보던 원인). 넛지가 없는 날(묶인 넛지)은 빼고 */
   pre('rollDice4', function (o, a) { const n0 = this.np || 0, r = o.apply(this, a), v = M.V.npGold; if (this.mode && id() !== 'endless' && v && !tw('lock') && r && r.ok && n0 >= this.npNeed() && this.roll.same < 2) { this.gold += v; this.emit({ t: 'gain', i: -1, k: 'gold', v }); } return r; });
@@ -160,6 +175,7 @@
   ];
   /* 업적 기원석 = 표의 60%(5 단위) — 트리 전체 값(약 20,000)의 15% 안쪽에 머물게 */ for (const a of M.ACH) for (const s of a.st) s[1] = Math.max(5, Math.round(s[1] * 0.6 / 5) * 5);
   M.MIS = [['kill', 'a_6', '몬스터 {n}마리 처치', 80, 10], ['pair', 'a_4', '같은 그림 2개 {n}번', 12, 8], ['nudge', 'a_11', '넛지 {n}번 성공', 4, 8], ['abs', 'c_14', '흡수 {n}번', 8, 8], ['star2', 'c_15', '2성 전직 {n}번', 3, 10], ['star3', 'a_15', '3성 전직 {n}번', 1, 12], ['clean', 'a_3', '놓친 적 없이 {n}웨이브', 8, 10], ['judge', 'c_12', '심판 웨이브 {n}번 승리', 2, 12], ['waves', 'c_10', '웨이브 {n}번 승리', 12, 8]];
+  if (D.PL && D.PL.on) M.MIS.push(['put', 'p_7', '놓는 아이템 {n}개 사기', 3, 10]);
   M.missions = day => { const r = rng(day * 31 + 5), L = M.MIS.map((x, i) => i), o = []; while (o.length < 3) o.push(L.splice((r() * L.length) | 0, 1)[0]); return o; };
   M.acct = META => { const A = META.md5 || (META.md5 = {}); A.c = A.c || {}; A.got = A.got || {}; return A; };
   /* 하루 · 한 주가 바뀌면 새로(META를 읽을 때마다 부름) */
@@ -167,7 +183,7 @@
     A.x = { seen: Object.keys(META.seen || {}).length, tree: Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length, mast: Object.keys(META.nodes || {}).filter(k => k.indexOf('m_') === 0).reduce((s, k) => s + (+META.nodes[k] || 0), 0), clears: Object.values(META.prog || {}).reduce((s, v) => s + v, 0) };
     { const c = META.cx || {}, L = o => Object.keys(o || {}).filter(k => o[k] > 0), bs = L(c.m).filter(k => /_(mid|boss\d?)$/.test(k)); A.x.book = L(c.m).length + L(c.i).length + L(c.c).length; A.x.bstar = bs.reduce((s, k) => s + [1, 5, 20].filter(v => c.m[k] >= v).length, 0); } return A; };
   /* 판 기록(G.stat)에서 늘어난 만큼만 계정에 더함 — 저장했다 이어 해도 두 번 세지 않게 마지막 값을 stat._r 에 같이 저장 */
-  const SK = { kill: 'kill', boss: 'boss', judge: 'judge', clean: 'clean', waves: 'waves', dsame2: 'pair', dsame3: 'jack', nudgeHit: 'nudge', star2: 'star2', star3: 'star3', absorb: 'abs', g3: 'leg', g4: 'myth' };
+  const SK = { kill: 'kill', boss: 'boss', judge: 'judge', clean: 'clean', waves: 'waves', dsame2: 'pair', dsame3: 'jack', nudgeHit: 'nudge', star2: 'star2', star3: 'star3', absorb: 'abs', put: 'put', g3: 'leg', g4: 'myth' };
   M.record = (META, G) => { const A = M.roll(META), S = G.stat, R = S._r || (S._r = {}); for (const k in SK) { const v = S[k] || 0, d = v - (R[k] || 0); if (d > 0) A.c[SK[k]] = (A.c[SK[k]] || 0) + d; R[k] = v; } return A; };
   const pay = (META, R) => { if (root.TREE5 && root.TREE5.gain) root.TREE5.gain(META, R); else { META.orig = (META.orig || 0) + (R.orig || 0); META.mark = (META.mark || 0) + (R.mark || 0); } };
   M.pay = pay;

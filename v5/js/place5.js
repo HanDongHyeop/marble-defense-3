@@ -45,7 +45,7 @@
     if (v) { if (was) { was.u = v.id; v.tw = was.id; v.pos = { a: was.a, l: was.l }; } else { v.pos = { a: cl(old.a, D.PLACE_MIN, D.PLACE_MAX), l: cl(old.l, -1, 1) }; } } p.u = uid; u.tw = pid; u.pos = { a: p.a, l: p.l }; this.emit({ t: 'plup', p: pid, u: uid }); return true; };
   /* 봇 · 자동: 빈 탑에 가장 센 원거리 유닛 */
   G.plAuto = function () { for (const p of P(this)) if (p.k === 'tower' && !(p.u && this.unit(p.u))) { let b = null, bv = 0; for (const u of this.units) { if (u.tw) continue; const s = this.stats(u); if (s.rng >= 100 && s.atk * s.as > bv) { bv = s.atk * s.as; b = u; } } if (b) this.mount(b.id, p.id); } };
-  W('buy', function (o, a) { const k = this.shop && this.shop.items[a[0]]; if (k && K[k] && this.plFull(k)) return false; const r = o.apply(this, a); if (r && K[k]) this.plAdd(k); return r; });
+  W('buy', function (o, a) { const k = this.shop && this.shop.items[a[0]]; if (k && K[k] && this.plFull(k)) return false; const r = o.apply(this, a); if (r && K[k]) { this.plAdd(k); this.stat.put = (this.stat.put || 0) + 1; } return r; });
   W('moveUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw && this.phase === 'prep') this.plOff(u); return o.apply(this, a); });
   W('removeUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw) this.plOff(u); return o.apply(this, a); });
   W('save', function (o, a) { const s = o.apply(this, a); if (!s || !P(this).length) return s; const j = JSON.parse(s); j.places = P(this).map(p => ({ id: p.id, k: p.k, a: p.a, l: p.l, u: p.u, brk: 0 })); j.plid = this.plid; return JSON.stringify(j); });

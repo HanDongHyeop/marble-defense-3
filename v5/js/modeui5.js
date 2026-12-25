@@ -4,7 +4,7 @@
   const X = {}, MU = window.MODEUI = { OLD: /[?&]modes=0/.test(location.search), bind(o) { Object.assign(X, o); for (const k in o) if (typeof o[k] === 'function') X[k] = o[k]; } };
   const D = window.D5, M = D.MD, IDS = ['daily', 'rush', 'endless'], NM = { daily: '오늘의 도전', rush: '보스 토벌', endless: '무한 원정' }, IC = { daily: 'b_8', rush: 'b_9', endless: 'b_10' }, W = 270;
   const cl = v => Math.max(0, Math.min(1, v)), eo = k => 1 - Math.pow(1 - cl(k), 3), im = n => X.P.img('img/md/' + n + '.png');
-  const FILES = ['daily', 'rush', 'endless'].concat('road', ...['a', 'b', 'c'].map(g => [...Array(16)].map((x, i) => g + '_' + i).filter(n => !/^c_(8|9|13)$/.test(n))), 't_0', 't_1', 't_2');
+  const FILES = ['daily', 'rush', 'endless'].concat('road', ...['a', 'b', 'c'].map(g => [...Array(16)].map((x, i) => g + '_' + i).filter(n => !/^c_(8|9|13)$/.test(n))), 't_0', 't_1', 't_2', ...[0, 1, 3, 4, 5, 6, 7, 8, 9, 12].map(i => 'p_' + i));
   MU.preload = () => FILES.forEach(im);
   /* 그림 하나: 가운데 (cx, cy) · 크기 s */
   function ic(n, cx, cy, s, a, sc) { const i = im(n); if (!i) return; const c = X.P.ctx, z = s * (sc || 1), sm = c.imageSmoothingEnabled; c.save(); c.imageSmoothingEnabled = true; if (a != null) c.globalAlpha *= a; c.drawImage(i, cx - z / 2, cy - z / 2, z, z); c.restore(); c.imageSmoothingEnabled = sm; if (X.P.qaBox) X.P.qaBox('p', 'md/' + n, cx - z / 2, cy - z / 2, z, z, i.src); }
