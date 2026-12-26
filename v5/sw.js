@@ -2,7 +2,7 @@
    목적: 두 번째 실행부터 바뀐 파일만 받음 · 인터넷이 끊겨도 켜짐. 옛 그림이 남지 않게 '내용 지문'이 같은 것만 꺼내 씀.
    - 첫 문서(index.html)는 늘 서버에 먼저 물어봄(4초 안에 답이 없으면 저장된 것) → 그 안의 판 번호(?v=)로 files.json(파일 지문 목록)을 고름
    - 그림 · 글꼴 · 효과음 = 경로 + 지문이 열쇠 / js = 주소 전체(?v= 포함)가 열쇠 / 목록에 없거나 조금이라도 이상하면 그냥 인터넷
-   - 배경음(<audio>)은 부분 요청(Range)이라 건드리지 않음
+   - 배경음(<audio> · sfx/bgm_*)은 절대 건드리지 않음 — 사파리는 206 부분 응답이 아니면 재생을 안 함
    끄기: 주소 뒤 ?sw=0(기기 저장을 지우고 끔). 급할 때 모두 끄기 = 이 파일을 self.registration.unregister() 한 줄로 바꿔 배포 */
 const C = 'lb5-files', M = 'lb5-meta', S = new URL('./', self.location).href; let map = null, mapP = null;
 self.addEventListener('install', () => self.skipWaiting());
@@ -25,7 +25,7 @@ async function file(req, p) {
   if (!k) return fetch(req); const c = await caches.open(C), hit = await c.match(k); if (hit) return hit;
   let r; try { r = await fetch(k); } catch (e) { return fetch(req); } if (!r.ok) return fetch(req);
   if (r.status === 200) { const cp = r.clone(); c.put(k, cp).catch(() => { }); } return r; }
-self.addEventListener('fetch', e => { const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return; const p = rel(q.url); if (p == null) return;
+self.addEventListener('fetch', e => { const q = e.request; if (q.method !== 'GET' || q.headers.has('range')) return; const p = rel(q.url); if (p == null || /^sfx\/bgm_/.test(p) || q.destination === 'audio' || q.destination === 'video') return;
   if (q.mode === 'navigate') { if (p === '' || p === 'index.html') { if (/[?&]sw=0/.test(q.url)) return; e.respondWith(page(q).catch(() => fetch(q))); } return; }
   if (/^(js|img|font|sfx|proto\/img)\//.test(p)) e.respondWith(file(q, p).catch(() => fetch(q))); });
 /* 첫 실행에서 이미 받은 파일을 다시 받지 않고 저장(브라우저가 갖고 있는 것 → 지문이 같을 때만) */
