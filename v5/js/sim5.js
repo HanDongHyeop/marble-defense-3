@@ -640,9 +640,11 @@
         if (u.guardT > 0) u.guardT -= dt; if (u.rapidT > 0) u.rapidT -= dt; u.sk -= dt; if (u.chillT > 0) u.chillT -= dt; if (u.emberT > 0) { u.emberT -= dt; u.hp = Math.max(1, u.hp - u.mhp * 0.02 * dt); }
         if (u.sk <= 0 && live.some(m => !m.dead && this.dist(u, m) <= Math.max(u.rng, 90))) this.castSkill(u, live);
         u.cd -= dt; let tg = null, bd = 1e9, far = null, fd = -1;
-        if (D.TGT_FRONT) {   /* 오너 2026-12-15: 몬스터 중 가장 앞(성문 쪽 = x가 가장 작은) 적부터 때림 · 유닛은 뒤를 돌 수 없음 = 이 유닛을 지나 뒤로 넘어간 적(돌진 멧돼지 등)은 못 때림(다른 적을 때림) */
+        if (D.TGT_FRONT) {   /* 오너 2026-12-15: 몬스터 중 가장 앞(성문 쪽 = x가 가장 작은) 적부터 때림 · 유닛을 지나 뒤로 넘어간 적은 앞에 칠 적이 없을 때(D.TGT_BEHIND, 아래) */
           let fx = 1e9, inF = null, inFx = 1e9; for (const m of live) { if (m.dead || m.x < u.x - D.TGT_BACK) continue; const d = this.dist(u, m); if (m.x < fx) { fx = m.x; tg = m; bd = d; } if (d <= u.rng) { if (m.x < inFx) { inFx = m.x; inF = m; } if (d > fd) { fd = d; far = m; } } }
           if (inF) { tg = inF; bd = this.dist(u, inF); }
+          else if (D.TGT_BEHIND) { let nb = 1e9, nm = null, cb = 1e9, cm = null; for (const m of live) { if (m.dead || m.x >= u.x - D.TGT_BACK) continue; const d = this.dist(u, m); if (d <= u.rng) { if (d < nb) { nb = d; nm = m; } } else if (m.role !== 'rush' && d < cb) { cb = d; cm = m; } }
+            if (nm) { tg = nm; bd = nb; } else if (!tg && cm) { tg = cm; bd = cb; } }   /* 2026-12-26 아이템 48 오너: '뒤로 돌진한 적(보스 돌진 포함)은 유닛이 돌아서 때린다'. 앞쪽 사거리 안에 칠 적이 없으면 뒤쪽 사거리 안의 적을 치고, 앞에 적이 하나도 없으면 뒤의 적에게 돌아가 붙음(성문으로 달리는 돌진 몬스터는 따라가지 않고 지나갈 때만 침 → 놓치면 성문에서 목숨 -1) */
         } else for (const m of live) { if (m.dead) continue; const d = this.dist(u, m); if (d < bd) { bd = d; tg = m; } if (d <= u.rng && d > fd) { fd = d; far = m; } }
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
