@@ -11,12 +11,17 @@
     cur = t; if (!t) { bg.pause(); return; }
     try { bg.src = 'sfx/' + t + '.mp3'; const r = bg.play(); if (r && r.catch) r.catch(() => { cur = null; retry = performance.now() + 1500; }); } catch (e) { cur = null; retry = performance.now() + 1500; }
   }
-  document.addEventListener('visibilitychange', () => { if (ac) { try { if (document.hidden) ac.suspend(); else ac.resume(); } catch (e) { } } if (!bg) return; if (document.hidden) bg.pause(); else if (cur && on) { const r = bg.play(); if (r && r.catch) r.catch(() => { }); } });
+  /* v7.91: after a phone call / Siri an iPhone leaves the audio context 'interrupted' (not 'suspended') and the music paused, and coming back does not always count as a visible change - so every touch checks both */
+  const quiet = r => { if (r && r.catch) r.catch(() => { }); };
+  function wake() { if (document.hidden) return; if (ac && ac.state !== 'running') { try { quiet(ac.resume()); } catch (e) { } } if (bg && cur && on && bg.paused && performance.now() > retry) { retry = performance.now() + 1500; try { quiet(bg.play()); } catch (e) { } } }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { retry = 0; wake(); return; } if (ac) { try { quiet(ac.suspend()); } catch (e) { } } if (bg) bg.pause(); });
+  addEventListener('pageshow', () => { if (ready) wake(); });
+  const load = (n, k) => fetch('sfx/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => { bufs[n] = buf; }).catch(() => { if (k < 4) setTimeout(() => load(n, k + 1), 3000 * (k + 1)); });   /* lost on a short network cut = ask again */
   function init() {
-    if (ready) { if (ac && ac.state === 'suspended') { try { ac.resume(); } catch (e) { } } return; } ready = true;
+    if (ready) { wake(); return; } ready = true;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC && location.protocol !== 'file:') { try { ac = new AC(); } catch (e) { ac = null; } }
-    if (ac) { for (const n of N) fetch('sfx/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => { bufs[n] = buf; }).catch(() => { }); }
+    if (ac) { for (const n of N) load(n, 0); }
     else for (const n of N) { pool[n] = []; for (let i = 0; i < (n.startsWith('shot') || n === 'strike' ? 3 : 2); i++) { const a = new Audio('sfx/' + n + '.mp3'); a.preload = 'auto'; a.volume = VOL[n] || 0.6; pool[n].push(a); } pool[n].i = 0; }
     bgm();
   }
@@ -26,7 +31,7 @@
       if (!on || !ready) return; const t = performance.now(); if (t - (last[n] || 0) < (gap || (n.startsWith('crit') ? 170 : n.startsWith('shot') || n === 'strike' ? 110 : 70))) return;
       if (t - winT > 60) { winT = t; winN = 0; } if (winN++ >= 3) return;   /* 60ms 안에 새 소리는 3개까지(배속 때 한꺼번에 몰리지 않게) */
       last[n] = t;
-      if (ac) { const b = bufs[n]; if (!b) return; try { if (ac.state === 'suspended') ac.resume(); const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = VOL[n] || 0.6; s.connect(g); g.connect(ac.destination); s.start(); } catch (e) { } return; }
+      if (ac) { const b = bufs[n]; if (!b) return; try { if (ac.state !== 'running') { wake(); return; } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = VOL[n] || 0.6; s.connect(g); g.connect(ac.destination); s.start(); } catch (e) { } return; }
       const p = pool[n]; if (!p) return; const a = p[p.i = (p.i + 1) % p.length]; try { a.currentTime = 0; const r = a.play(); if (r && r.catch) r.catch(() => { }); } catch (e) { }
     },
   };
