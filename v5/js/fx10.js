@@ -1,0 +1,2 @@
+/* 덫 = 전원 정지 그림(tools/freeze_bake5.py · 이미 그린 얼음 그림을 조립) */
+window.FX10 = {"edge": "img/fx10/edge.webp?v=febb63a5", "sfx": {"frz_ice": {"src": "img/fx10/ice.webp?v=4f6597a2", "w": 170, "h": 130, "n": 5, "fps": 24, "ax": 85, "ay": 104, "add": 0, "glow": false}, "frz_brk": {"src": "img/fx10/brk.webp?v=8615b599", "w": 230, "h": 170, "n": 10, "fps": 22, "ax": 115, "ay": 134, "add": 0, "glow": false}}};

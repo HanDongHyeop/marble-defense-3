@@ -62,9 +62,9 @@
     else if (e.t === 'plre') { a.pop = S.t; B.sfx('b8_dust', q.x, q.y + 2, { sc: 0.6, at: q.y }); B.snd('build'); }   /* 이중 뇌관: 지뢰가 다시 살아남 */
     else if (e.t === 'pburst') { B.sfx('gring', q.x, q.y + 2, { sc: 1.1 }); B.sfx('boom', q.x, q.y - 14, { sc: 1.1, at: q.y + 1 }); B.snd('boom'); }
     else if (e.t === 'pthorn') a.hit = S.t;
-    else if (e.t === 'pmud') { const m = G.mons.find(x => x.id === e.m); if (m) { const g = B.pos(m.x, m.y); B.sfx('b8_dust', g.x, g.y + 2, { sc: 0.55, a: 0.8, on: m, at: g.y }); } }
+    else if (e.t === 'pmud') { const m = G.mons.find(x => x.id === e.m); if (m) { const g = B.mpos(m); B.sfx('b8_dust', g.x, g.y + 2, { sc: 0.55, a: 0.8, on: m, at: g.y }); } }
     else if (e.t === 'prock') { B.snd('thud'); for (let i = 0; i < 4; i++) B.later(0.12 + i * 0.16, () => { if (p.used !== 1) return; const g = ppos(p); B.sfx('b8_dust', g.x, g.y + 4, { sc: 0.75, on: p, under: 1, at: g.y }); }); }
-    else if (e.t === 'pbump') { const m = G.mons.find(x => x.id === e.m); if (m) { const g = B.pos(m.x, m.y); B.sfx('b8_knock', g.x, g.y + 2, { sc: 0.8, on: m }); B.snd('thud', 90); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
+    else if (e.t === 'pbump') { const m = G.mons.find(x => x.id === e.m); if (m) { const g = B.mpos(m); B.sfx('b8_knock', g.x, g.y + 2, { sc: 0.8, on: m }); B.snd('thud', 90); S.shake = Math.max(S.shake || 0, S.t + 0.1); } }
     else if (e.t === 'prend') { a.brk = S.t; B.sfx('b8_dust', q.x, q.y + 3, { sc: 1.05, on: p, delay: 0.1, at: q.y }); B.snd('thud'); }
     else return false; return true; };
   /* 지뢰 폭발: art_src/place_20261226/기준표.md 의 고른 안 */

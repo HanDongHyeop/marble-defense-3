@@ -291,7 +291,7 @@
       const np0 = this.np || 0; if (!units) this.np = Math.min(this.npNeed(), np0 + this.npGain());   /* 소환 실패 = 넛지 포인트 */
       if (D.DICE_ECO2) { const wasTail = this.tailRoll; this.tailRoll = false;
         if (units) { this.lastFam = fam; if (this.core('tooth') && !wf.tooth) { wf.tooth = true; this.freeNext = true; fire.push('tooth'); } if (this.core('grail')) this.grail = Math.min(D.DICE_GRAIL[1], (this.grail || 0) + D.DICE_GRAIL[0]); }
-        else { if (this.core('rewind')) { this.cdisc = (this.cdisc || 0) + D.DICE_REWIND; fire.push('rewind'); } if (this.core('mirror') && !wf.mirror) { wf.mirror = true; this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1 }); fire.push('mirror'); } if (this.core('grail')) this.grail = 0;
+        else { if (this.core('rewind')) { this.cdisc = (this.cdisc || 0) + D.DICE_REWIND; fire.push('rewind'); } if (this.core('mirror') && !wf.mirror) { wf.mirror = true; this.ess += 1; this.emit({ t: 'gain', i: -1, k: 'ess', v: 1, core: 'mirror' }); fire.push('mirror'); } if (this.core('grail')) this.grail = 0;
           if (this.core('bell') && wf.rolls === 1) { this.freeNext = true; fire.push('bell'); }
           if (this.core('tail')) { if (wf.rolls === 3 && wf.tail == null) wf.tail = 2; if ((wf.rolls === 3 || wasTail) && wf.tail > 0) { wf.tail--; this.freeNext = true; this.tailRoll = true; fire.push('tail'); } } } }
       R.fire = fire;
@@ -480,7 +480,7 @@
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, kbT: 0, kbS: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true, st: null });   /* v7.06 st = 상태 이상(웨이브마다 비움) */
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
-      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; u.chillT = 0; u.emberT = 0; u.shd = u.mhp * 0.08 * this.item('buckler'); } this.stopT = 0; this.trapN = this.item('trap') * 3; this.bandN = this.item('bandage');   /* v6.53 나무 방패 · 붕대 */
+      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; u.chillT = 0; u.emberT = 0; u.shd = u.mhp * 0.08 * this.item('buckler'); } this.stopT = 0; this.trapN = this.item('trap') ? 1 : 0; this.frzT = 0; this.trapW = 0; this.bandN = this.item('bandage');   /* v6.53 나무 방패 · 붕대 */
       this.emit({ t: 'battle' }); this.ipOnce = {}; if (this.units.length) for (const k of ['buckler', 'aegis', 'drum']) if (this.item(k)) this.emit({ t: 'iproc', k, all: 1 });   /* v6.53 M-13: 전투 시작에 켜지는 아이템(방패 · 결계 · 북) */ return { ok: true };
     }
     alive() { return this.units.filter(u => !u.dead); }
@@ -623,7 +623,11 @@
       if (this.phase !== 'battle') return; const dt = DT, SM = D.speedMul(this.wave), SPD = D.MOVE * SM; this.t += dt; this.stopT -= dt;
       while (this.queue.length && this.queue[0].at <= this.t) { const q = this.queue.shift(), M = D.MON[q.k];
         const m = this.mkMon(q.k, q.hp, q.atk, D.FIELD, q.y);   /* v7.06 B-203 ②: 몬스터 만들기를 mkMon으로(분열 꼬마 · 되살림도 같은 길) */ if (q.lead) { m.mid = true; m.lead = 1; m.art = D.judgeArt(this.stage) || m.art; } if (q.summ) { m.summ = q.summ; m.stun = 0.35; }   /* 보스 졸개: 동굴에서 솟는 0.35초 동안 서 있다 출발(M-28) */
-        if (this.trapN > 0) { this.trapN--; m.stun = 2; this.emit({ t: 'iproc', k: 'trap', m: m.id }); } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
+        if (this.frzT > 0) { m.stun = Math.max(m.stun || 0, this.frzT); m.frz = 1; } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
+      /* v7.89 오너 2026-12-26 '나오자마자 멈춰 효용이 없다': 덫 = 그 웨이브의 적이 모두 나와 모습을 드러낸 순간, 살아 있는 전원(심판 · 보스 포함)이 D.TRAP_T초 멈춤 · 전투마다 한 번 · 덫이 여럿이면 하나마다 +D.TRAP_ADD초.
+         '모습을 드러낸' = 땅에서 솟는 심판 · 보스가 관문 뒤에 숨어 있는 구간(D.TRAP_IN)을 지났거나 이미 맞은 뒤. 끝까지 안 나오면 D.TRAP_MAXW초 뒤에라도 발동 */
+      if (this.trapN > 0 && !this.queue.length) { const L = this.mons.filter(m => !m.dead); this.trapW += dt; if (L.length && (this.trapW >= D.TRAP_MAXW || L.every(m => m.hp < m.mhp || m.x <= D.TRAP_IN[m.boss ? 2 : m.mid ? 1 : 0]))) { const T = D.TRAP_T + D.TRAP_ADD * (this.item('trap') - 1); this.trapN = 0; this.frzT = this.frzD = T; for (const m of L) { m.stun = Math.max(m.stun || 0, T + dt /* 이 틱에서 바로 한 번 깎임 → 풀림이 정확히 같은 틱 */); m.frz = 1; } this.emit({ t: 'iproc', k: 'trap', quiet: 1 }); this.emit({ t: 'freeze', d: T, n: L.length }); } }
+      else if (this.frzT > 0) { this.frzT -= dt; if (this.frzT <= 0) { this.frzT = 0; for (const m of this.mons) { m.frz = 0; } this.emit({ t: 'thaw' }); } else for (const m of this.mons) if (m.frz && !m.dead && m.stun < this.frzT + dt) m.stun = this.frzT + dt;   /* 유닛의 짧은 기절이 덮어써도 끝까지 멈춤 */ }
       const al = this.alive(), live = this.mons.filter(m => !m.dead);
       // 아군: 가장 가까운 적에게 다가가 사거리 안이면 공격(저격 = 사거리 안에서 가장 먼 적)
       for (const u of al) {
