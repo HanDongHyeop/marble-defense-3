@@ -106,7 +106,8 @@
   /* 아이콘: 점마다 색을 바꿔 칠하지 않고, (이름 · 배율)마다 색별 경로를 한 번 만들어 두고 색 수만큼만 칠한다 */
   const IC = {};
   function iconPaths(name, s) { const key = name + '|' + s; let o = IC[key]; if (!o) { const b = BM[name], ol = new Path2D(), by = {}; for (let r = 0; r < b.length; r++) for (let c = 0; c < b[r].length; c++) { const ch = b[r][c]; if (ch === '.') continue; ol.rect(c * s - 1, r * s - 1, s + 2, s + 2); (by[ch] || (by[ch] = new Path2D())).rect(c * s, r * s, s, s); } o = IC[key] = { ol, cols: Object.keys(by).map(ch => [PAL[ch], by[ch]]) }; } return o; }
-  const ICIMG = {}; P.iconImg = name => { if (!(name in ICIMG)) { const im = new Image(); im.src = 'img/icon/' + name + '.png'; im.onerror = () => { ICIMG[name] = null; }; ICIMG[name] = im; } const im = ICIMG[name]; return im && im.complete && im.naturalWidth ? im : null; };   /* 2026-12-10 코드 비트맵(BM) 대신 그린 아이콘(img/icon/, tools/icon_sheet5.py) — 없으면 예전 비트맵 */
+  /* 2026-12-26 배포본은 PNG를 화질 손실 없는 WebP로 바꿔 올림(tools/webp_deploy5.py → js/wp5.js 목록) */ const wp5 = s => { const k = s.replace('img/ui/../', 'img/'); return window.WP5 && window.WP5[k] ? k.slice(0, -3) + 'webp' : s; };
+  const ICIMG = {}; P.iconImg = name => { if (!(name in ICIMG)) { const im = new Image(); im.src = wp5('img/icon/' + name + '.png'); im.onerror = () => { ICIMG[name] = null; }; ICIMG[name] = im; } const im = ICIMG[name]; return im && im.complete && im.naturalWidth ? im : null; };   /* 2026-12-10 코드 비트맵(BM) 대신 그린 아이콘(img/icon/, tools/icon_sheet5.py) — 없으면 예전 비트맵 */
   P.icon = function (name, x, y, s, outline) {
     if (name === 'sword' && !BM.sword) name = 'swords';   /* v7.38 B-208: 검객 계열 심볼 = 그린 엇갈린 칼 아이콘(img/icon/swords.png · 주사위 검객 심볼과 같은 그림) */
     if (!BM[name]) return; s = s || 1; x = Math.round(x); y = Math.round(y);
@@ -219,8 +220,8 @@
         tx.fillText(str, x, by); }
       if (P.qa) { const mm = tx.measureText(str), X0 = x - (mm.actualBoundingBoxLeft || 0), X1 = x + (mm.actualBoundingBoxRight || w), Y0 = by - (mm.actualBoundingBoxAscent || 6), Y1 = by + (mm.actualBoundingBoxDescent || 0);
         P.qa.t.push({ q: P.qa.q = (P.qa.q || 0) + 1, s: str, f, a: o.a || 'l', al: ctx.globalAlpha, x0: (m.a * X0 + m.c * Y0 + m.e) / 2, y0: (m.b * X0 + m.d * Y0 + m.f) / 2, x1: (m.a * X1 + m.c * Y1 + m.e) / 2, y1: (m.b * X1 + m.d * Y1 + m.f) / 2 }); }   /* 정렬 점검(tools/qa_align5.py)만: 글자 실제 잉크 상자(논리 좌표) */
-      const ax = (m.a * x + m.c * y + m.e) / 2, ay = (m.b * x + m.d * y + m.f) / 2, sw = w * m.a / 2, sh = ((FS[f] || FS.n) + 4) * m.d / 2;
-      pend.push([ax - 2, ay - 2, ax + sw + 2, ay + sh + 2]);
+      const ax = (m.a * x + m.c * y + m.e) / 2, ay = (m.b * x + m.d * y + m.f) / 2, sw = w * m.a / 2, fz = FS[f] || FS.n, yt = ay + (by - y - fz * 0.95 - 2.2) * m.d / 2, yb = ay + (by - y + fz * (/^[0-9×+ ]+$/.test(str) ? 0.04 : 0.3) + (f === 'px' ? 4 : 2.8)) * m.d / 2;
+      pend.push([ax - 2, yt, ax + sw + 2, yb]);   /* v7.90: the box = the real ink (outline and shadow included). The old box was 2-3 px too tall, so plates that never touch the text forced a full copy of the text canvas every frame */
     };
     const oTiny = P.tiny, oTinyW = P.tinyW;   /* 작은 숫자(3×5 점 숫자)도 같은 글꼴 작은 크기로 */
     P.tiny = function (str, x, y, col) { if (!tx) return oTiny(str, x, y, col); P.text(str, x, y, col || '#fff', { f: 't', ol: true }); };
@@ -248,7 +249,7 @@
   P.hit = (x, y, w, h, fn, z, label) => P.hits.push({ x, y, w, h, fn, on: true, z: z || 0, label });
   P.bar = function (x, y, w, h, r, col, bg) { P.rect(x - 1, y - 1, w + 2, h + 2, P.C.line); P.rect(x, y, w, h, bg || '#3a2030'); P.rect(x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, r)))), h, col); };
   P.stars = function (x, y, n, max, s) { s = s || 1; for (let i = 0; i < (max || 3); i++) P.icon(i < n ? 'star' : 'star0', x + i * 8 * s, y, s, true); };
-  const IM = P.IM = {}; P.img = function (src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = src; if (i.decode) i.decode().catch(() => { }); } return i.complete && i.naturalWidth ? i : null; };   /* decode(): 그림을 미리 풀어 둔다(처음 그릴 때 풀면 그 프레임이 끊김) */
+  const IM = P.IM = {}; P.img = function (src) { let i = IM[src]; if (!i) { i = IM[src] = new Image(); i.src = wp5(src); if (i.decode) i.decode().catch(() => { }); } return i.complete && i.naturalWidth ? i : null; };   /* decode(): 그림을 미리 풀어 둔다(처음 그릴 때 풀면 그 프레임이 끊김) */
   /* 그림을 한 색 실루엣으로(선택 테두리용 · 임시 캔버스 하나만 돌려 씀) */
   /* 테두리 그림: (그림 · 프레임 · 색)마다 '사방으로 한 칸 번진 한 색 실루엣'을 한 번만 만들어 그림(Image)으로 둔다. 매 프레임 임시 캔버스로 다시 만들던 것을 없앰(아이폰에서 큰 끊김 원인) */
   const OL = new Map(); let tc, tx2, olT = 0, olLive = false;

@@ -22,7 +22,7 @@
   function start(id) { const A = acc(); try { localStorage.removeItem(KEY(id)); } catch (e) { } const o = { meta: X.META.nodes, open: stOpen(), day: A.day, week: A.week, tries: A.dtry || 0 }; if (id === 'daily') { A.dtry = (A.dtry || 0) + 1; } if (id === 'tower') { const n = floorN(A); o.floor = n; o.tries = A.ttry || 0; o.bless = M.floor(n, o.tries).bl[X.S.mdBl || 0]; A.ttry = (A.ttry || 0) + 1; X.S.mdBl = null; } X.save(); const s = new URLSearchParams(location.search).get('seed'); if (s) o.seed = +s; X.enter(M.start(id, o)); X.S.mdIn = X.S.t; }
   const go = id => { if (saved(id)) X.resume(KEY(id)); else start(id); };
   MU.ready = () => MU.OLD ? 0 : M.ready(X.META) + (open('daily') && !acc().dwin ? 1 : 0);
-  MU.openHub = () => { const S = X.S; S.screen = 'mode'; S.mdTab = S.mdTab || 'play'; S.mdSel = null; S.mdT0 = S.t; MU.preload(); };
+  MU.openHub = () => { const S = X.S; S.screen = 'mode'; S.mdTab = S.mdTab || 'play'; S.mdSel = null; S.mdT0 = S.t; MU.preload(); if (open('endless')) ['ar_storm_meadow', 'side_storm_meadow_L', 'side_storm_meadow_R', 'prop_storm_meadow'].forEach(n => X.P.img('img/g/' + n + '.png')); };
 
   MU._enter = g => { X.enter(g); X.S.mdIn = X.S.t; };   /* 시험용 */
   MU.icon = ic; MU.NM = NM; MU.ids = IDS;
@@ -49,7 +49,7 @@
         const by = y + ch - bot - 1, ty = by + bot / 2 - 2; ic(IC[id], x + 25, ty, 30, on ? 1 : 0.45); if (!on) X.icAt('lb4_ic_lock', W / 2, y + (ch - bot) / 2 + 3, 22);
         if (done) ic('b_15', x + w - 26, y + 25, 32); else if (sv) ic('b_11', x + w - 26, y + 25, 0.01);
         X.midText(NM[id], x + 45, ty - 7, on ? '#f1edf8' : '#b8b3c4', 0.75, 'l');
-        const d = !on ? M.OPEN[id][0] : sv ? '이어 하기 · ' + sv.wave + '웨이브' : id === 'daily' ? (A.dwin ? '완주! 새 도전까지 ' + hm(M.leftMs()) : '규칙 셋이 날마다 바뀌어요') : id === 'rush' ? (A.rwk ? '이번 주 ' + A.rwk + ' / 9마리' : window.PARU && window.PARU.on ? '보스의 기술을 받아치는 싸움' : '보스 아홉과 연달아 싸워요') : id === 'tower' ? (done ? '꼭대기까지 올랐어요' : floorN(A) + '층 · 층마다 규칙이 달라요') : A.ebest ? '최고 기록 ' + A.ebest + '웨이브' : '어디까지 버틸 수 있을까요';
+        const d = !on ? M.OPEN[id][0] : sv ? '이어 하기 · ' + sv.wave + '웨이브' : id === 'daily' ? (A.dwin ? '완주! 새 도전까지 ' + hm(M.leftMs()) : '규칙 셋이 날마다 바뀌어요') : id === 'rush' ? (A.rwk ? '이번 주 ' + A.rwk + ' / 9마리' : window.PARU && window.PARU.on ? '보스의 기술을 받아치는 싸움' : '보스 아홉과 연달아 싸워요') : id === 'tower' ? (done ? '꼭대기까지 올랐어요' : floorN(A) + '층 · 층마다 규칙이 달라요') : A.ebest ? '최고 기록 ' + A.ebest + '웨이브' : window.AIDU && window.AIDU.on ? '폭풍 속, 지원군과 함께 버텨요' : '어디까지 버틸 수 있을까요';
         P.text(X.fitT(d, w - 62), x + 45, ty + 8, on ? sv ? '#a8f090' : '#c6c0d4' : '#ffd08a', { vc: true });
         if (on && !done) { if (id === 'daily') reward(x + w - 12, ty - 7, M.dailyBonus(clears()), 1); else if (id === 'rush') { let o = 0, k = 0; for (let n = (A.rgot || 0) + 1; n <= 9; n++) { o += M.RUSH_ORIG[n - 1]; k += M.RUSH_MARK[n] || 0; } reward(x + w - 12, ty - 7, o, k); } else if (id === 'tower') { const R = M.towRew(floorN(A)); reward(x + w - 12, ty - 7, R.orig, R.mark); } else { const nx = M.END_STEP.find(n => n > (A.ebest || 0)); if (nx) { const rw = reward(x + w - 12, ty - 7, 0, 2); P.text(nx + '웨이브', x + w - 14 - rw, ty - 7, '#b9b2ca', { a: 'r', vc: true }); } } }
       }); c.restore();
