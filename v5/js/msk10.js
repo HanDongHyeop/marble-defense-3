@@ -2,7 +2,7 @@
    Nothing here changes the simulation: wind-up poses play inside the time the sim already waits. */
 (function () {
   let B = null; const q = location.search, BAR = ((/[?&]bar=([ABC])/.exec(q) || [])[1]) || 'A', OLD = /[?&]mfx=old/.test(q);
-  const OM = [1.25, 0.65], TXT = { kb: ['KNOCKBACK', '#ffb46a'], summon: ['SUMMON', '#d9b0ff'], slam: ['SLAM', '#ff8a7c'], roar: ['ROAR', '#ffdca0'], rage: ['RAGE', '#ff5a4c'], guard: ['GUARD', '#a6d8ff'] };
+  const OM = [1.25, 0.65], TXT = { kb: ['KNOCKBACK', '#ffb46a'], summon: ['SUMMON', '#d9b0ff'], slam: ['SLAM', '#ff8a7c'], roar: ['ROAR', '#ffdca0'], dash: ['RUSH', '#d8f07a'], rage: ['RAGE', '#ff5a4c'], guard: ['GUARD', '#a6d8ff'] };
   const UP = { forest_boss: 'earth', forest_boss2: 'leaf', forest_boss3: 'leaf', cave_boss: 'sea', cave_boss2: 'earth', cave_boss3: 'ice', waste_boss: 'earth', waste_boss2: 'fire', waste_boss3: 'fire', forest_mid: 'leaf', cave_mid: 'ghost', waste_mid: 'earth' };
   const K9 = m => ((window.CH8 || {}).mon || {})[m.art] || null, ma = m => B.S.ma[m.id] || (B.S.ma[m.id] = {}), big = m => m.boss || m.mid, M = window.MSK10 = { OLD, TXT, bind(o) { B = o; setTimeout(() => { for (const n of ['u', 'm']) for (const e of ['', '_s']) B.P.img('img/fx8/cw_' + n + CV.toLowerCase() + e + '.png'); }, 700); } };
   /* ── skill word: no plate, small, rises and fades (RPG style) ── */
