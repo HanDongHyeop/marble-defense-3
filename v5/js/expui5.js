@@ -19,7 +19,7 @@
   /* ───── 화면 */
   function unit(a, x, y, mode, t, sc) { const c = X.P.ctx; c.save(); c.translate(x, y); c.scale(sc, sc); X.drawUnit(a, 0, 0, mode, { t, walk: mode === 'side' }); c.restore(); }
   function road(x, y, w, h, off, full) { const P = X.P, c = P.ctx, im = P.img('img/st/ex_' + map() + '.webp'); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); P.rect(x, y, w, h, '#2a2733'); if (im) { const iw = w + 18, ih = iw * im.height / im.width; c.imageSmoothingEnabled = true; let yy = y + (off % ih) - ih; for (; yy < y + h; yy += ih) c.drawImage(im, x - 9, yy, iw, ih + 0.5); } }
-  const FORM = [[0, -34], [-34, -20], [34, -20], [0, 4], [-36, 18], [36, 18]];
+  const UZ = 1.5, FORM = [[0, -34], [-34, -20], [34, -20], [0, 4], [-36, 18], [36, 18]];
   U.draw = function () {
     const { P, S, META } = X, H = X.H(), c = P.ctx, st = R.state(META), E = st.E, B = rec(), T = []; if (S.exT0 == null) U.openScreen();
     const tx = (...a) => T.push(a), x = 8, w = W - 16, sh = S.exShow, fly = S.exFly || [], hold = fly.some(f => S.t < f.t0 + f.d * 0.8), step = (a, b) => Math.abs(b - a) < 1 ? b : a + (b - a) * 0.18; if (!hold && !S.exTake) { sh.o = step(sh.o, META.orig || 0); sh.m = step(sh.m, META.mark || 0); }
@@ -27,10 +27,10 @@
     P.nine('ps_well', 8, 31, 66, 20); P.nine('ps_well', 78, 31, 44, 20); gem(18, 41, 12); mark(88, 41, 12); tx(String(Math.round(sh.o)), 68, 41, '#d8f4ff', { a: 'r', vc: true }); tx(String(Math.round(sh.m)), 116, 41, '#ffd9c4', { a: 'r', vc: true });
     /* 시간당 기원석: 이 화면에서 가장 큰 숫자 */
     P.nine('ps_well', 126, 31, W - 134, 20); tx('시간당', 134, 41, '#c9c3d6', { vc: true }); gem(W - 20, 41, 12); tx(f1(st.h), W - 29, 41, '#9fe88a', { a: 'r', vc: true });
-    const cardH = H > 540 ? 66 : 54, foot = 40, rowH = 31, sy = 56, shh = Math.min(236, H - sy - (cardH * 2 + 3) - rowH - foot - 24), party = D.FAMS6.filter(f => B[f]), full = st.full, spd = 15 + 17 * (120 - st.min) / 80;
+    const cardH = H > 540 ? 66 : 54, foot = 40, rowH = 31, sy = 56, shh = Math.min(300, H - sy - (cardH * 2 + 3) - rowH - foot - 24), party = D.FAMS6.filter(f => B[f]), full = st.full, spd = 15 + 17 * (120 - st.min) / 80;
     // 걷는 길 + 파티
     P.nine('ps_card', x - 1, sy, w + 2, shh); const rx = x + 6, ry = sy + 7, rw = w - 12, rh = shh - 14, stop = full || !party.length; if (!stop) S.exOff = (S.exOff || 0) + Math.min(0.05, S.t - (S.exLt || S.t)) * spd; S.exLt = S.t; road(rx, ry, rw, rh, S.exOff || 0);
-    { const cx = W / 2, cy = ry + rh * 0.55 - 4, k0 = eo((S.t - S.exT0) / 0.4), L = party.slice().sort((a, b) => R.pw(B[b]) - R.pw(B[a])); L.map((f, i) => [f, FORM[i]]).sort((a, b) => a[1][1] - b[1][1]).forEach(([f, q], i) => unit(art(f, B[f]), cx + q[0] * 1.05, cy + q[1] + (1 - k0) * (40 + i * 6), stop ? 'front' : 'side', S.t + i * 0.13, 0.98)); if (!L.length) tx('판에서 유닛을 뽑으면 대원이 돼요', cx, ry + rh * 0.45, '#f4eefc', { a: 'c', vc: true, ol: true }); }
+    { const cx = W / 2, cy = ry + rh * 0.55 - 4, k0 = eo((S.t - S.exT0) / 0.4), L = party.slice().sort((a, b) => R.pw(B[b]) - R.pw(B[a])); L.map((f, i) => [f, FORM[i]]).sort((a, b) => a[1][1] - b[1][1]).forEach(([f, q], i) => unit(art(f, B[f]), cx + q[0] * UZ, cy + 8 + q[1] * UZ + (1 - k0) * (40 + i * 6), stop ? 'front' : 'side', S.t + i * 0.13, UZ)); if (!L.length) tx('판에서 유닛을 뽑으면 대원이 돼요', cx, ry + rh * 0.45, '#f4eefc', { a: 'c', vc: true, ol: true }); }
     /* 쌓인 상자 줄: 받을 때 하나씩 열림 */
     { const n = S.exTake ? S.exTake.n : st.n, cap = Math.max(st.cap, n), s = Math.min(22, (rw - 14) / cap), y0 = ry + rh - 15, x0 = W / 2 - s * (cap - 1) / 2; c.globalAlpha = 0.62; P.nine('ig5_row', x0 - s / 2 - 7, y0 - 14, s * cap + 14, 27); c.globalAlpha = 1; for (let i = 0; i < cap; i++) { const op = S.exTake && S.t > S.exTake.t0 + i * 0.09, pk = op ? cl((S.t - S.exTake.t0 - i * 0.09) / 0.22) : 1, b = !S.exTake && i < n ? Math.max(0, Math.sin(S.t * 3 - i * 0.6)) * (full ? 1.8 : 0.7) : 0; MU.icon(op ? CH.open : CH.on, x0 + i * s, y0 - b, s * 0.98, i < n ? 1 : 0.2, op ? 1 + 0.35 * Math.sin(pk * Math.PI) : 1); } }
     c.restore();
@@ -40,7 +40,7 @@
     // 대원 여섯
     y += rowH + 3; const cw = (w - 6) / 3; if (S.exSel && S.t - S.exSel.t0 > 3) S.exSel = null;
     D.FAMS6.forEach((f, i) => { const r = B[f], xx = x + (i % 3) * (cw + 3), yy = y + Math.floor(i / 3) * (cardH + 3), on = S.exSel && S.exSel.f === f, FM = D.FAM[f], px = 34; P.nine(on ? 'ps_card' : 'ig5_slotbox', xx, yy, cw, cardH);
-      c.save(); c.beginPath(); c.rect(xx + 4, yy + 4, px, cardH - 8); c.clip(); if (r) unit(art(f, r), xx + 4 + px / 2, yy + cardH - 8, 'front', S.t + i * 0.4, cardH > 60 ? 0.98 : 0.86); else { P.iconC(FM.sym, xx + 4 + px / 2, yy + cardH / 2, 2, false); } c.restore();
+      c.save(); c.beginPath(); c.rect(xx + 4, yy + 4, px, cardH - 8); c.clip(); if (r) unit(art(f, r), xx + 4 + px / 2, yy + cardH - 8, 'front', S.t + i * 0.4, cardH > 60 ? 1.2 : 1); else { P.iconC(FM.sym, xx + 4 + px / 2, yy + cardH / 2, 2, false); } c.restore();
       const lx = xx + px + 8; tx(FM.name, lx, yy + cardH * 0.24, r ? '#e6e0f0' : '#9a94a8', { vc: true }); if (r) { tx(D.GRADES[r.g], lx, yy + cardH * 0.5, D.GCOL[r.g], { vc: true }); tx('Lv ' + r.lv, lx, yy + cardH * 0.75, '#fff', { vc: true }); X.pip(8 + r.g, xx + 6, yy + cardH - 7, px - 4, 3); } else tx('빈자리', lx, yy + cardH * 0.52, '#8a8496', { vc: true });
       if (r) P.hit(xx, yy, cw, cardH, () => { S.exSel = on ? null : { f, t0: S.t }; X.snd('card'); }, 1, '대원 ' + FM.name); });
     y += cardH * 2 + 5; { const q = S.exSel && B[S.exSel.f], nx = q && q.g < 4 ? D.GRADES[q.g + 1] + '을 열면 시간당 ' : q ? 'Lv을 더 올리면 시간당 ' : '', c2 = q ? R.calc(st.p - R.pw(q) + R.pw(q.g < 4 ? { g: q.g + 1, lv: 1 } : { g: q.g, lv: Math.min(100, q.lv + 10) })) : null; tx(q ? D.FAM[S.exSel.f].name + ': ' + nx.replace('일반을', '일반을').replace(/(희귀|신화)을/, '$1를') + f1(st.h) + ' → ' + f1(c2.h) : '판에서 더 높은 등급 · 레벨을 열수록 빨라져요', W / 2, y + 7, q ? '#9fe88a' : '#d2cde0', { a: 'c', vc: true }); }
@@ -50,14 +50,14 @@
     if (S.exTake && S.t > S.exTake.t0 + S.exTake.n * 0.09 + 0.75) S.exTake = null;
   };
   const mark = (x, y, s) => { const i = X.P.img('img/i/orig_mark.png'); if (i) X.P.ctx.drawImage(i, x - s / 2, y - s / 2, s, s); };
-  function take(cap) { const S = X.S, r = R.take(X.META); if (!r) return; X.save(); X.snd('coin'); S.exTake = { n: r.n, t0: S.t, r }; const F = S.exFly = [], n = r.n, rw = W - 28, c1 = Math.max(cap, n), s = Math.min(22, (rw - 14) / c1), H = X.H(), cardH = H > 540 ? 66 : 54, shh = Math.min(236, H - 56 - (cardH * 2 + 3) - 31 - 40 - 24), y0 = 56 + shh - 22, x0 = W / 2 - s * (c1 - 1) / 2;
+  function take(cap) { const S = X.S, r = R.take(X.META); if (!r) return; X.save(); X.snd('coin'); S.exTake = { n: r.n, t0: S.t, r }; const F = S.exFly = [], n = r.n, rw = W - 28, c1 = Math.max(cap, n), s = Math.min(22, (rw - 14) / c1), H = X.H(), cardH = H > 540 ? 66 : 54, shh = Math.min(300, H - 56 - (cardH * 2 + 3) - 31 - 40 - 24), y0 = 56 + shh - 22, x0 = W / 2 - s * (c1 - 1) / 2;
     for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) F.push({ k: 'g', x: x0 + i * s, y: y0, tx: 18, ty: 41, t0: S.t + i * 0.09 + 0.05 + j * 0.04, d: 0.6, a: -1.57 + (j - 1) * 0.7, r: 20 + j * 6 }); for (let i = 0; i < r.mark; i++) F.push({ k: 'm', x: W / 2, y: y0, tx: 88, ty: 41, t0: S.t + n * 0.09 + i * 0.1, d: 0.7, a: -1.57, r: 34 }); }
   function drawFly() { const S = X.S, F = S.exFly; if (!F || !F.length) return; for (const f of F) { const k = (S.t - f.t0) / f.d; if (k < 0) continue; if (k >= 1) { if (!f.hit) { f.hit = 1; X.snd('coin'); } continue; } const o = eo(k / 0.35), g = Math.pow(cl((k - 0.25) / 0.75), 2), bx = f.x + Math.cos(f.a) * f.r * o, by = f.y + Math.sin(f.a) * f.r * o; (f.k === 'm' ? mark : gem)(bx + (f.tx - bx) * g, by + (f.ty - by) * g, f.k === 'm' ? 16 : 12); } S.exFly = F.filter(f => S.t < f.t0 + f.d + 0.05); }
 
   /* ───── 판 끝: 탐험대 기록 갱신. 결과 창을 닫은 뒤 어느 화면에서든 맨 위에 뜸(닫기 전엔 아래를 못 누름) */
-  U.newsOn = () => !!X.S.exNews && !X.S.modal; U.news = function () {
+  U.newsOn = () => { const S = X.S, N = S.exNews; if (!N) return false; if (S.modal) { N.seen = 1; return false; } return !!(N.seen || S.screen !== 'run'); };   /* 이김 · 짐 창을 먼저 보고, 닫은 뒤에 */ U.news = function () {
     const { P, S } = X, N = S.exNews, c = P.ctx, H = X.H(); if (!N || S.modal) return; if (N.t0 == null) { N.t0 = S.t; N.L = N.L.slice(0, 6); } P.hits.length = 0;
-    const k = S.t - N.t0, n = N.L.length, rh = 34, w = 220, x = (W - w) / 2, h = 34 + n * rh + 40 + 8, y = Math.round((H - h - 38) * 0.42), gap = 0.26, t1 = 0.35, end = t1 + n * gap, T = []; P.rect(0, 0, W, H, 'rgba(10,6,14,' + (0.8 * cl(k / 0.18)).toFixed(3) + ')');
+    const k = S.t - N.t0, n = N.L.length, rh = 34, w = 220, x = (W - w) / 2, h = 34 + n * rh + 36, y = Math.round((H - h - 38) * 0.42), gap = 0.26, t1 = 0.35, end = t1 + n * gap, T = []; P.rect(0, 0, W, H, 'rgba(10,6,14,' + (0.8 * cl(k / 0.18)).toFixed(3) + ')'); if (P.qa) P.qa = { t: [], n: [], p: [] };   /* 겹침 점검: 어둠 막 아래 글자는 다른 층 */
     const a = eo(k / 0.22); c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 14); X.winF(N.first ? '탐험대 결성' : '탐험대 기록 갱신', x, y, w, h);
     N.L.forEach((q, i) => { const kk = k - t1 - i * gap, p = eo(kk / 0.2); if (p <= 0) return; if ((N.sn || 0) <= i) { N.sn = i + 1; X.snd(q.a && q.a.g === q.b.g ? 'card' : 'tierup'); } const yy = y + 30 + i * rh, up = !q.a || q.b.g > q.a.g, z = 1 + 0.3 * Math.sin(cl(kk / 0.28) * Math.PI) * (up ? 1 : 0.5), xx = x + 9; c.save(); c.globalAlpha = a * p; c.translate((1 - p) * 26, 0); P.nine('ig5_slotbox', xx, yy, w - 18, rh - 2); if (up && kk < 0.9) X.fxSheet('dpair', xx + 24, yy + rh / 2, 74, kk / 0.9, true, 0.9, true);
       c.save(); c.beginPath(); c.rect(xx + 4, yy - 8, 40, rh + 3); c.clip(); unit(art(q.f, q.b), xx + 24, yy + rh - 5, 'front', S.t + i * 0.3, 0.72 * z); c.restore();

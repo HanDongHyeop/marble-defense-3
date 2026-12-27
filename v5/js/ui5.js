@@ -96,6 +96,8 @@
     return null; }
   /* night 2026-12-24 new monsters / bosses (js/mon9.js): extra drawn poses on the CH8.mon entry - rise (coming out of the ground), cast (roar / skill), idle, die (collapse before the pixel shards), glide (bodies without legs: frames by time, not by distance). null = the old walk / attack path */
   const MU = window.MODEUI && !window.MODEUI.OLD ? window.MODEUI : null, MD = window.D5.MD || null;   /* 2026-12-25 새 콘텐츠(오늘의 도전 · 토벌 · 무한 · 임무) = js/mode5.js · js/modeui5.js, 끄기 ?modes=0 */
+  const RLU = window.RELU && window.RELU.on ? window.RELU : null;   /* 2026-12-28 유물 시안(오너 고르기 전) = js/relicui5.js, ?relic=1 일 때만 */
+  const EXU = MU && window.EXPU && window.EXPU.on ? window.EXPU : null;   /* 2026-12-27 밤 탐험 = js/exp5.js · js/expui5.js, 끄기 ?exp=0 */
   const PARU = window.PARU && window.PARU.on ? window.PARU : null, AIDU = window.AIDU && window.AIDU.on ? window.AIDU : null, MSK = window.MSK10 || null, MSKN = !!(MSK && !MSK.OLD && UIG), BGM = window.BG10F || null;   /* 2026-12-24 e monster skills + boss entrance / kill / gauge = js/msk10.js, moving background = js/bg10.js */
   function pose9(m, a, K, maf) { if (!K || !K.n9) return null;
     if (m.dead) { const A = K.die; if (!A || a.dieT == null) return null; return { A, f: Math.max(0, Math.min(A.n - 1, Math.floor((S.t - a.dieT) / Math.max(0.05, a.die - a.dieT) * A.n))) }; }
@@ -799,7 +801,7 @@
             if (G.diff === 1 && G.stage + 1 < D.STAGES.length && G.stage + 1 > (META.legacy || 0)) R.unlock.push('새 스테이지: ' + D.STAGES[G.stage + 1].name);
             const nn = D.TREE.filter(n => n.cond === G.stage * 3 + G.diff).length; if (nn) R.unlock.push('성장 트리 새 칸 ' + nn + '개');
             if (META.nodes.mast && D.mastCap(clears()) > capWas) R.unlock.push('계열 숙련 한도 Lv' + D.mastCap(clears())); if (MU) for (const q of MU.ids) if (!mdWas.includes(q) && MD.isOpen(META, q)) R.unlock.push('새 도전: ' + MU.NM[q]); } }
-        if (G.reward && G.phase === 'win') { META.orig += G.reward.orig; if (!G.mode) reachSet(G.stage, G.diff, G.reward.wave); } if (T5) T5.onEnd(META, G); save();
+        if (G.reward && G.phase === 'win') { META.orig += G.reward.orig; if (!G.mode) reachSet(G.stage, G.diff, G.reward.wave); } if (T5) T5.onEnd(META, G); if (EXU) EXU.end(G, e.win); save();
         if (!e.win && UIG) { const gp = S.lastEsc || { x: W / 2, y: BOT - 20 }; S.endBeat = { t0: S.t, x: gp.x, y: gp.y }; S.hstop = S.t + 0.45; S.shake = S.t + 0.5; snd('boom'); sfx('boom', gp.x, gp.y - 6, { sc: 2.4, at: gp.y }); sfx('smoke', gp.x, gp.y - 4, { sc: 2, delay: 0.18, at: gp.y }); sfx('death_dust', gp.x - 14, gp.y, { sc: 1.6, delay: 0.1, at: gp.y }); sfx('death_dust', gp.x + 14, gp.y, { sc: 1.6, delay: 0.16, at: gp.y });
           S.dly = S.dly || []; S.dly.push({ at: S.t + 1.8, fn: () => { snd('lose'); S.modal = { type: 'result', t0: S.t }; S.banner = null; S.toasts = []; } }); }   /* v7.55 오너 12-22 '결과 창이 너무 빨리 뜸' → 끝나는 박자 1.8초 */
         else { const hq = e.win ? bossBeat(0.45) : S.lifeQ && S.lifeQ.length ? Math.max(0, S.lifeQ[S.lifeQ.length - 1].at + 0.9 - S.t) : 0, open = () => { snd(e.win ? 'win' : 'lose'); S.modal = { type: 'result', t0: S.t }; S.banner = null; S.toasts = []; }; if (hq > 0) { S.dly = S.dly || []; S.dly.push({ at: S.t + hq, fn: open }); } else open(); } }   /* night 2026-12-23 M-54 D: the last heart lands and breaks before the result window covers it */   /* B-230: drop toasts on result (escape lines covered DEFEAT title + HUD) */   /* QA 2026-12-09: 결과 창이 뜨면 '뚫렸다' 띠가 결과 창 위 · 단추 아래로 비치던 것 지움 */
@@ -1976,7 +1978,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V8.03', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V8.04', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const RL = TRU && D.TR.on && sOpen && G !== undefined ? D.TR.rule(si, di) : null, rlH = TRU && D.TR.on ? 32 : 0, SM = TRU && St.ready !== false ? TRU.map(si, 0) : null;   /* v8.00 오너 2026-12-27: 스테이지마다 상징 · 난이도 칸마다 그 전장 풍경 · 고른 칸의 규칙 한 줄 */
@@ -2027,10 +2029,10 @@
     if (hr) { y += 6; const w = 132, h = 24, x = (W - w) / 2; pressPop('resume', x, y, w, h, () => { P.nine('lb4_btn', x, y, w, h); P.text('이어 하기', W / 2, y + h / 2, '#a8f090', { a: 'c', vc: true, ol: true }); }); lhit('resume', x, y, w, h, resumeRun, '이어 하기'); }
     // 아래 아이콘 4개(성장 · 숙련 · 도감 · 소리): 네모 판 + 아이콘 + 영문 이름, 잠김 = 회색 판 + 흐린 아이콘 + 자물쇠
     const nb = D.TREE.filter(n => treeCan(n) && treePay(n)).length, nm2 = D.FAMS6.filter(f => mastCan(f) && META.orig >= D.MAST.cost[mastLv(f)]).length;
-    const ics = [...(MU ? [['md', '도전 · 임무', '도전', () => MU.openHub(), MU.ready(), true]] : []), ['lb4_ic_tree', '성장 트리', '성장', () => { S.screen = 'tree'; }, nb, true], ['lb4_ic_swords', '계열 숙련', '숙련', () => { S.screen = 'mast'; }, nm2, !!META.nodes.mast],
+    const ics = [...(MU ? [['md', '도전 · 임무', '도전', () => MU.openHub(), MU.ready(), true]] : []), ...(EXU ? [['ex', '탐험', '탐험', () => EXU.openScreen(), EXU.badge(), EXU.isOpen()]] : []), ['lb4_ic_tree', '성장 트리', '성장', () => { S.screen = 'tree'; }, nb, true], ['lb4_ic_swords', '계열 숙련', '숙련', () => { S.screen = 'mast'; }, nm2, !!META.nodes.mast],
       ['lb4_ic_book', '도감', '도감', () => { S.screen = 'codex'; S.cxSel = null; }, CXU ? CXU.fresh() : 0, !!META.nodes.codex], [META.mute ? 'lb4_ic_snd_off' : 'lb4_ic_snd_on', META.mute ? '소리 꺼짐' : '소리 켜짐', '소리', () => { META.mute = !META.mute; save(); if (window.SND5) SND5.set(!META.mute); }, 0, true]];
     const slot = (W - 8) / ics.length; ics.forEach(([n, lab, en, fn, badge, on], i) => { const cx = 4 + slot * (i + 0.5), x = Math.round(cx - icS / 2), yy = icY, key = 'ic' + i, sx = lbShakeX(key), dim = !on;
-      pressPop(key, x, yy, icS, icRowH, () => { P.nine(on ? 'lb4_sq' : 'lb4_sq_off', x + sx, yy, icS, icS); if (n === 'md') MU.lobIc(cx + sx, yy + icS / 2, 27); else icAt(n, cx + sx, yy + icS / 2, 24, dim ? 0.4 : 1); if (!on) icAt('lb4_ic_lock', cx + sx, yy + icS / 2, 15);
+      pressPop(key, x, yy, icS, icRowH, () => { P.nine(on ? 'lb4_sq' : 'lb4_sq_off', x + sx, yy, icS, icS); if (n === 'md') MU.lobIc(cx + sx, yy + icS / 2, 27); else if (n === 'ex') EXU.lobIc(cx + sx, yy + icS / 2, 28, dim ? 0.4 : 1); else icAt(n, cx + sx, yy + icS / 2, 24, dim ? 0.4 : 1); if (!on) icAt('lb4_ic_lock', cx + sx, yy + icS / 2, 15);
         P.text(en, cx + sx, yy + icS + 4 + 4.5, dim ? '#8a7d99' : '#ece1f7', { a: 'c', vc: true, ol: true }); });   /* v7.55 한글 이름(오너 12-22 답 ①) */
       if (badge && on) { const bx = x + icS - 9, by = yy - 4; P.nine('lb4_chip_on', bx - 2, by - 3, 19, 19); pxText(String(Math.min(9, badge)), bx + 7.5, by + 6.5, '#fff', 0.5); }   /* v7.60 배지 칸 15×13 → 19×19(숫자가 칸 테에 닿지 않게) */
       lhit(key, Math.round(cx - slot / 2) + 1, yy, Math.round(slot) - 2, icRowH, () => { if (!on) { lbNo(key); return; } if (i < ics.length - 1) S.lview = null; fn(); }, lab); });
@@ -2287,10 +2289,10 @@
     if (!S.uiOK && /[?&]seed=/.test(location.search)) S.uiOK = true;   /* 시험 주소(?seed=)는 불러오는 중 화면을 건너뜀 — 기능 시험이 켜자마자 누름 */
     if (!S.uiOK) { const all = LOB.map(n => P.img('img/ui/' + n + '.png')), got = all.filter(Boolean).length; if (got === LOB.length || S.t > 4) S.uiOK = true; else { P.rect(0, 0, W, H, '#1a120f'); P.text('불러오는 중 ' + Math.round(got / LOB.length * 100) + '%', W / 2, H / 2 - 4, '#e8d6b0', { a: 'c' }); return; } }   /* 2026-12-10 UI 그림이 다 올 때까지(최대 4초) — 그 사이 옛 코드 모양이 보이지 않게 */
     if ((S.gpuWarm = (S.gpuWarm || 0) + 1) <= 3) { for (const op of ['source-over', 'lighter']) for (const a of [1, 0.5]) { ctx.save(); ctx.globalCompositeOperation = op; ctx.globalAlpha = a; const g = ctx.createRadialGradient(0.6, 0.6, 0, 0.6, 0.6, 0.6); g.addColorStop(0, '#ff5a24'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1.2, 1.2); ctx.restore(); } }   /* v7.37 B-209: 첫 공격 0.5초 멈춤 막기 — Chrome(Graphite)은 '불투명도 정확히 1인 원형 그라데이션'을 처음 그릴 때 GPU shader를 새로 만들며 0.5초 멈춤(전투 첫 불빛 fxGlow). 켜진 뒤 첫 3프레임에 왼쪽 위 1px로 같은 종류(보통 · 더하기 × 불투명도 1 · 0.5)를 미리 한 번 그려 둠 — 화면에 보이는 그림이 아님(곧 덮임). 원인 기록 autodev/log/perf_20261221_c4.md */
-    if (window.SND5) SND5.bgm(S.screen === 'lobby' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mast' || S.screen === 'mode' || !G ? 'bgm_lobby' : G.phase === 'battle' && D.waveKind(G.wave).boss ? 'bgm_boss' : ['bgm_battle', 'bgm_battle_ch2', 'bgm_battle_ch3'][G.stage] || 'bgm_battle');   /* 배경음: 로비 · 스테이지별 · 보스 */
+    if (window.SND5) SND5.bgm(S.screen === 'lobby' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mast' || S.screen === 'mode' || S.screen === 'exp' || S.screen === 'relic' || !G ? 'bgm_lobby' : G.phase === 'battle' && D.waveKind(G.wave).boss ? 'bgm_boss' : ['bgm_battle', 'bgm_battle_ch2', 'bgm_battle_ch3'][G.stage] || 'bgm_battle');   /* 배경음: 로비 · 스테이지별 · 보스 */
     if (MD) { const on = S.screen === 'run' && G && G.mode; MD.cur = on ? G.mode : null; MD.G = on ? G : null; }   /* 모드 규칙은 모드 판을 그릴 때만 */
-    if (S.screen === 'mode' && MU) MU.draw(); else if (S.screen === 'lobby') drawLobby(); else if (S.screen === 'mast') drawMast(); else if (S.screen === 'tree') drawTree(); else if (S.screen === 'codex') drawCodex();
-    if (S.screen === 'lobby' || S.screen === 'mast' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mode') drawMenuBanner();   /* B-137(QA 20261211_0922 c3): 잠긴 숙련 · 도감 · 스테이지 · 난이도를 누르면 이유 문구가 로비 쪽 화면에서도 보이게(전에는 판 화면에서만 그림) */
+    if (S.screen === 'mode' && MU) MU.draw(); else if (S.screen === 'exp' && EXU) EXU.draw(); else if (S.screen === 'relic' && RLU) RLU.draw(); else if (S.screen === 'lobby') drawLobby(); else if (S.screen === 'mast') drawMast(); else if (S.screen === 'tree') drawTree(); else if (S.screen === 'codex') drawCodex();
+    if (S.screen === 'lobby' || S.screen === 'mast' || S.screen === 'tree' || S.screen === 'codex' || S.screen === 'mode' || S.screen === 'exp') drawMenuBanner();   /* B-137(QA 20261211_0922 c3): 잠긴 숙련 · 도감 · 스테이지 · 난이도를 누르면 이유 문구가 로비 쪽 화면에서도 보이게(전에는 판 화면에서만 그림) */
     else if (G) {
       if (UIG) { drawTop(); { const eb = S.endBeat && G.phase === 'over' ? Math.max(0, Math.min(1, (S.t - S.endBeat.t0 - 0.35) / 1.05)) : 0; if (eb > 0) ctx.filter = 'grayscale(' + (eb * 0.85).toFixed(3) + ') brightness(' + (1 - eb * 0.3).toFixed(3) + ')'; drawField(); if (eb > 0) ctx.filter = 'none'; } drawBossWarnG(); drawTrayG(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawHudFx(); }   /* B-204 ② */
       else { drawTop(); drawMachine(); if (S.sel && G.phase !== 'battle') drawDetail(); else S.selRef = null; drawField(); drawCellFx(); drawLuckFx(); drawHudFx(); if (D.DRAW3) drawRoulFx(); }   /* B-072 행운 그림은 전장 위에(하늘 문장 · 날아가는 그림) */
@@ -2303,6 +2305,8 @@
       drawModal(); if (D.DRAW3 && !S.modal) drawLvB();   /* v6.66 Lv 표는 소환 알림(토스트)보다 위 */
       drawToasts();   /* v6.74 B-168 시스템 토스트 = 맨 위 층(창이 열려 있으면 전장 맨 위쪽) */
     }
+    if (RLU && S.screen === 'lobby' && !S.modal) P.btn(W / 2 - 42, 4, 84, 22, '유물 시안', { col: 'blue', z: 9, fn: RLU.open });
+    if (EXU) { if (S.screen === 'run' && G) EXU.tick(G); if (EXU.newsOn()) EXU.news(); }
   }
   // ───── 입력
   function at(x, y) { let best = null; for (const h of P.hits) if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h && (!best || h.z >= best.z)) best = h; return best; }
@@ -2458,6 +2462,8 @@
     { const o9 = { P, S, D, flo, pos, mpos, unpos, uPos, sfx, snd, hpG, hitStop, toast, save, META: () => META, G: () => G, FY: () => FY, later: (d, fn) => { (S.dly || (S.dly = [])).push({ at: S.t + d, fn }); } }; if (PLU) PLU.bind(o9); if (TRU) TRU.bind(o9); }
     if (AIDU) AIDU.bind({ P, S, hint: fightHint, D, sfx, snd, pos, uPos, artOf, draw: drawUnitArt, meta: () => META, G: () => G, FY: () => FY, BOT: () => BOT, pressed: pressedOn, sheet: fxSheet, later: (d, fn) => { (S.dly || (S.dly = [])).push({ at: S.t + d, fn }); } }); if (PARU) PARU.bind({ P, S, hint: fightHint, sfx, snd, mpos, meta: () => META, G: () => G, FY: () => FY, BOT: () => BOT, later: (d, fn) => { (S.dly || (S.dly = [])).push({ at: S.t + d, fn }); } }); if (MSK) MSK.bind({ P, S, D, sfx, fx, snd, pos, mpos, uPos, G: () => G, FY: () => FY, later: (d, fn) => { (S.dly || (S.dly = [])).push({ at: S.t + d, fn }); } });
     if (TU) TU.bind({ P, S, CGS, D, meta: () => META, H: () => H, save, snd, noTap, toast, pic, fitT, wrapL, steel, strip, sign, signT, pip, PIP, SFX, can: treeCan, cond: treeCond, gate: treeGate, dev: !!q.get('dev') });
+    if (RLU) RLU.bind({ P, S, D, steel, sign, signT, snd, fxSheet, drawUnit: drawUnitArt, H: () => H });
+    if (EXU) { EXU.bind({ P, S, META, D, save, steel, strip, sign, signT, winF, pip, fitT, icAt, snd, fxSheet, progOf, drawUnit: drawUnitArt, H: () => H }); EXU.boot(); }
     if (MU) MU.bind({ P, S, C, META, save, steel, strip, sign, signT, pip, fitT, wrapL, midText, pxText, icAt, pressPop, lhit, lbNo, overlay, snd, stageOpen, drawMon: drawMonFit, H: () => H, G: () => G, FY: () => FY, enter: enterRun, resume: resumeRun, leave: () => { G = null; S.modal = null; S.screen = 'mode'; } });
     window.S5 = S; window.UI5 = { startRun, resumeRun, pos, mpos, ipPos, unpos, cellRect, uPos, at, hudShown, sysToast, get BOT() { return BOT; }, _draw: draw }; requestAnimationFrame(loop);
   });

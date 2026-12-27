@@ -4,7 +4,7 @@
    힘의 합 → 상자 하나에 걸리는 시간(걸음)과 상자에 든 기원석(짐). 판 규칙 · 값은 한 줄도 안 건드린다. 화면 = js/expui5.js · 끄기 ?exp=0 · 수치 확인 = EXPD=6 node tools/tree_curve5.js */
 (function (root) {
   const D = root.D5, Game = root.Game5; if (!D || !Game) return;
-  const X = root.EXP5 = { on: !(typeof location !== 'undefined' && /[?&]exp=0/.test(location.search)), GP: [1, 2, 4, 8, 16], LVC: 100, LVP: 0.6, CAPH: 8, V: { rate: 0.15, pow: 1.13, tMax: 120, tMin: 40, pFull: 190, mark: 8 } };
+  const X = root.EXP5 = { on: !(typeof location !== 'undefined' && /[?&]exp=0/.test(location.search)), GP: [1, 2, 4, 8, 16], LVC: 100, LVP: 0.6, CAPH: 8, V: { rate: 0.09, pow: 1.13, tMax: 120, tMin: 40, pFull: 190, mark: 16 } };
   X.pw = r => r ? X.GP[r.g] * (1 + Math.pow(Math.min(X.LVC, Math.max(1, r.lv)) / X.LVC, X.LVP)) : 0;
   X.better = (a, b) => !b || a.g > b.g || (a.g === b.g && a.lv > b.lv);
   X.acc = M => { const E = M.exp || (M.exp = {}); if (!E.rec) E.rec = {}; return E; };
