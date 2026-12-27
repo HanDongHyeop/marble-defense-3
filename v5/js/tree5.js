@@ -29,7 +29,7 @@
   };
   Object.assign(D.TREE_SEC, { fam: { name: '계열', col: '#e58a5a' }, boss: { name: '보스', col: '#e0605a' }, trip: { name: '탐험', col: '#67d3d8' } }); D.TREE_SEC.lot.name = '주사위';
   const T = D.TREE, by = {}; for (const n of T) by[n.id] = n;
-  const N = (id, sec, name, d, c, req, img, o) => { const n = Object.assign({ id, sec, name, d, c, req, x: 0, y: 0, ic: {}, img, t2: 1 }, o || {}); T.push(n); by[id] = n; };   /* o: cond 깬 곳 · gate 구역 칸 수 · m 보스 인장 · pips · kind 1 규칙(팔각) 2 각성(육각) */
+  const N = (id, sec, name, d, c, req, img, o) => { const n = Object.assign({ id, sec, name, d, c, req, x: 0, y: 0, ic: {}, img, t2: 1 }, o || {}); if (n.m && (D.TREE_FIX || {}).zd4) n.m = { 12: 18, 14: 20, 16: 24 }[n.m] || n.m;   /* v8.07 마지막 칸 12개의 인장만 올림: 다 여는 때는 기원석이 아니라 인장이 정함 → 평균 81 → 95판(60판째까지는 그대로) · 옛 값 ?treefix=0 */ T.push(n); by[id] = n; };   /* o: cond 깬 곳 · gate 구역 칸 수 · m 보스 인장 · pips · kind 1 규칙(팔각) 2 각성(육각) */
   // ── 계열 6갈래 × 7칸
   N('zhall', 'etc', '계열의 전당', '여섯 계열의 성장이 열림', 10, 'seal', 'hall', { kind: 1 });
   for (const f of D.FAMS6) { const n = FN[f], X = FX[f], z = i => 'zf_' + f + '_' + i, im = i => 'f_' + f + '_' + i, F = { fam: f };
