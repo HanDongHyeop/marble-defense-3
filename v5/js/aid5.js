@@ -42,8 +42,8 @@
       const k = (S.t - a.t0) / OUT; if (k < 0) { B.draw(art(a), a.p.x, a.p.y, 'front', { field: 1, t: S.t }); return; } B.draw(art(a), a.p.x, a.p.y - k * k * 120, 'front', { field: 1, t: S.t, sil: k > 0.2 ? 'flash' : null, alpha: 1 - Math.max(0, k - 0.4) / 0.6 }); },
     button(cx, cy) { const S = B.S, G = B.G(), P = B.P, c = P.ctx, A = G.aidS(), im = P.img(HORN), rdy = A.n > 0, can = rdy && G.aidCan(), up = S.aidUp != null ? S.t - S.aidUp : 9, no = S.aidNo != null && S.t - S.aidNo < 0.3 ? Math.sin((S.t - S.aidNo) * 45) * 2 * (1 - (S.t - S.aidNo) / 0.3) : 0, dn = B.pressed('지원군') ? 1 : 0, hop = can ? -Math.abs(Math.sin(S.t * 3.4)) * 1.6 : 0, x0 = cx - 17 + no, y0 = cy - 17 + dn, fill = rdy ? 1 : A.v / R.need, sm = c.imageSmoothingEnabled;
       P.nine(rdy ? 'lb4_sq_on' : 'ig5_inset', x0, y0, 34, 34); if (im) { const z = 27 * (up < 0.3 ? 1 + 0.35 * Math.sin(up / 0.3 * Math.PI) : 1), ix = cx + no - z / 2, iy = cy + dn + hop - z / 2; c.save(); c.imageSmoothingEnabled = true; c.globalAlpha = 0.25; c.drawImage(im, ix, iy, z, z); if (fill > 0) { const sh = im.height * fill; c.globalAlpha = 1; c.drawImage(im, 0, im.height - sh, im.width, sh, ix, iy + z * (1 - fill), z, z * fill); } c.restore(); c.imageSmoothingEnabled = sm; }
-      if (up < 0.5) B.sheet('spark', cx, cy, 52, up / 0.5, true); if (rdy) P.text(String(A.n), x0 + 30, y0 + 28, '#ffffff', { a: 'r', ol: 'full', vc: true });
+      if (up < 0.5) B.sheet('spark', cx, cy, 52, up / 0.5, true); if (rdy) P.text(String(A.n), x0 + 27, y0 + 25, '#ffffff', { a: 'r', ol: 'full', vc: true });
       P.hits.push({ x: cx - 18, y: cy - 18, w: 36, h: 36, on: true, z: 2, label: '지원군', fn: () => U.press() }); },
     /* 규칙 설명은 처음 세 번 부를 때까지만 */
-    text() { if (!U.is() || (B.meta().aidN || 0) >= 3) return; const G = B.G(); if (G.phase !== 'battle' || !G.aidCan() || (B.S.aidA || []).length) return; B.P.text('나팔을 눌러 지원군을 불러요!', B.P.W / 2, B.BOT() - 58, '#ffe9b8', { a: 'c', ol: 'full', vc: true, f: 'big' }); } };
+    text() { if (!U.is() || (B.meta().aidN || 0) >= 3) return; const G = B.G(); if (G.phase !== 'battle' || !G.aidCan() || (B.S.aidA || []).length) return; B.hint('나팔을 눌러 지원군을 불러요!'); } };
 })();

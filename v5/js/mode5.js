@@ -112,7 +112,7 @@
   M.make = (id, o) => { o = o || {}; if (id === 'daily') return M.daily(o.day == null ? M.day() : o.day, o.open); if (id === 'rush') return { id, week: o.week == null ? M.week(M.day()) : o.week, stage: 0 }; if (id === 'tower') { const n = o.floor || 1, F = M.floor(n, o.tries), b = o.bless || F.bl[0]; return { id, fl: n, stage: F.stage, tier: F.tier, tw: [b].concat(F.tr), fam: F.fam }; } return { id: 'endless', stage: 0, lg: null, lgs: [] }; };
   M.wavesOf = md => md.id === 'daily' ? M.DAILY_W : md.id === 'rush' ? 9 : md.id === 'tower' ? M.TOWW : 999;
   M.start = (id, o) => { M.off(); const md = M.make(id, o), g = new Game(Object.assign({}, o, { stage: md.stage, diff: id === 'endless' ? 2 : id === 'rush' ? 1 : 1, reach: 1e9, seed: o && o.seed != null ? o.seed : id === 'daily' ? md.seed + (((o && o.tries) || 0) * 7919) : undefined }));
-    g.mode = md; M.cur = md; M.G = g; g.waves = M.wavesOf(md);
+    g.mode = md; g.dh = D.DIFF_HP0[g.diff]; M.cur = md; M.G = g; g.waves = M.wavesOf(md);
     if (md.tw) { const h = k => md.tw.includes(k); if (h('gold')) g.gold += 60; if (h('lock')) g.gold += 60; if (h('ess')) g.ess += 8; if (h('gate')) g.lives = 2; if (h('nudge')) g.np = g.npNeed(); if (h('core')) M.giveCore(g); if (h('fort')) { M.give(g, 'tower'); M.give(g, 'tower'); } if (h('field')) { M.give(g, 'mine'); M.give(g, 'mine'); M.give(g, 'thorn'); } }
     if (id === 'rush') { g.gold += M.V.rushGold; M.giveCore(g); g.rollShop(); }
     return g; };

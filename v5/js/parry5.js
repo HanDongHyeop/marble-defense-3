@@ -39,5 +39,5 @@
       for (const b of G.mons) if (b.parV && b.stun > 0 && !b.dead) { const Q = (window.FX8 || {}).b8_st_stn, im = Q && P.img(Q.src), c = ctr(b); if (im) { const z = 0.62, i = Math.floor(S.t * Q.fps) % Q.n, w = Q.w * z, h = Q.h * z; X.globalAlpha = Math.min(1, b.stun / 0.2); X.drawImage(im, i * Q.w, 0, Q.w, Q.h, c.hx - w / 2, Math.max(B.FY() + 58, c.hy - h * 0.55), w, h); X.globalAlpha = 1; } }
       X.imageSmoothingEnabled = sm; },
     /* 규칙 설명은 처음 세 번 성공할 때까지만(글자 = 규칙 설명만) */
-    text() { if (!U.is()) return; const W = B.meta(), G = B.G(), m = G.phase === 'battle' && G.parM(); if (!m || (W.parN || 0) >= 3 || m.tele.no) return; const s = '고리가 겹칠 때 화면을 눌러요!'; B.P.text(s, B.P.W / 2, B.BOT() - 16, '#ffe9b8', { a: 'c', ol: 'full', vc: true, f: 'big' }); } };
+    text() { if (!U.is()) return; const W = B.meta(), G = B.G(), m = G.phase === 'battle' && G.parM(); if (!m || (W.parN || 0) >= 3 || m.tele.no) return; const s = '고리가 겹칠 때 화면을 눌러요!'; B.hint(s); } };
 })();

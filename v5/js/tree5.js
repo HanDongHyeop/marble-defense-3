@@ -110,7 +110,7 @@
   N('zx4', 'trip', '기원석 탐지 Ⅳ', '심판 · 보스 기원석 +5% 더', 800, 'zx3', 'x_compass', { cond: 8, m: 12, pips: 4 });
   N('zx5', 'trip', '패배의 교훈', '판을 져도 기원석 +2, 이긴 웨이브 5개마다 +2 더', 15, 'seal', 'x_map', { kind: 1 });
   N('zx6', 'trip', '남은 금화 환전', '판을 이기면 남은 골드 20마다 기원석 1개(최대 10)', 60, 'zx5', 'x_scale', { cond: 1 });
-  N('zx7', 'trip', '첫 발자국', '처음 닿은 심판 · 보스의 기원석이 1.5배 대신 2배', 40, 'zx1', 'x_step', { cond: 0, kind: 1 });
+  N('zx7', 'trip', '첫 발자국', '처음 닿은 심판 · 보스의 기원석이 2배 대신 3배', 40, 'zx1', 'x_step', { cond: 0, kind: 1 });
   /* 반복 칸(트리를 다 연 뒤에도 기원석 · 인장 쓸 곳): 단계마다 +0.5% · 값 200부터 15씩 · 최대 60단계. 단계 = META.nodes.zinf 숫자 */
   N('zinf', 'trip', '별의 단련', '', 0, 'zx4', 'u_ember', { cond: 8, m: 3, kind: 2, rep: 60 });
   { const n = by.zinf, lv = () => (API.meta && +API.meta.nodes.zinf) || 0; Object.defineProperty(n, 'c', { get: () => 200 + 15 * Math.min(59, lv()), enumerable: true }); Object.defineProperty(n, 'd', { get: () => '모든 아군 생명력 · 공격력 +0.5%씩 (지금 Lv' + lv() + '/60)', enumerable: true }); }
@@ -181,7 +181,7 @@
   const bonus = g => { const R = g.reward; if (!R || R.t2) return; R.t2 = 1; const K = g.kind(R.wave), S = st(g); let gold = 0, ess = 0;
     if (R.fail && g.has('zs1')) gold += g.has('zs2') ? 15 : 10; if (g.has('zs4')) gold += 2; if (K.boss) gold += (g.has('zb4') ? 15 : 0) + (g.has('zb5') ? 15 : 0); if (K.judge && !K.boss && g.has('zb6')) ess = 1;
     g.gold += gold; R.gold += gold; g.ess += ess; R.ess += ess; if (g.mode) return;
-    const first = R.first > 0, o1 = R.orig - R.first; if (o1 > 0) { let add = first && g.has('zx7') ? Math.max(0, 2 * o1 - R.orig) : 0; g.origFirst = (g.origFirst || 0) + add; R.first += add; const pc = ['zx1', 'zx2', 'zx3', 'zx4'].filter(k => g.has(k)).length * 0.05; if (pc) { S.of += (R.orig + add) * pc; const n = Math.floor(S.of + 1e-6); S.of -= n; add += n; } R.orig += add; g.orig += add; }
+    const first = R.first > 0, o1 = R.orig - R.first; if (o1 > 0) { let add = first && g.has('zx7') ? Math.max(0, 3 * o1 - R.orig) : 0; g.origFirst = (g.origFirst || 0) + add; R.first += add; const pc = ['zx1', 'zx2', 'zx3', 'zx4'].filter(k => g.has(k)).length * 0.05; if (pc) { S.of += (R.orig + add) * pc; const n = Math.floor(S.of + 1e-6); S.of -= n; add += n; } R.orig += add; g.orig += add; }
     if (K.boss) R.mark = (R.wave > (g.reach || 0) ? 2 : 1) + (g.has('zb11') ? 1 : 0); };
   W('winWave', function (o, a) { const r = o.apply(this, a); bonus(this); this.t2b = null; return r; });
   W('finish', function (o, a) { const win = a[0]; let n = 0; if (win) { bonus(this); if (!this.mode && this.has('zx6')) { n = Math.min(10, Math.floor(this.gold / 20)); this.reward.orig += n; this.orig += n; } } else if (!this.mode && this.has('zx5')) { n = 2 + 2 * Math.floor((this.wave - 1) / 5); this.orig += n; }
