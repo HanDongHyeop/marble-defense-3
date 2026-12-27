@@ -39,7 +39,7 @@
     B.steel(0, H); const lab = { m: '만난 적', i: '써 본 것', c: '고른 것' }[pg], cs = U.n[pg]() + '/' + (pg === 'm' ? U.TOTAL : pg === 'i' ? items().length : cores().length); { const w = P.tw(lab + ' ' + cs) + 14; P.nine('ig5_slotbox', 5, 6, w, 17); tx(lab, 12, 6, 17, L); tx(cs, 12 + P.tw(lab + ' '), 6, 17, '#fff'); } U.tabs(tx);
     if (pg === 'm') gridM(tx, C, y0, sel); else gridI(tx, C, y0, sel, pg);
     if (H - y0 > 130 && !sel) B.steel(y0 + 84, H - y0 - 84, true); B.strip('lip', y0); B.headG('도감', 84);
-    if (!sel) { P.nine('ig5_slotbox', 8, y0 + 14, W - 16, 42); tx({ m: '적을 누르면 정보가 나와요', i: '아이템을 누르면 정보가 나와요', c: '코어를 누르면 정보가 나와요' }[pg], W / 2, y0 + 20, 15, '#fff', { a: 'c' }); tx({ m: '쓰러뜨리면 기록되고, 많이 잡을수록 별이 늘어나요', i: '상점에서 한 번 사면 기록됩니다', c: '굴리다 보면 나오는 3장 중에서 고르면 기록됩니다' }[pg], W / 2, y0 + 35, 15, L, { a: 'c' }); }
+    if (!sel) { P.nine('ig5_slotbox', 8, y0 + 14, W - 16, 42); tx({ m: '적을 누르면 정보가 나와요', i: '아이템을 누르면 정보가 나와요', c: '코어를 누르면 정보가 나와요' }[pg], W / 2, y0 + 20, 15, '#fff', { a: 'c' }); tx({ m: '쓰러뜨리면 기록되고, 많이 잡을수록 별이 늘어나요', i: '상점에서 한 번 사면 기록돼요', c: '굴리다 보면 나오는 3장 중에서 고르면 기록돼요' }[pg], W / 2, y0 + 35, 15, L, { a: 'c' }); }
     else if (pg === 'm') infoM(tx, C, y0 + 9, sel, H); else infoI(tx, C, y0 + 9, sel, pg, H);
     for (const a of T) B.rowT(...a); };
   function gridM(tx, C, y0, sel) { const { P, S } = B, th = S.cxTh || 'forest', tw = (W - 12) / 3; P.nine('ig5_slotbox', 4, 55, W - 8, 23);
