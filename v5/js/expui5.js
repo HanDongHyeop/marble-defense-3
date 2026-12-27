@@ -6,7 +6,7 @@
   const art = (f, r) => D.unitArt(f, r.g, r.s || 1, r.b || 0).art, rec = () => R.acc(X.META).rec, gem = (x, y, s) => { const i = X.P.img('img/ui/lb4_ic_gem.png'); if (i) X.P.ctx.drawImage(i, x - s * i.width / i.height / 2, y - s / 2, s * i.width / i.height, s); };
   const f1 = v => v >= 20 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1), tm = m => m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분';
   /* 지금까지 깬 곳 가운데 가장 먼 전장을 걸음 */
-  const map = () => { let b = 'meadow_d'; const T = window.TERRU; ['meadow', 'cave', 'waste'].forEach((n, i) => { const p = X.progOf(i); if (p > 0) b = n + '_' + 'dnf'[Math.min(2, p - 1)]; }); return b; };
+  const map = () => { let b = 'meadow_d'; const T = window.TERRU; ['meadow', 'cave', 'waste'].forEach((n, i) => { const p = X.progOf(i); if (p > 0) b = n + '_' + 'dnf'[Math.min(2, p - 1)]; }); return b; }; U.roadSrc = () => 'img/st/ex_' + map() + '.webp';   /* v8.09 로비에서 미리 받기 */
   U.isOpen = () => R.isOpen(X.META); U.badge = () => { if (!U.isOpen()) return 0; const s = R.state(X.META); return s.n; }; U.lobIc = (x, y, s, a) => MU.icon('c_1', x, y, s, a);
   U.boot = () => { if (!U.isOpen() && X.progOf(0) > 0) { const E = R.acc(X.META); E.open = 1; E.t = Date.now(); } };   /* 전부터 하던 계정: 다음 판부터 대원이 모임 */
   U.openScreen = () => { const S = X.S; S.screen = 'exp'; S.exT0 = S.t; S.exSel = null; S.exShow = { o: X.META.orig || 0, m: X.META.mark || 0 }; S.exFly = []; S.exTake = null; };
