@@ -352,6 +352,7 @@
     for (const n of T) if (n.id !== 'seal') n.c = Math.max(1, Math.round(n.c * D.TREE_COST_MUL));
     for (const n of T) if (n.id !== 'seal' && n.c >= D.TREE_HI_MIN) n.c = Math.round(n.c * D.TREE_HI_MUL);   /* v6.64 B-146 ② */
     if (D.TREE_HI_COND != null) for (const n of T) if (n.id !== 'seal' && n.cond == null && n.c >= D.TREE_HI_COND_MIN) n.cond = D.TREE_HI_COND;
+    D.TREE_FIX = /[?&]treefix=0/.test(typeof location !== 'undefined' ? location.search : '') ? {} : { g2: 30, cap2: 38 }; for (const n of T) if (D.TREE_FIX[n.id]) n.c = D.TREE_FIX[n.id];   /* v8.02 영웅 등급 53 → 30 · 지휘 한도 Ⅱ 53 → 38: 숲 어려움이 20~30판째에 한꺼번에 쉬워지던 것을 나눔(측정 autodev/log/day27/v802_pace.md, 옛 값 ?treefix=0) */
     return T;
   })();
   D.FATE_NODE = ['fC', 'fB', 'fA']; D.FACTION_NODE = { guard: 'crest', charge: 'crest', hunt: 'f_hunt', blast: 'f_blast' };

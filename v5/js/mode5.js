@@ -222,7 +222,7 @@
   M.ready = META => { const A = M.roll(META); return M.misOf(A).filter(m => m.ok).length + M.ACH.filter(a => M.achOf(A, a).ok).length; };
   M.takeMis = (META, q) => { const A = M.roll(META), m = M.misOf(A)[q]; if (!m || !m.ok) return null; A.mgot[q] = 1; A.c.mis = (A.c.mis || 0) + 1; const r = { orig: m.orig, mark: 0 }; pay(META, r); return r; };
   M.takeAch = (META, id2) => { const A = M.roll(META), s = M.achOf(A, M.ACH.find(a => a.id === id2)); if (!s.ok) return null; A.got[id2] = s.g + 1; const r = { orig: s.orig, mark: s.mark }; pay(META, r); return r; };
-  /* 열리는 때: 도전 = 숲 쉬움 · 토벌 = 숲 보통 · 무한 = 동굴 쉬움 */
-  M.OPEN = { daily: ['숲 쉬움을 깨면 열려요', p => (p.meadow || 0) >= 1], rush: ['숲 보통을 깨면 열려요', p => (p.meadow || 0) >= 2], endless: ['동굴 쉬움을 깨면 열려요', p => (p.snow || 0) >= 1], tower: ['황야 쉬움을 깨면 열려요', p => (p.volcano || 0) >= 1] };
+  /* 열리는 때: 도전 = 숲 쉬움 · 토벌 = 숲 보통 · 무한 · 탑 = 동굴 쉬움(v8.02에서 탑을 황야 쉬움 → 동굴 쉬움으로 당김: 6~17판째에 새로 깨는 것이 없던 구간을 층으로 채움) */
+  M.OPEN = { daily: ['숲 쉬움을 깨면 열려요', p => (p.meadow || 0) >= 1], rush: ['숲 보통을 깨면 열려요', p => (p.meadow || 0) >= 2], endless: ['동굴 쉬움을 깨면 열려요', p => (p.snow || 0) >= 1], tower: ['동굴 쉬움을 깨면 열려요', p => (p.snow || 0) >= 1] };
   M.isOpen = (META, id2) => M.OPEN[id2][1](META.prog || {});
 })(typeof window !== 'undefined' ? window : globalThis);
