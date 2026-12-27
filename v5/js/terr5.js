@@ -46,7 +46,7 @@
     /* 모래폭풍 */
     if (s.on > 0) { s.on -= dt; for (const u of this.units) if (!u.dead && u.rng >= 100 && u.cd > 0) u.cd += dt * q.rs; for (const m of this.mons) if (!m.dead && m.rng >= 100 && m.cd > 0) m.cd += dt * q.rs;
       if (x0) for (const m of this.mons) { const p = x0.get(m.id); if (!m.dead && m.mv && p != null && m.x < p) m.x -= (p - m.x) * q.push; }
-      if (s.d === 2) { for (const u of this.units) nick(this, u, q.heat * dt); s.acc += dt; if (s.acc >= 1) { s.acc = 0; for (const m of this.mons) if (!m.dead) this.hurtM(null, m, m.mhp * q.heat * (m.boss ? 0.3 : 1), 'burn'); } }
+      if (s.d === 2) { for (const u of this.units) nick(this, u, q.heat * dt); s.acc += dt; if (s.acc >= 1) { s.acc = 0; for (const m of this.mons) if (!m.dead) { const n9 = this.ev ? this.ev.length : 0; this.hurtM(null, m, m.mhp * q.heat * (m.boss ? 0.3 : 1), 'burn'); if (this.ev) for (let i = n9; i < this.ev.length; i++) if (this.ev[i].t === 'dmg') this.ev[i].heat = 1; } } }
       if (s.on <= 0) { s.on = 0; s.next = this.t + q.cd - q.d[s.d]; this.emit({ t: 'trcalm' }); } }
     else { if (!s.w && this.t >= s.next - q.warn) { s.w = 1; this.emit({ t: 'trwarn', d: q.warn }); } if (this.t >= s.next) { s.w = 0; s.on = q.d[s.d]; s.acc = 0; this.emit({ t: 'trstorm', d: s.on }); } }
     return r; });
