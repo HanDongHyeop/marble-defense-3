@@ -6,7 +6,7 @@
   const D = root.D5, Game = root.Game5; if (!D || !Game || D.TR) return;
   const off = (root.location && /[?&]terr=0/.test(root.location.search)) || (typeof process !== 'undefined' && process.env && process.env.TERR === '0');
   const K = {
-    spot: { ra: 38, rl: 0.42, up: 0.25, dark: 0.15, burn: 0.02, from: [3, 2, 2], good: [1, 2, 1], bad: [0, 0, 2] },                       /* up = 빛 자리 공격 · dark = 보통에서 빛 밖 · burn = 불붙은 자리 1초 피해(최대 생명력) */
+    spot: { ra: 38, rl: 0.42 / (D.WIDE || 1), up: 0.25, dark: 0.15, burn: 0.02, from: [3, 2, 2], good: [1, 2, 1], bad: [0, 0, 2] },                       /* up = 빛 자리 공격 · dark = 보통에서 빛 밖 · burn = 불붙은 자리 1초 피해(최대 생명력) */
     rock: { r: 62, dmg: 1.5, self: 0.22, stun: 0.45, t0: 5, cd: [7, 7, 6], fast: [7, 7, 4.5], warn: 1.3, n: [1, 2, 2], left: 3, slow: 35, burn: 0.015, from: [2, 2, 2] },   /* dmg = 그 웨이브 돌블록 생명력의 배수 · self = 우리 유닛 최대 생명력 */
     storm: { t0: 6, cd: 12, d: [4, 4, 5], rs: 0.5, push: 0.3, heat: 0.01, warn: 1.2, from: [2, 2, 2] }                                                           /* rs = 멀리 쏘는 공격이 느려지는 비율 · push = 적이 바람을 업고 빨라짐 · heat = 1초 피해 */
   };

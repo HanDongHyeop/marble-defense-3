@@ -6,7 +6,7 @@
   const U = window.TRU = { bind(o) { B = o; },
     /* 전장 그림 이름: 스테이지 × 난이도(쉬움 = 낮 · 보통 = 밤 · 어려움 = 불) · 보스 웨이브는 같은 곳이 붉게 물듦 */
     map(st, d, boss) { return MAPOLD || !TH[D.v8Theme(st)] ? null : TH[D.v8Theme(st)] + '_' + DN[d || 0] + (boss ? '_b' : ''); },
-    pre(st, d) { const n = U.map(st, d); if (!n || !B) return; for (const f of ['ar_' + n, 'side_' + n + '_L', 'side_' + n + '_R', 'ar_' + n + '_b']) im(f); const k = TR.kind(st); if (!TR.on) return; for (const f of k === 'spot' ? ['t_sun', 't_moon', 't_burn', 't_beam_d', 't_beam_n'] : k === 'rock' ? ['t_crack', 't_warn', 't_frost', 't_burn', 't_ice'] : []) im(f); if (k === 'rock') { B.P.img('img/pl/rock.webp'); B.P.img('img/pl/rock_brk.webp'); } } };
+    pre(st, d) { const n = U.map(st, d); if (!n || !B) return; for (const f of ['ar_' + n, 'side_' + n + '_L', 'side_' + n + '_R', 'ar_' + n + '_b', 'pad_' + n]) im(f); const k = TR.kind(st); if (!TR.on) return; for (const f of k === 'spot' ? ['t_sun', 't_moon', 't_burn', 't_beam_d', 't_beam_n'] : k === 'rock' ? ['t_crack', 't_warn', 't_frost', 't_burn', 't_ice'] : []) im(f); if (k === 'rock') { B.P.img('img/pl/rock.webp'); B.P.img('img/pl/rock_brk.webp'); } } };
   const SR = D.TR.K, W0 = 46, H0 = 27, st = () => { const S = B.S, g = B.G(); if (S.trG !== g) { S.trG = g; S.trA = {}; } return S.trA; };
   const pic = (n, x, y, w, h, al) => { const a = im(n); if (!a || al <= 0) return; const c = B.P.ctx, sm = c.imageSmoothingEnabled, g0 = c.globalAlpha; c.imageSmoothingEnabled = true; c.globalAlpha = g0 * al; c.drawImage(a, x - w / 2, y - h / 2, w, h); c.globalAlpha = g0; c.imageSmoothingEnabled = sm; };
   /* 바닥에서 타는 불(그린 불꽃 4장) */

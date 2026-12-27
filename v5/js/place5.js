@@ -13,10 +13,12 @@
     rock:  { zone: 'lane', max: 1, from: 6, trig: 34, hl: 0.5, push: 120, run: 250, v: 330, stun: 0.7, a: 385 },
     doll:  { zone: 'lane', max: 1, from: 6, r: 150, hpX: 0.9, a: 440 }
   };
-  const PL = D.PL = root.PLACE5 = { on: !off, K, SIDE: 1.15, VIS: 2.06, A0: 140, A1: 330, L0: 60, L1: 470, LMAX: 0.92, back: 80 };
+  const WD = D.WIDE || 1; for (const k of ['thorn', 'mud', 'rock']) K[k].hl /= WD;   /* 판이 넓어져도 물건 크기는 화면에서 그대로 */
+  /* PADS = 양옆 받침 자리(성문에서의 거리) — 오너 2026-12-27 밤 '양옆은 설치물을 놓을 수 있는 땅으로'. 받침 그림은 게임이 이 자리에 그림(js/placeui5.js U.pads) */
+  const PL = D.PL = root.PLACE5 = { on: !off, K, PADS: WD > 1 ? [178, 308] : null, SIDE: 1.15, VIS: WD > 1 ? 1.87 : 2.06, A0: 140, A1: 330, L0: 60, L1: 470, LMAX: 0.92, back: 80 };
   if (off) return;
   Object.assign(D.ITEM, {
-    tower: { name: '나무탑', d: '길옆에 놓음 · 유닛을 올리면 사거리 1.5배, 탑이 대신 맞음', p: 5, pl: 1 },
+    tower: { name: '나무탑', d: '길옆 받침에 놓음 · 유닛을 올리면 사거리 1.5배, 탑이 대신 맞음', p: 5, pl: 1 },
     mine:  { name: '지뢰', d: '길에 놓음 · 적이 밟으면 큰 폭발(둘레의 아군도 다침)', p: 4, pl: 1 },
     thorn: { name: '가시넝쿨', d: '길에 놓음 · 위에 있는 적이 계속 피해를 받음', p: 3, pl: 1 },
     mud:   { name: '진흙탕', d: '길에 놓음 · 위에 있는 적이 45% 느려짐', p: 3, pl: 1 },
@@ -26,13 +28,13 @@
   const G = Game.prototype, W = (k, fn) => { const o = G[k]; G[k] = function (...a) { return fn.call(this, o, a); }; };
   const P = g => g.places || (g.places = []), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   /* 놓을 수 있는 자리로 맞춤 */
-  const LM = { mud: 0.6, thorn: 0.68, rock: 0.86, doll: 0.9 };   /* 그림이 넓은 것은 초록 구역 밖으로 안 삐져나오게 덜 옆으로 */
-  PL.fit = (k, a, l) => K[k].zone === 'side' ? { a: cl(a, PL.A0, PL.A1), l: (l < 0 ? -1 : 1) * PL.SIDE } : { a: cl(a, PL.L0, PL.L1), l: cl(l, -(LM[k] || PL.LMAX), LM[k] || PL.LMAX) };
+  const LM = WD > 1 ? { mud: 0.68, thorn: 0.74, rock: 0.88, doll: 0.92 } : { mud: 0.6, thorn: 0.68, rock: 0.86, doll: 0.9 };   /* 그림이 넓은 것은 초록 구역 밖으로 안 삐져나오게 덜 옆으로 */
+  PL.fit = (k, a, l) => K[k].zone === 'side' ? { a: PL.PADS ? PL.PADS.reduce((b, v) => Math.abs(v - a) < Math.abs(b - a) ? v : b) : cl(a, PL.A0, PL.A1), l: (l < 0 ? -1 : 1) * PL.SIDE } : { a: cl(a, PL.L0, PL.L1), l: cl(l, -(LM[k] || PL.LMAX), LM[k] || PL.LMAX) };
   /* 서로 안 겹치는 거리(놓인 것끼리): 가로 · 세로 */
-  const GAP = { tower: [96, 9], mine: [60, 0.62], thorn: [62, 1.15], mud: [66, 1.15], rock: [92, 0.75], doll: [92, 0.66] };
+  const GAP = { tower: [96, 9], mine: [60, 0.62 / WD], thorn: [62, 1.15 / WD], mud: [66, 1.15 / WD], rock: [92, 0.75 / WD], doll: [92, 0.66 / WD] };
   PL.free = (g, k, a, l, not) => !P(g).some(p => { if (p.id === not || (K[p.k].zone === 'side') !== (K[k].zone === 'side')) return false; if (K[k].zone === 'side' && p.l * l < 0) return false; const A = GAP[k], B = GAP[p.k]; return Math.abs(p.a - a) < (A[0] + B[0]) / 2 && Math.abs(p.l - l) < (A[1] + B[1]) / 2; });
   const UP = { rock: 1, doll: 1 }; PL.UP = UP;   /* 서 있는 물건: 유닛 그림과 같은 자리에 겹쳐 서지 않게 비킴(자리가 없을 때만 겹침 허용) */
-  const uCl = (g, k, a, l) => !UP[k] || !g.units.some(u => !u.tw && Math.abs(u.pos.a - a) < 64 && Math.abs(u.pos.l - l) < 0.56);
+  const uCl = (g, k, a, l) => !UP[k] || !g.units.some(u => !u.tw && Math.abs(u.pos.a - a) < 64 && Math.abs(u.pos.l - l) < 0.56 / WD);
   PL.spot = (g, k, a, l, not) => { const r = spot0(g, k, a, l, not, uCl); if (!UP[k] || (r && Math.abs(r.a - PL.fit(k, a, l).a) < 110)) return r; return spot0(g, k, a, l, not, () => true) || r; };   /* 비키다가 쓸모없는 뒤쪽까지 밀리면 그냥 앞에 */
   const spot0 = (g, k, a, l, not, clr) => { const f = PL.fit(k, a, l); if (PL.free(g, k, f.a, f.l, not) && clr(g, k, f.a, f.l)) return f; let b = null, bd = 1e9; const side = K[k].zone === 'side', ls = side ? [1, -1] : [0, -0.36, 0.36, -0.64, 0.64, -0.92, 0.92], A = side ? [PL.A0, PL.A1] : [PL.L0, PL.L1]; for (let x = A[0]; x <= A[1]; x += 5) for (const y of ls.concat(side ? [] : [f.l])) { const q = PL.fit(k, x, y); if (!PL.free(g, k, q.a, q.l, not) || !clr(g, k, q.a, q.l)) continue; const d = Math.hypot(q.a - f.a, (q.l - f.l) * 60); if (d < bd) { bd = d; b = q; } } return b; };
   G.plFull = function (k) { const q = K[k]; return !!q && (this.wave < q.from || this.item(k) >= q.max + (q.up && this.has('zp10') ? 1 : 0) || !PL.spot(this, k, q.a, q.zone === 'side' ? 1 : 0)); };   /* 상점 후보에서 뺌: 아직 이른 웨이브 · 이미 다 가짐 */
@@ -48,6 +50,8 @@
   W('buy', function (o, a) { const k = this.shop && this.shop.items[a[0]]; if (k && K[k] && this.plFull(k)) return false; const r = o.apply(this, a); if (r && K[k]) { this.plAdd(k); this.stat.put = (this.stat.put || 0) + 1; } return r; });
   W('moveUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw && this.phase === 'prep') this.plOff(u); return o.apply(this, a); });
   W('removeUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw) this.plOff(u); return o.apply(this, a); });
+  /* v8.02까지 저장한 판의 탑 · 넓은 물건도 새 자리(받침 · 길 폭)에 맞춤 */
+  { const L0 = Game.load; Game.load = function (...a) { const g = L0.apply(this, a); for (const p of P(g)) if (K[p.k]) { const f = PL.fit(p.k, p.a, p.l), side = K[p.k].zone === 'side', cl9 = side && P(g).some(q => q !== p && q.ok9 && q.a === f.a && q.l === f.l); if (cl9) f.a = PL.PADS.find(v => !P(g).some(q => q.ok9 && q.a === v && q.l === f.l)) || f.a; p.a = f.a; p.l = f.l; if (side) p.ok9 = 1; const u = p.u && g.unit(p.u); if (u) u.pos = { a: p.a, l: p.l }; } for (const p of P(g)) delete p.ok9; return g; }; }
   W('save', function (o, a) { const s = o.apply(this, a); if (!s || !P(this).length) return s; const j = JSON.parse(s); j.places = P(this).map(p => ({ id: p.id, k: p.k, a: p.a, l: p.l, u: p.u, brk: 0 })); j.plid = this.plid; return JSON.stringify(j); });
   // ───── 전투
   const base = g => D.MON.grunt.hp * (g.curMul || 1);   /* 피해의 자: 그 웨이브 돌블록 한 마리의 생명력 → 웨이브가 올라가도 값어치가 같음 */
