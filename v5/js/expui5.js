@@ -45,7 +45,7 @@
       if (r) P.hit(xx, yy, cw, cardH, () => { S.exSel = on ? null : { f, t0: S.t }; X.snd('card'); }, 1, '대원 ' + FM.name); });
     y += cardH * 2 + 5; { const q = S.exSel && B[S.exSel.f], nx = q && q.g < 4 ? D.GRADES[q.g + 1] + '을 열면 시간당 ' : q ? 'Lv을 더 올리면 시간당 ' : '', c2 = q ? R.calc(st.p - R.pw(q) + R.pw(q.g < 4 ? { g: q.g + 1, lv: 1 } : { g: q.g, lv: Math.min(100, q.lv + 10) })) : null; tx(q ? D.FAM[S.exSel.f].name + ': ' + nx.replace('일반을', '일반을').replace(/(희귀|신화)을/, '$1를') + f1(st.h) + ' → ' + f1(c2.h) : '판에서 더 높은 등급 · 레벨을 열수록 빨라져요', W / 2, y + 7, q ? '#9fe88a' : '#d2cde0', { a: 'c', vc: true }); }
     // 받기
-    { const by = H - foot + 3, can = st.n > 0 && !S.exTake; P.btn(x + 34, by, w - 68, 30, can ? '받기 · 상자 ' + st.n + '개' : S.exTake ? '여는 중' : '상자를 기다리는 중', { col: can ? 'green' : 'gray', z: 5, fn: () => { if (!can) { X.snd('thud'); return; } take(st.cap); } }); }
+    { const by = H - foot + 3, can = st.n > 0 && !S.exTake; P.btn(x + 34, by, w - 68, 30, can ? '받기 · 상자 ' + st.n + '개' : S.exTake ? '여는 중' : '상자를 기다리는 중', { col: can ? 'green' : 'gray', z: 5, fn: () => { if (!can) { X.snd('deny'); return; } take(st.cap); } }); }
     for (const a of T) P.text(...a); drawFly(); if (S.exSel) P.hit(0, 0, W, sy + shh, () => { S.exSel = null; }, 0);
     if (S.exTake && S.t > S.exTake.t0 + S.exTake.n * 0.09 + 0.75) S.exTake = null;
   };
