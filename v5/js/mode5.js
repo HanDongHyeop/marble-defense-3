@@ -84,7 +84,6 @@
     wood: { ic: 'p_3', name: '길가의 목공소', cost: '골드 −50', rw: '나무탑 하나', can: G => G.gold >= 50 && plc('tower')(G), go: G => { if (M.give(G, 'tower')) G.gold -= 50; return '나무탑'; } },
     store: { ic: 'p_4', name: '버려진 화약고', rw: '지뢰 하나', free: 1, can: plc('mine'), go: G => { M.give(G, 'mine'); return '지뢰'; } },
     garden: { ic: 'p_5', name: '가시 정원', rw: '가시넝쿨 하나', free: 1, can: plc('thorn'), go: G => { M.give(G, 'thorn'); return '가시넝쿨'; } },
-    hill: { ic: 'p_6', name: '바위 언덕', cost: '정수 −2', rw: '굴림 바위 하나', can: G => G.ess >= 2 && plc('rock')(G), go: G => { if (M.give(G, 'rock')) G.ess -= 2; return '굴림 바위'; } },
     cart: { ic: 'p_12', name: '보급 마차', rw: '골드 +30 · 정수 +2', free: 1, can: () => true, go: G => { G.gold += 30; G.ess += 2; return '골드 +30 · 정수 +2'; } },
   });
   M.road = G => { const L = G.mode.rds || (G.mode.rds = []), ok = Object.keys(M.RD).filter(k => M.RD[k].can(G)), nw = ok.filter(k => !L.slice(-3).includes(k)), pool = nw.length >= 3 ? nw : ok, o = []; while (o.length < 3 && pool.length) o.push(pool.splice((G.rnd() * pool.length) | 0, 1)[0]); L.push(...o); if (L.length > 6) L.splice(0, L.length - 6); G.pending.push({ type: 'road', opts: o }); };

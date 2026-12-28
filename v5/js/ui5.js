@@ -6,7 +6,8 @@
   const META_KEY = 'lb5_meta'; let META = { nodes: {}, orig: 0 };
   try { const m = JSON.parse(localStorage.getItem(META_KEY) || 'null'); if (m && m.nodes) META = m; } catch (e) { }
   /* 옛 트리(2026-12-02 이전 타일형) 저장을 새 트리로 옮김: 시작 골드 · 목숨 칸은 둘로 나뉨 · 상점/코어는 늘 열림 · 무언가 열어 둔 계정은 봉인 해제를 가진 것으로 */
-  { const N = META.nodes; if (N.gold) { N.gold1 = N.gold2 = 1; } if (N.life) { N.life1 = N.life2 = 1; } for (const k of ['rar', 'gold', 'life', 'shop', 'core']) delete N[k]; if (Object.keys(N).length && !N.seal) N.seal = 1;
+  { const N = META.nodes; if (N.zp8) { META.orig = (META.orig || 0) + 210; delete N.zp8; }   /* 굴림 바위를 없애며(2026-12-28) 그 성장 칸을 연 계정에는 기원석을 돌려줌 */
+    if (N.gold) { N.gold1 = N.gold2 = 1; } if (N.life) { N.life1 = N.life2 = 1; } for (const k of ['rar', 'gold', 'life', 'shop', 'core']) delete N[k]; if (Object.keys(N).length && !N.seal) N.seal = 1;
     if (!META.won) { META.won = {}; if ((META.clear || 0) >= 1) META.won.meadow = 1; if ((META.clear || 0) >= 2) META.won.snow = 1; } }
   const treeOwn = id => !!META.nodes[id];
   /* v6.11 진행: META.prog[스테이지 id] = 깬 난이도 수(0~3 · 쉬움 → 보통 → 어려움 순서). 옛 저장(won)은 쉬움을 깬 것으로, 이미 열려 있던 스테이지는 그대로 열어 둔다(legacy) */
@@ -1980,7 +1981,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V8.10', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V8.11', W - 7, 15, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const RL = TRU && D.TR.on && sOpen && G !== undefined ? D.TR.rule(si, di) : null, rlH = TRU && D.TR.on ? 32 : 0, SM = TRU && St.ready !== false ? TRU.map(si, 0) : null;   /* v8.00 오너 2026-12-27: 스테이지마다 상징 · 난이도 칸마다 그 전장 풍경 · 고른 칸의 규칙 한 줄 */

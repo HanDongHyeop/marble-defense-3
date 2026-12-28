@@ -1,5 +1,5 @@
-// 복권 바운드 — 전장에 놓는 아이템 6종(오너 2026-12-26 밤): 나무탑 · 지뢰 · 가시넝쿨 · 진흙 · 굴림 바위 · 허수아비
-//   규칙만(화면 = js/placeui5.js · 그림 = img/pl/ ← art_src/place_20261226/). 상점에서 사면 그 자리에 놓이고, 준비 때 끌어서 옮긴다. 한 번 산 것은 판이 끝날 때까지 남고 웨이브마다 다시 채워진다.
+// 복권 바운드 — 전장에 놓는 아이템 5종(오너 2026-12-26 밤): 나무탑 · 지뢰 · 가시넝쿨 · 진흙 · 허수아비 (굴림 바위는 2026-12-28 오너 지시로 없앰)
+//   규칙만(화면 = js/placeui5.js · 그림 = img/pl/ ← art_src/place_20261226/). 상점에서 고른 뒤 끌어서 놓는 순간 사고, 준비 때 끌어서 옮긴다. 한 번 산 것은 판이 끝날 때까지 남고 웨이브마다 다시 채워진다.
 //   값을 바꾸는 곳은 아래 K 하나. 끄기 = 주소 ?place=0 · 노드 PLACE=0 (상점에 안 나오고 옛 판과 난수까지 같음)
 (function (root) {
   const D = root.D5, Game = root.Game5; if (!D || !Game || D.PL) return;
@@ -10,10 +10,9 @@
     mine:  { up: 1, zone: 'lane', max: 2, from: 1, trig: 32, r: 82, dmg: 2.6, self: 0.25, a: 405 },   /* dmg = 그 웨이브 돌블록 생명력의 배수 · self = 우리 유닛 최대 생명력 비율 */
     thorn: { up: 1, zone: 'lane', max: 2, from: 1, hx: 21, hl: 0.62, dps: 0.42, a: 425 },
     mud:   { zone: 'lane', max: 2, from: 4, hx: 24, hl: 0.66, slow: 45, a: 455 },
-    rock:  { zone: 'lane', max: 1, from: 6, trig: 34, hl: 0.5, push: 120, run: 250, v: 330, stun: 0.7, a: 385 },
     doll:  { zone: 'lane', max: 1, from: 6, r: 150, hpX: 0.9, a: 440 }
   };
-  const WD = D.WIDE || 1; for (const k of ['thorn', 'mud', 'rock']) K[k].hl /= WD;   /* 판이 넓어져도 물건 크기는 화면에서 그대로 */
+  const WD = D.WIDE || 1; for (const k of ['thorn', 'mud']) K[k].hl /= WD;   /* 판이 넓어져도 물건 크기는 화면에서 그대로 */
   /* PADS = 나무탑이 놓이는 자리(성문에서의 거리) x 왼쪽 · 오른쪽 = 네 곳뿐(오너 2026-12-28). 돌 테두리는 새로 사거나 옮길 때만 화면이 그림(js/placeui5.js) */
   const PL = D.PL = root.PLACE5 = { on: !off, K, PADS: [178, 308], SIDE: 1.15, VIS: WD > 1 ? 1.87 : 2.06, A0: 140, A1: 330, L0: 60, L1: 470, LMAX: 0.92, back: 80 };
   if (off) return;
@@ -22,18 +21,17 @@
     mine:  { name: '지뢰', d: '길에 놓음 · 적이 밟으면 큰 폭발(둘레의 아군도 다침)', p: 4, pl: 1 },
     thorn: { name: '가시넝쿨', d: '길에 놓음 · 위에 있는 적이 계속 피해를 받음', p: 3, pl: 1 },
     mud:   { name: '진흙탕', d: '길에 놓음 · 위에 있는 적이 45% 느려짐', p: 3, pl: 1 },
-    rock:  { name: '굴림 바위', d: '길에 놓음 · 적이 다가오면 굴러가 뒤로 밀어냄', p: 4, pl: 1 },
     doll:  { name: '허수아비', d: '길에 놓음 · 가까운 적이 먼저 때림', p: 4, pl: 1 }
   });
   const G = Game.prototype, W = (k, fn) => { const o = G[k]; G[k] = function (...a) { return fn.call(this, o, a); }; };
   const P = g => g.places || (g.places = []), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   /* 놓을 수 있는 자리로 맞춤 */
-  const LM = WD > 1 ? { mud: 0.68, thorn: 0.74, rock: 0.88, doll: 0.92 } : { mud: 0.6, thorn: 0.68, rock: 0.86, doll: 0.9 };   /* 그림이 넓은 것은 초록 구역 밖으로 안 삐져나오게 덜 옆으로 */
+  const LM = WD > 1 ? { mud: 0.68, thorn: 0.74, doll: 0.92 } : { mud: 0.6, thorn: 0.68, doll: 0.9 };   /* 그림이 넓은 것은 초록 구역 밖으로 안 삐져나오게 덜 옆으로 */
   PL.fit = (k, a, l) => K[k].zone === 'side' ? { a: PL.PADS.reduce((b, v) => Math.abs(v - a) < Math.abs(b - a) ? v : b), l: (l < 0 ? -1 : 1) * PL.SIDE } : { a: cl(a, PL.L0, PL.L1), l: cl(l, -(LM[k] || PL.LMAX), LM[k] || PL.LMAX) };
   /* 서로 안 겹치는 거리(놓인 것끼리): 가로 · 세로 */
-  const GAP = { tower: [96, 9], mine: [60, 0.62 / WD], thorn: [62, 1.15 / WD], mud: [66, 1.15 / WD], rock: [92, 0.75 / WD], doll: [92, 0.66 / WD] };
+  const GAP = { tower: [96, 9], mine: [60, 0.62 / WD], thorn: [62, 1.15 / WD], mud: [66, 1.15 / WD], doll: [92, 0.66 / WD] };
   PL.free = (g, k, a, l, not) => !P(g).some(p => { if (p.id === not || (K[p.k].zone === 'side') !== (K[k].zone === 'side')) return false; if (K[k].zone === 'side' && p.l * l < 0) return false; const A = GAP[k], B = GAP[p.k]; return Math.abs(p.a - a) < (A[0] + B[0]) / 2 && Math.abs(p.l - l) < (A[1] + B[1]) / 2; });
-  const UP = { rock: 1, doll: 1 }; PL.UP = UP;   /* 서 있는 물건: 유닛 그림과 같은 자리에 겹쳐 서지 않게 비킴(자리가 없을 때만 겹침 허용) */
+  const UP = { doll: 1 }; PL.UP = UP;   /* 서 있는 물건: 유닛 그림과 같은 자리에 겹쳐 서지 않게 비킴(자리가 없을 때만 겹침 허용) */
   const uCl = (g, k, a, l) => !UP[k] || !g.units.some(u => !u.tw && Math.abs(u.pos.a - a) < 64 && Math.abs(u.pos.l - l) < 0.56 / WD);
   PL.spot = (g, k, a, l, not) => { const r = spot0(g, k, a, l, not, uCl); if (!UP[k] || (r && Math.abs(r.a - PL.fit(k, a, l).a) < 110)) return r; return spot0(g, k, a, l, not, () => true) || r; };   /* 비키다가 쓸모없는 뒤쪽까지 밀리면 그냥 앞에 */
   const spot0 = (g, k, a, l, not, clr) => { const f = PL.fit(k, a, l); if (PL.free(g, k, f.a, f.l, not) && clr(g, k, f.a, f.l)) return f; let b = null, bd = 1e9; const side = K[k].zone === 'side', ls = side ? [1, -1] : [0, -0.36, 0.36, -0.64, 0.64, -0.92, 0.92], A = side ? [PL.A0, PL.A1] : [PL.L0, PL.L1]; for (let x = A[0]; x <= A[1]; x += 5) for (const y of ls.concat(side ? [] : [f.l])) { const q = PL.fit(k, x, y); if (!PL.free(g, k, q.a, q.l, not) || !clr(g, k, q.a, q.l)) continue; const d = Math.hypot(q.a - f.a, (q.l - f.l) * 60); if (d < bd) { bd = d; b = q; } } return b; };
@@ -53,12 +51,16 @@
   W('moveUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw && this.phase === 'prep') this.plOff(u); return o.apply(this, a); });
   W('removeUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw) this.plOff(u); return o.apply(this, a); });
   /* v8.02까지 저장한 판의 탑 · 넓은 물건도 새 자리(받침 · 길 폭)에 맞춤 */
-  { const L0 = Game.load; Game.load = function (...a) { const g = L0.apply(this, a); for (const p of P(g)) if (K[p.k]) { const f = PL.fit(p.k, p.a, p.l), side = K[p.k].zone === 'side', cl9 = side && P(g).some(q => q !== p && q.ok9 && q.a === f.a && q.l === f.l); if (cl9) f.a = PL.PADS.find(v => !P(g).some(q => q.ok9 && q.a === v && q.l === f.l)) || f.a; p.a = f.a; p.l = f.l; if (side) p.ok9 = 1; const u = p.u && g.unit(p.u); if (u) u.pos = { a: p.a, l: p.l }; } for (const p of P(g)) delete p.ok9; return g; }; }
+  { const L0 = Game.load; Game.load = function (...a) { const g = L0.apply(this, a); PL.noRock(g); for (const p of P(g)) if (K[p.k]) { const f = PL.fit(p.k, p.a, p.l), side = K[p.k].zone === 'side', cl9 = side && P(g).some(q => q !== p && q.ok9 && q.a === f.a && q.l === f.l); if (cl9) f.a = PL.PADS.find(v => !P(g).some(q => q.ok9 && q.a === v && q.l === f.l)) || f.a; p.a = f.a; p.l = f.l; if (side) p.ok9 = 1; const u = p.u && g.unit(p.u); if (u) u.pos = { a: p.a, l: p.l }; } for (const p of P(g)) delete p.ok9; return g; }; }
+  /* 굴림 바위를 없애기 전에 저장한 판: 가진 바위는 값(정수 4)을 돌려주고, 진열 · 길목에 있던 것은 다른 것으로 */
+  PL.noRock = g => { if (!g) return g; const n = (g.items || []).filter(k => k === 'rock').length; if (n) { g.items = g.items.filter(k => k !== 'rock'); g.ess += 4 * n; } if (g.places) g.places = g.places.filter(p => K[p.k]);
+    const S = g.shop; if (S && S.items.includes('rock')) { const L = Object.keys(D.ITEM).filter(k => !D.ITEM[k].pl && !D.ITEM[k].node && !S.items.includes(k)); S.items = S.items.map(k => k === 'rock' ? L.shift() : k); }
+    for (const q of g.pending || []) if (q.type === 'road' && q.opts.includes('hill')) q.opts = q.opts.map(k => k === 'hill' ? ['cart', 'camp', 'well', 'merc'].find(v => !q.opts.includes(v)) : k); return g; };
   W('save', function (o, a) { const s = o.apply(this, a); if (!s || !P(this).length) return s; const j = JSON.parse(s); j.places = P(this).map(p => ({ id: p.id, k: p.k, a: p.a, l: p.l, u: p.u, brk: 0 })); j.plid = this.plid; return JSON.stringify(j); });
   // ───── 전투
   const base = g => D.MON.grunt.hp * (g.curMul || 1);   /* 피해의 자: 그 웨이브 돌블록 한 마리의 생명력 → 웨이브가 올라가도 값어치가 같음 */
   W('startBattle', function (o, a) { const r = o.apply(this, a); if (!r.ok || !P(this).length) return r; let sum = 0; for (const u of this.units) sum += u.mhp; const av = sum / Math.max(1, this.units.length);
-    for (const p of P(this)) { const q = K[p.k]; Object.assign(p, { brk: 0, used: 0, x: p.a, y: p.l, hp: 0, mhp: 0, dead: false, pt: 0, rx: 0, hitS: null, traits: [] }); const u = p.u && this.unit(p.u); if (p.u && !u) p.u = null;
+    for (const p of P(this)) { const q = K[p.k]; Object.assign(p, { brk: 0, used: 0, x: p.a, y: p.l, hp: 0, mhp: 0, dead: false, pt: 0, traits: [] }); const u = p.u && this.unit(p.u); if (p.u && !u) p.u = null;
       if (p.k === 'tower') { p.mhp = p.hp = Math.round((u ? u.mhp : av) * q.hpX * (this.has('zp1') ? 1.3 : 1)); if (u) { u.tw = p.id; u.x = p.a; u.y = p.l; u.rng = Math.round(u.rng * q.rngX); if (this.has('zp4')) { u.atk *= 1.12; u.twA = 1; } } } else if (p.k === 'doll') p.mhp = p.hp = Math.round(av * q.hpX * (this.has('zp1') ? 1.3 : 1)); p.re = 0; }
     return r; });
   G.plHurt = function (p, d) { if (p.brk) return; d = Math.max(1, Math.round(d)); p.hp -= d; this.emit({ t: 'pdmg', p: p.id, v: d }); if (p.hp > 0) return; p.hp = 0; p.brk = 1; p.dead = true; this.emit({ t: 'pbreak', p: p.id, k: p.k }); if (p.k === 'doll' && this.has('zp9')) { this.emit({ t: 'pburst', p: p.id }); for (const m of this.mons) if (!m.dead && this.dist(m, p) <= 110) m.stun = Math.max(m.stun || 0, m.boss ? 0.4 : 1.2); }
@@ -73,11 +75,7 @@
     for (const u of tw) if (u.tw) { const t = this.towerOf(u); u.x = t.a; u.y = t.l; u.mv = 0; }
     for (const p of L) { const q = K[p.k]; if (p.k === 'mine') { if (p.used) { if (p.used === 1 && !p.re && this.has('zp6') && this.t - p.ut >= 5) { p.used = 0; p.re = 1; this.emit({ t: 'plre', p: p.id }); } continue; } const hit = this.mons.find(m => !m.dead && this.dist(m, p) <= q.trig); if (!hit) continue; p.used = 1; p.ut = this.t; let sum = 0; const B = base(this) * q.dmg * (this.has('zp2') ? 1.3 : 1); for (const m of this.mons.slice()) if (!m.dead && this.dist(m, p) <= q.r) sum += this.hurtM(null, m, B, 'mine') || 0; this.emit({ t: 'pmine', p: p.id, v: Math.round(sum) }); for (const u of this.alive()) if (this.dist(u, p) <= q.r) this.hurtU(null, u, u.mhp * q.self); }
       else if (p.k === 'thorn') { p.pt -= dt; if (p.pt > 0) continue; const B = base(this) * q.dps * 0.5 * (this.has('zp3') ? 1.35 : 1); let n = 0; for (const m of this.mons.slice()) if (!m.dead && on(m, p, q)) { n++; this.hurtM(null, m, B, 'thorn'); } if (n) { p.pt = 0.5; this.emit({ t: 'pthorn', p: p.id }); } }
-      else if (p.k === 'mud') { for (const m of this.mons) if (!m.dead && on(m, p, q)) { if (!(m.mudT > this.t)) this.emit({ t: 'pmud', p: p.id, m: m.id }); m.mudT = this.t + 0.4; m.slow = Math.max(m.slow || 0, 0.25); m.slowV = Math.max(m.slowV || 0, m.boss ? q.slow / 2 : q.slow); } }
-      else if (p.k === 'rock') { if (p.used === 2) continue; if (!p.used) { if (this.mons.some(m => !m.dead && Math.abs(m.y - p.y) <= q.hl + 0.25 && m.x - p.x <= q.trig && m.x > p.x - 20)) { p.used = 1; p.hitS = {}; this.emit({ t: 'prock', p: p.id }); } continue; }
-        const sp = q.v * (p.rx < 30 ? 0.45 + 0.55 * p.rx / 30 : 1) * dt; p.rx += sp; p.x += sp; for (const m of this.mons) if (!m.dead && !p.hitS[m.id] && Math.abs(m.y - p.y) <= q.hl && Math.abs(m.x - p.x) <= 26) { p.hitS[m.id] = 1; const big = m.boss || m.mid; m.plT = 0.28; m.plV = q.push * (big ? 0.3 : 1) / 0.28; if (!m.boss) m.stun = Math.max(m.stun || 0, big ? 0.3 : q.stun); this.emit({ t: 'pbump', p: p.id, m: m.id }); if (this.has('zp8')) this.hurtM(null, m, base(this) * 0.9, 'rock'); }
-        if (p.rx >= q.run || p.x > D.FIELD - 60) { p.used = 2; this.emit({ t: 'prend', p: p.id }); } } }
-    for (const m of this.mons) if (m.plT > 0) { m.plT -= dt; if (!m.dead) m.x = Math.min(D.FIELD - 10, m.x + m.plV * dt); }   /* 바위에 밀림 */
+      else if (p.k === 'mud') { for (const m of this.mons) if (!m.dead && on(m, p, q)) { if (!(m.mudT > this.t)) this.emit({ t: 'pmud', p: p.id, m: m.id }); m.mudT = this.t + 0.4; m.slow = Math.max(m.slow || 0, 0.25); m.slowV = Math.max(m.slowV || 0, m.boss ? q.slow / 2 : q.slow); } } }
     return r; });
   W('winWave', function (o, a) { const L = P(this), bk = L.filter(p => p.brk || p.used).map(p => p.id); const r = o.apply(this, a); for (const p of L) { const u = p.u && this.unit(p.u); if (u) { u.tw = p.id; u.pos = { a: p.a, l: p.l }; } p.used = 0; p.brk = 0; p.dead = false; p.x = p.a; } if (bk.length) this.emit({ t: 'plfix', ps: bk }); return r; });
 })(typeof window !== 'undefined' ? window : globalThis);
