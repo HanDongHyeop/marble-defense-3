@@ -14,11 +14,11 @@
     doll:  { zone: 'lane', max: 1, from: 6, r: 150, hpX: 0.9, a: 440 }
   };
   const WD = D.WIDE || 1; for (const k of ['thorn', 'mud', 'rock']) K[k].hl /= WD;   /* 판이 넓어져도 물건 크기는 화면에서 그대로 */
-  /* PADS = 양옆 받침 자리(성문에서의 거리) — 오너 2026-12-27 밤 '양옆은 설치물을 놓을 수 있는 땅으로'. 받침 그림은 게임이 이 자리에 그림(js/placeui5.js U.pads) */
-  const PL = D.PL = root.PLACE5 = { on: !off, K, PADS: WD > 1 ? [178, 308] : null, SIDE: 1.15, VIS: WD > 1 ? 1.87 : 2.06, A0: 140, A1: 330, L0: 60, L1: 470, LMAX: 0.92, back: 80 };
+  /* PADS = 나무탑이 놓이는 자리(성문에서의 거리) x 왼쪽 · 오른쪽 = 네 곳뿐(오너 2026-12-28). 돌 테두리는 새로 사거나 옮길 때만 화면이 그림(js/placeui5.js) */
+  const PL = D.PL = root.PLACE5 = { on: !off, K, PADS: [178, 308], SIDE: 1.15, VIS: WD > 1 ? 1.87 : 2.06, A0: 140, A1: 330, L0: 60, L1: 470, LMAX: 0.92, back: 80 };
   if (off) return;
   Object.assign(D.ITEM, {
-    tower: { name: '나무탑', d: '길옆 받침에 놓음 · 유닛을 올리면 사거리 1.5배, 탑이 대신 맞음', p: 5, pl: 1 },
+    tower: { name: '나무탑', d: '길옆 네 자리에 놓음 · 유닛을 올리면 사거리 1.5배, 탑이 대신 맞음', p: 5, pl: 1 },
     mine:  { name: '지뢰', d: '길에 놓음 · 적이 밟으면 큰 폭발(둘레의 아군도 다침)', p: 4, pl: 1 },
     thorn: { name: '가시넝쿨', d: '길에 놓음 · 위에 있는 적이 계속 피해를 받음', p: 3, pl: 1 },
     mud:   { name: '진흙탕', d: '길에 놓음 · 위에 있는 적이 45% 느려짐', p: 3, pl: 1 },
@@ -29,7 +29,7 @@
   const P = g => g.places || (g.places = []), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   /* 놓을 수 있는 자리로 맞춤 */
   const LM = WD > 1 ? { mud: 0.68, thorn: 0.74, rock: 0.88, doll: 0.92 } : { mud: 0.6, thorn: 0.68, rock: 0.86, doll: 0.9 };   /* 그림이 넓은 것은 초록 구역 밖으로 안 삐져나오게 덜 옆으로 */
-  PL.fit = (k, a, l) => K[k].zone === 'side' ? { a: PL.PADS ? PL.PADS.reduce((b, v) => Math.abs(v - a) < Math.abs(b - a) ? v : b) : cl(a, PL.A0, PL.A1), l: (l < 0 ? -1 : 1) * PL.SIDE } : { a: cl(a, PL.L0, PL.L1), l: cl(l, -(LM[k] || PL.LMAX), LM[k] || PL.LMAX) };
+  PL.fit = (k, a, l) => K[k].zone === 'side' ? { a: PL.PADS.reduce((b, v) => Math.abs(v - a) < Math.abs(b - a) ? v : b), l: (l < 0 ? -1 : 1) * PL.SIDE } : { a: cl(a, PL.L0, PL.L1), l: cl(l, -(LM[k] || PL.LMAX), LM[k] || PL.LMAX) };
   /* 서로 안 겹치는 거리(놓인 것끼리): 가로 · 세로 */
   const GAP = { tower: [96, 9], mine: [60, 0.62 / WD], thorn: [62, 1.15 / WD], mud: [66, 1.15 / WD], rock: [92, 0.75 / WD], doll: [92, 0.66 / WD] };
   PL.free = (g, k, a, l, not) => !P(g).some(p => { if (p.id === not || (K[p.k].zone === 'side') !== (K[k].zone === 'side')) return false; if (K[k].zone === 'side' && p.l * l < 0) return false; const A = GAP[k], B = GAP[p.k]; return Math.abs(p.a - a) < (A[0] + B[0]) / 2 && Math.abs(p.l - l) < (A[1] + B[1]) / 2; });
@@ -38,16 +38,18 @@
   PL.spot = (g, k, a, l, not) => { const r = spot0(g, k, a, l, not, uCl); if (!UP[k] || (r && Math.abs(r.a - PL.fit(k, a, l).a) < 110)) return r; return spot0(g, k, a, l, not, () => true) || r; };   /* 비키다가 쓸모없는 뒤쪽까지 밀리면 그냥 앞에 */
   const spot0 = (g, k, a, l, not, clr) => { const f = PL.fit(k, a, l); if (PL.free(g, k, f.a, f.l, not) && clr(g, k, f.a, f.l)) return f; let b = null, bd = 1e9; const side = K[k].zone === 'side', ls = side ? [1, -1] : [0, -0.36, 0.36, -0.64, 0.64, -0.92, 0.92], A = side ? [PL.A0, PL.A1] : [PL.L0, PL.L1]; for (let x = A[0]; x <= A[1]; x += 5) for (const y of ls.concat(side ? [] : [f.l])) { const q = PL.fit(k, x, y); if (!PL.free(g, k, q.a, q.l, not) || !clr(g, k, q.a, q.l)) continue; const d = Math.hypot(q.a - f.a, (q.l - f.l) * 60); if (d < bd) { bd = d; b = q; } } return b; };
   G.plFull = function (k) { const q = K[k]; return !!q && (this.wave < q.from || this.item(k) >= q.max + (q.up && this.has('zp10') ? 1 : 0) || !PL.spot(this, k, q.a, q.zone === 'side' ? 1 : 0)); };   /* 상점 후보에서 뺌: 아직 이른 웨이브 · 이미 다 가짐 */
-  G.plAdd = function (k) { const q = K[k], L = P(this), n = L.filter(p => p.k === k).length, f = PL.spot(this, k, q.a - (q.zone === 'side' ? 0 : n * 60), q.zone === 'side' ? (L.some(p => p.k === k && p.l > 0) ? -1 : 1) : 0); if (!f) return null; this.plid = (this.plid || 0) + 1; const p = { id: 'p' + this.plid, k, a: f.a, l: f.l, u: null, brk: 0 }; L.push(p); this.emit({ t: 'pladd', p: p.id, k }); return p; };
+  /* 나무탑의 빈자리(왼쪽 아래 · 위 · 오른쪽 아래 · 위 가운데 다른 탑이 없는 곳). not = 지금 들고 있는 탑 */
+  PL.open = (g, not) => { const r = []; for (const s of [-1, 1]) for (const a of PL.PADS) if (PL.free(g, 'tower', a, s * PL.SIDE, not)) r.push({ a, l: s * PL.SIDE }); return r; };
+  G.plAdd = function (k, at) { const q = K[k], L = P(this), n = L.filter(p => p.k === k).length, f = at ? (PL.free(this, k, at.a, at.l) ? PL.fit(k, at.a, at.l) : null) : PL.spot(this, k, q.a - (q.zone === 'side' ? 0 : n * 60), q.zone === 'side' ? (L.some(p => p.k === k && p.l > 0) ? -1 : 1) : 0); if (!f) return null; this.plid = (this.plid || 0) + 1; const p = { id: 'p' + this.plid, k, a: f.a, l: f.l, u: null, brk: 0 }; L.push(p); this.emit({ t: 'pladd', p: p.id, k }); return p; };
   G.plOf = function (id) { return P(this).find(p => p.id === id); };
-  G.plMove = function (id, a, l) { if (this.phase !== 'prep') return false; const p = this.plOf(id); if (!p) return false; const f = PL.spot(this, p.k, a, l, id); if (!f) return false; p.a = f.a; p.l = f.l; const u = p.u && this.unit(p.u); if (u) u.pos = { a: p.a, l: p.l }; return true; };
+  G.plMove = function (id, a, l) { if (this.phase !== 'prep') return false; const p = this.plOf(id); if (!p) return false; let f; if (K[p.k].zone === 'side') { f = PL.fit(p.k, a, l); if (!PL.free(this, p.k, f.a, f.l, id)) return false; } else f = PL.spot(this, p.k, a, l, id); if (!f) return false;   /* 나무탑: 찬 자리면 안 옮김(다른 빈자리로 저절로 가지 않음) */ p.a = f.a; p.l = f.l; const u = p.u && this.unit(p.u); if (u) u.pos = { a: p.a, l: p.l }; return true; };
   G.towerOf = function (u) { return u && u.tw ? this.plOf(u.tw) : null; };
   G.plOff = function (u) { const p = P(this).find(q => q.u === u.id); if (p) p.u = null; u.tw = 0; };
   G.mount = function (uid, pid) { if (this.phase !== 'prep') return false; const u = this.unit(uid), p = this.plOf(pid); if (!u || !p || p.k !== 'tower') return false; if (p.u === uid) return true; const v = p.u && this.unit(p.u), was = this.towerOf(u), old = { a: u.pos.a, l: u.pos.l }; if (v) this.plOff(v); this.plOff(u);
     if (v) { if (was) { was.u = v.id; v.tw = was.id; v.pos = { a: was.a, l: was.l }; } else { v.pos = { a: cl(old.a, D.PLACE_MIN, D.PLACE_MAX), l: cl(old.l, -1, 1) }; } } p.u = uid; u.tw = pid; u.pos = { a: p.a, l: p.l }; this.emit({ t: 'plup', p: pid, u: uid }); return true; };
   /* 봇 · 자동: 빈 탑에 가장 센 원거리 유닛 */
   G.plAuto = function () { for (const p of P(this)) if (p.k === 'tower' && !(p.u && this.unit(p.u))) { let b = null, bv = 0; for (const u of this.units) { if (u.tw) continue; const s = this.stats(u); if (s.rng >= 100 && s.atk * s.as > bv) { bv = s.atk * s.as; b = u; } } if (b) this.mount(b.id, p.id); } };
-  W('buy', function (o, a) { const k = this.shop && this.shop.items[a[0]]; if (k && K[k] && this.plFull(k)) return false; const r = o.apply(this, a); if (r && K[k]) { this.plAdd(k); this.stat.put = (this.stat.put || 0) + 1; } return r; });
+  W('buy', function (o, a) { const k = this.shop && this.shop.items[a[0]]; if (k && K[k] && (this.plFull(k) || (a[1] && !PL.free(this, k, a[1].a, a[1].l)))) return false; const r = o.apply(this, a); if (r && K[k]) { this.plAdd(k, a[1]);   /* a[1] = 손으로 고른 자리 {a, l} */ this.stat.put = (this.stat.put || 0) + 1; } return r; });
   W('moveUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw && this.phase === 'prep') this.plOff(u); return o.apply(this, a); });
   W('removeUnit', function (o, a) { const u = this.unit(a[0]); if (u && u.tw) this.plOff(u); return o.apply(this, a); });
   /* v8.02까지 저장한 판의 탑 · 넓은 물건도 새 자리(받침 · 길 폭)에 맞춤 */
