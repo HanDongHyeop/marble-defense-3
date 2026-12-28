@@ -16,9 +16,13 @@
   const quiet = r => { if (r && r.catch) r.catch(() => { }); };
   const ramp = (p, v, t) => { const a = ac.currentTime; if (p.setTargetAtTime) { if (p.cancelScheduledValues) p.cancelScheduledValues(a); p.setTargetAtTime(v, a, Math.max(0.01, t / 3)); } else p.value = v; };
   const node = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+  /* v8.21 파일만 미리 받기: 로비가 뜬 뒤 효과음 69개(0.6MB) → 로비 곡. 전에는 첫 터치 뒤에야 받기 시작해 느린 통신에서 첫 단추 · 첫 굴림 소리가 빠졌음. 소리로 푸는 일은 전처럼 첫 터치 때(아이폰 규칙) */
+  const RAW = {}, get = n => fetch('sfx/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }), bytes = n => { const r = RAW[n]; delete RAW[n]; return r ? r.catch(() => get(n)) : get(n); };
+  function pre() { if (!/^https?:$/.test(location.protocol) || !(window.AudioContext || window.webkitAudioContext)) return; if (!(window.S5 && window.S5.uiOK)) return void setTimeout(pre, 300); const L = []; for (const n of N) L.push(...files(n)); L.push('bgm_lobby'); const next = () => { if (ready || !L.length) return; const n = L.shift(); (RAW[n] = get(n)).then(next, () => { delete RAW[n]; next(); }); }; for (let i = 0; i < 4; i++) next(); }
+  setTimeout(pre, 300);
   /* ── 배경음: 화면이 바뀌면 앞 곡이 0.9초에 잦아드는 동안 새 곡이 1.4초에 걸쳐 스며듦. 새 곡이 아직 안 왔으면 앞 곡을 그대로 이어 둠. 메모리에는 두 곡까지만. */
-  function song(n) { const s = songs[n] || (songs[n] = { t: 0 }); s.t = performance.now(); if (s.buf || s.busy || performance.now() < (s.no || 0)) return s; s.busy = true;
-    fetch('sfx/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((y, x) => ac.decodeAudioData(b, y, x))).then(b => { s.buf = b; s.busy = false; for (const k of Object.keys(songs).filter(k => songs[k].buf && k !== n && !(now && now.n === k)).sort((a, b) => songs[b].t - songs[a].t).slice(now && now.n !== n ? 0 : 1)) delete songs[k]; bgm(); }).catch(() => { s.busy = false; s.no = performance.now() + 4000; }); return s; }
+  function song(n) { const s = songs[n] || (songs[n] = { t: 0 }); s.t = performance.now(); if (s.buf || s.busy || performance.now() < (s.no || 0)) return s; if (now && window.P5 && window.P5.hold) return s;   /* 첫 화면 그림을 받는 동안 새 곡(1MB)은 잠깐 미룸 */ s.busy = true;
+    bytes(n).then(b => new Promise((y, x) => ac.decodeAudioData(b, y, x))).then(b => { s.buf = b; s.busy = false; for (const k of Object.keys(songs).filter(k => songs[k].buf && k !== n && !(now && now.n === k)).sort((a, b) => songs[b].t - songs[a].t).slice(now && now.n !== n ? 0 : 1)) delete songs[k]; bgm(); }).catch(() => { s.busy = false; s.no = performance.now() + 4000; }); return s; }
   function stopSong(sec) { if (!now) return; const o = now; now = null; ramp(o.g.gain, 0, sec); try { o.s.stop(ac.currentTime + sec * 1.6); } catch (e) { } }
   function bgm(n) {
     if (n !== undefined) want = n; if (!ready) return; const t = on ? want : null;
@@ -36,7 +40,7 @@
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { retry = 0; wake(); return; } if (ac) { try { quiet(ac.suspend()); } catch (e) { } } if (bg) bg.pause(); });
   addEventListener('pageshow', () => { if (ready) wake(); });
   const files = n => [n].concat(Array.from({ length: (ALT[n] || 1) - 1 }, (_, i) => n + '_' + (i + 2)));
-  const load = (n, k) => fetch('sfx/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => { bufs[n] = buf; }).catch(() => { if (k < 4) setTimeout(() => load(n, k + 1), 3000 * (k + 1)); });   /* lost on a short network cut = ask again */
+  const load = (n, k) => bytes(n).then(b => new Promise((res, rej) => ac.decodeAudioData(b, res, rej))).then(buf => { bufs[n] = buf; }).catch(() => { if (k < 4) setTimeout(() => load(n, k + 1), 3000 * (k + 1)); });   /* lost on a short network cut = ask again */
   function init() {
     if (ready) { wake(); return; } ready = true;
     const AC = window.AudioContext || window.webkitAudioContext;
