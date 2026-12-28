@@ -570,15 +570,15 @@
      ic = 아이콘(img/i/c_<ic>.png — 카드 판 코어 그림을 같이 씀) · r = Slotbound 등급(C 흔함 · U 고급 · R 희귀 · L 전설) · sb = Slotbound 원래 이름 */
   const V55 = { tree: D.DICE_TREE, tcore: D.DICE_TREE_CORE, nodes: Object.fromEntries(Object.keys(D.CORE).filter(k => D.CORE[k].dice && D.CORE[k].node).map(k => [k, D.CORE[k].node])), names: { dback: [D.CORE.dback.name, D.CORE.dback.d], dgold: [D.CORE.dgold.name, D.CORE.dgold.d] } };   /* v7.55 값(되돌리기 · 옛 시험용 = D.setEco2(0)) */
   Object.assign(D.CORE, {
-    crown:  { name: '낡은 왕관', d: '고른 그림이 5% 더 자주 나옴 · 언제든 바꿈', dice: 1, ic: 'rich', r: 'C', sb: '낡은 왕관' },
+    nshield:{ name: '부서진 방패', d: '웨이브 꽝마다 맨 앞 유닛에 보호막 12%(4번까지)', dice: 1, r: 'C', sb: '우리 것' },   /* 2026-12-28 오너 아이템 52: 낡은 왕관 · 혈통의 인장 · 메아리 등불(계열 쏠림)을 빼고 새 셋 */
     rewind: { name: '되감는 시계', d: '꽝이면 다음 굴림 값 −3', dice: 1, ic: 'refund', r: 'U', sb: '되감는 시계' },
     bell:   { name: '뒤틀린 방울', d: '웨이브 첫 굴림이 꽝이면 다음 굴림 공짜', dice: 1, ic: 'first', r: 'C', sb: '뒤틀린 방울' },
     tail:   { name: '욕심쟁이 꼬리', d: '웨이브 세 번째 굴림이 꽝이면 공짜로 다시(최대 2번)', dice: 1, ic: 'freshen', r: 'C', sb: '욕심쟁이 꼬리' },
     cherry: { name: '쌍둥이 체리', d: '첫 굴림이 꽝이면 39%로 오른쪽이 왼쪽 그림으로', dice: 1, ic: 'four', r: 'U', sb: '쌍둥이 체리' },
     seed:   { name: '조커의 씨앗', d: '굴림마다 4.5%로 주사위 하나가 조커(아무 그림)', dice: 1, ic: 'joker', r: 'U', sb: '조커의 씨앗' },
     torn:   { name: '찢어진 쪽지', d: '여섯 번째 굴림마다 조커 1개가 꼭 나옴', dice: 1, ic: 'regular', r: 'U', sb: '찢어진 쪽지' },
-    seal:   { name: '혈통의 인장', d: '웨이브 첫 흡수 뒤 다음 굴림은 그 계열 3배', dice: 1, ic: 'amp', r: 'U', sb: '혈통의 인장' },
-    echo:   { name: '메아리 등불', d: '바로 전에 소환한 계열로 다시 소환하면 1명 더', dice: 1, ic: 'twin', r: 'U', sb: '메아리 등불' },
+    nchair: { name: '빈 의자', d: '빈 유닛 자리마다 모두 공격 · 생명 +8%(2자리까지)', dice: 1, r: 'U', sb: '우리 것' },
+    nmedal: { name: '세 겹 메달', d: '잭팟마다 판 내내 모두 공격 · 생명 +3%(5개까지)', dice: 1, r: 'U', sb: '우리 것' },
     leaf:   { name: '양분의 잎', d: '웨이브 첫 흡수 뒤 다음 굴림 값 절반', dice: 1, ic: 'noblank', r: 'C', sb: '양분의 잎' },
     mirror: { name: '다중의 거울', d: '꽝이면 정수 +1(웨이브마다 한 번)', dice: 1, ic: 'triple', r: 'C', sb: '다중의 거울' },
     ban:    { name: '금지 도장', d: '지금 그림 하나를 다음 굴림에서 뺌(웨이브 1번)', dice: 1, ic: 'picky', r: 'C', sb: '금지 도장' },
@@ -594,11 +594,14 @@
     candle: { name: '광대의 촛불', d: '넛지 주사위에 조커 면 · 적중 +20%p(최대 85%)', dice: 1, r: 'R', sb: '광대의 촛불' },
     crest:  { name: '황금 문장', d: '넛지로 소환하면 포인트 그대로(웨이브마다 한 번)', dice: 1, r: 'R', sb: '황금 문장' },
   });
-  for (const k of ['crown', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'seal', 'echo', 'leaf', 'mirror', 'ban', 'tooth', 'grail', 'black', 'anvil', 'smile', 'wild', 'fang', 'torch', 'recoil', 'candle', 'crest']) D.CORE[k].v56 = 1;   /* 새 경제(DICE_ECO2)에서만 나오는 코어 */
+  for (const k of ['nshield', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'nchair', 'nmedal', 'leaf', 'mirror', 'ban', 'tooth', 'grail', 'black', 'anvil', 'smile', 'wild', 'fang', 'torch', 'recoil', 'candle', 'crest']) D.CORE[k].v56 = 1;   /* 새 경제(DICE_ECO2)에서만 나오는 코어 */
   D.CORE.dback.name = '예비 전지'; D.CORE.dback.r = 'C'; D.CORE.dback.sb = '예비 전지';
   D.CORE.dgold.name = '황금 레버'; D.CORE.dgold.d = '다섯 번째 굴림마다 그 굴림 유닛 등급 +1'; D.CORE.dgold.r = 'L'; D.CORE.dgold.sb = '황금 레버';
   /* 판 시작부터 나오는 것(Slotbound '초반부터' 15종 중 13) · 트리 코어 구역 12칸이 여는 것(Slotbound 코어 구역 해금 순서 · 값 비슷하게) */
-  D.DICE_CORE_POOL = ['crown', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'seal', 'echo', 'leaf', 'mirror', 'ban', 'dback'];
+  D.CORE_OLD = { crown: 'nmedal', seal: 'nchair', echo: 'nshield' };   /* 옛 저장의 코어 → 새 코어 */
+  D.NSH = [12, 4]; D.NCH = [8, 2]; D.NMD = [4, 5];   /* 새 코어 값: 부서진 방패 [보호막 %, 꽝 수] · 빈 의자 [%, 자리] · 세 겹 메달 [%, 개수] */
+  D.CORE.nshield.d = `웨이브 꽝마다 맨 앞 유닛에 보호막 ${D.NSH[0]}%(${D.NSH[1]}번까지)`; D.CORE.nchair.d = `빈 유닛 자리마다 모두 공격 · 생명 +${D.NCH[0]}%(${D.NCH[1]}자리까지)`; D.CORE.nmedal.d = `잭팟마다 판 내내 모두 공격 · 생명 +${D.NMD[0]}%(${D.NMD[1]}개까지)`;   /* 글은 값에서 */
+  D.DICE_CORE_POOL = ['nshield', 'rewind', 'bell', 'tail', 'cherry', 'seed', 'torn', 'nchair', 'nmedal', 'leaf', 'mirror', 'ban', 'dback'];
   D.DICE_TREE_CORE = { c_freshen: 'tooth', c_joker: 'grail', c_peekone: 'black', c_golden: 'anvil', c_picky: 'smile', c_refund: 'recoil', c_amp: 'torch', c_four: 'fang', c_rich: 'wild', c_feat: 'candle', c_lastfree: 'dgold', c_triple: 'crest' };
   for (const k in D.CORE) if (D.CORE[k].dice) delete D.CORE[k].node;
   for (const id in D.DICE_TREE_CORE) { D.CORE[D.DICE_TREE_CORE[id]].node = id; D.DICE_CORE_POOL.push(D.DICE_TREE_CORE[id]); }

@@ -90,6 +90,7 @@
       const pp = (i, j) => fams.reduce((s, f) => s + (S[i][f] || 0) * (S[j][f] || 0), 0);
       const PR = [[0, 1], [0, 2], [1, 2]], w2 = PR.map(([i, j]) => pp(i, j)), m2 = 6 * w2.reduce((a, b) => a + b, 0) / 3;
       const w3 = fams.map(f => (S[0][f] || 0) * (S[1][f] || 0) * (S[2][f] || 0)), m3 = 36 * w3.reduce((a, b) => a + b, 0);
+      if (P.NORM) { P = Object.assign({}, P, { PAIR4: P.PAIR4 / (m2 || 1), JACK4: P.JACK4 / (m3 || 1) }); }   /* 2026-12-28 계열 주사위: 소환 횟수(2개 일치 · 잭팟)는 기본 주사위와 똑같게 두고 어느 계열이 나오는지만 바꿈 */
       const pJ = Math.min(cap, (P.JACK4 || 0) * m3), pP = Math.min(Math.max(0, 0.95 - pJ), (P.PAIR4 || 0) * m2);
       const wpick = (items, ws) => { const t = ws.reduce((a, b) => a + b, 0); if (!(t > 0)) return null; let r = rng() * t; for (let k = 0; k < items.length; k++) { r -= ws[k]; if (r < 0) return items[k]; } return items[items.length - 1]; };
       const faceOf = (i, ok) => { let a = idxOf(dice[i], ok); if (!a.length) a = idxOf(dice[i], () => true); return pick(a, rng); };
@@ -107,7 +108,7 @@
     nudge4(fr, nfaces, P, rng) {
       const m = match(fr); if (m.n >= 3) return null;
       const T = m.n === 2 ? [m.fam] : [...new Set(fr)], S = DiceRule.share(nfaces), cap = P.CAP == null ? 0.85 : P.CAP;
-      const sh = T.reduce((s, f) => s + (S[f] || 0), 0), base = T.length / 6, p = Math.min(cap, (m.n === 2 ? P.NPAIR : P.NNONE) * (base ? sh / base : 0));
+      const sh = T.reduce((s, f) => s + (S[f] || 0), 0), base = T.length / 6, p = Math.min(cap, (m.n === 2 ? P.NPAIR : P.NNONE) * (P.NORM ? 1 : base ? sh / base : 0));
       let hit = rng() < p, a = idxOf(nfaces, x => hit === T.includes(x)); if (!a.length) { hit = !hit; a = idxOf(nfaces, x => hit === T.includes(x)); }
       const j = pick(a, rng), f = nfaces[j], fr4 = fr.concat([f]), m4 = match(fr4);
       const add = hit ? (m.n === 2 ? (P.TRIPLE - P.PAIR) : P.PAIR) : 0;

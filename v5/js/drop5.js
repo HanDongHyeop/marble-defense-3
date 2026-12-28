@@ -15,7 +15,7 @@
   X.itemBack = (g, k) => { const n = g.item(k); return n ? Math.ceil(D.ITEM[k].p * n * X.back) : 0; };
   P.canDrop = function () { return X.on && this.phase === 'prep'; };
   P.dropCore = function (k) { const i = this.cores.indexOf(k); if (!this.canDrop() || i < 0) return false; this.cores.splice(i, 1);
-    if (k === 'grail') this.grail = 0; if (k === 'crown') this.crownFam = null; if (k === 'ban') this.banNext = null; if (k === 'seal') this.sealNext = null; if (k === 'leaf') this.halfNext = false; if (k === 'rewind') this.cdisc = 0;   /* 그 코어가 걸어 둔 것도 함께 */
+    if (k === 'grail') this.grail = 0; if (k === 'ban') this.banNext = null; if (k === 'nmedal') this.medals = 0; if (k === 'leaf') this.halfNext = false; if (k === 'rewind') this.cdisc = 0;   /* 그 코어가 걸어 둔 것도 함께 */
     this.ess += X.core; this.emit({ t: 'drop', core: k, v: X.core }); return true; };
   P.dropItem = function (k) { const n = this.item(k); if (!this.canDrop() || !n) return false; const v = X.itemBack(this, k);
     if (D.PL && D.PL.K && D.PL.K[k] && this.places) { const L = this.places.filter(p => p.k === k); this.places = this.places.filter(p => p.k !== k); for (const p of L) { const u = p.u && this.unit(p.u); if (!u) continue; u.tw = 0; const s = this.freeSpot(D.baseStats(u.fam, u.g, u.star, u.br)[3] < 100); u.pos = { a: s.a, l: s.l }; this.unstack(u); this.emit({ t: 'dropoff', u: u.id, a: p.a, l: p.l }); } }

@@ -14,7 +14,7 @@
   X.fight = c => !!c && /^(start|easy|hard|mid|boss)$/.test(c.k);
   X.next = (mp, id) => { const c = mp.cells[id]; if (!c) return []; const at = (q, y) => y >= X.TOP ? mp.cells.B : mp.cells[q + y], L = c.c === 'C' ? [at('L', c.y + 0.5), at('C', c.y + 1), at('R', c.y + 0.5)] : c.c === 'L' ? [at('L', c.y + 1), at('C', c.y + 0.5)] : c.c === 'R' ? [at('C', c.y + 0.5), at('R', c.y + 1)] : []; return [...new Set(L.filter(q => q && q.k !== 'void' && (q.id !== 'B' || c.y >= 7)))].map(q => q.id); };
   /* 지도 만들기: 뼈대는 같고 씨앗(지도 번호)마다 빈 칸 · 옆길의 어려운 칸 · 쉼터 자리 · 코어 · 전투가 바뀐다. 규칙에 안 맞으면 다음 씨앗으로 */
-  X.core = (r, meta, used, lend) => { const ok = k => D.CORE[k] && !used.includes(k) && (!D.CORE[k].node || (meta || {})[D.CORE[k].node]) && !(lend && ['crown', 'ban', 'seal', 'echo', 'grail', 'leaf'].includes(k)), L = D.DICE_CORE_POOL.filter(ok); const k = L[(r() * L.length) | 0] || null; if (k) used.push(k); return k; };
+  X.core = (r, meta, used, lend) => { const ok = k => D.CORE[k] && !used.includes(k) && (!D.CORE[k].node || (meta || {})[D.CORE[k].node]) && !(lend && ['ban', 'grail', 'leaf', 'nmedal'].includes(k)), L = D.DICE_CORE_POOL.filter(ok); const k = L[(r() * L.length) | 0] || null; if (k) used.push(k); return k; };
   X.make = (n, meta) => { for (let t = 0; t < 40; t++) { const mp = build(n, meta, t); if (!X.bad(mp)) return mp; } return build(1, meta, 0); };
   function build(n, meta, t) { const r = rng(n * 613 + t * 97 + 29), cells = {}, used = [], pk = L => L[(r() * L.length) | 0], put = (c, y, k, o) => { const id = c === 'B' ? 'B' : c + y; return cells[id] = Object.assign({ id, c, y, k }, o); };
     const s = r() < 0.5 ? 'L' : 'R', z = s === 'L' ? 'R' : 'L', sw = r() < 0.5;
