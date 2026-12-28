@@ -516,6 +516,7 @@
       if (tr.includes('광역')) for (const o of this.near(tg, 60)) this.hurtM(u, o, base * 0.5 * sp, 'aoe');
       if (tr.includes('관통탄')) { const o = this.mons.filter(o => !o.dead && o !== tg && o.x >= tg.x).sort((a, b) => a.x - b.x)[0]; if (o) this.hurtM(u, o, base * 0.6); }
       if (tr.includes('감전')) for (const o of this.near(tg, 140).slice(0, 2)) { this.hurtM(u, o, base * 0.4 * sp, 'bolt'); this.emit({ t: 'arc', a: tg.id, b: o.id }); }
+      { const j = D.SPLASH && D.SPLASH[u.fam + '.' + u.g]; if (j) for (const o of this.near(tg, j[2]).sort((a, b) => this.dist(a, tg) - this.dist(b, tg)).slice(0, j[1])) { this.hurtM(u, o, base * j[0] * sp, 'bolt'); this.emit({ t: 'arc', a: tg.id, b: o.id }); } }   /* 2026-12-28 폭풍 희귀의 튀는 번개 */
       if (tr.includes('빙결타') && this.rnd() < 0.15) tg.stun = Math.max(tg.stun, tg.boss ? 0.3 : 0.8);
       if (tr.includes('몰아치기') && this.rnd() < 0.2) this.hurtM(u, tg, base * 0.8);
       let v;
