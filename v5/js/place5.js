@@ -17,12 +17,12 @@
   const PL = D.PL = root.PLACE5 = { on: !off, K, PADS: [178, 308], SIDE: 1.15, VIS: WD > 1 ? 1.87 : 2.06, A0: 140, A1: 330, L0: 60, L1: 470, LMAX: 0.92, back: 80 };
   if (off) return;
   Object.assign(D.ITEM, {
-    tower: { name: '나무탑', d: '길옆 네 자리에 놓음 · 유닛을 올리면 사거리 1.5배, 탑이 대신 맞음', p: 5, pl: 1 },
-    mine:  { name: '지뢰', d: '길에 놓음 · 적이 밟으면 큰 폭발(둘레의 아군도 다침)', p: 4, pl: 1 },
-    thorn: { name: '가시넝쿨', d: '길에 놓음 · 위에 있는 적이 계속 피해를 받음', p: 3, pl: 1 },
-    mud:   { name: '진흙탕', d: '길에 놓음 · 위에 있는 적이 45% 느려짐', p: 3, pl: 1 },
-    doll:  { name: '허수아비', d: '길에 놓음 · 가까운 적이 먼저 때림', p: 4, pl: 1 }
-  });
+    tower: { name: '나무탑', d: '길옆 네 자리에 놓음 · 유닛을 올리면 사거리 1.5배, 탑이 대신 맞음', r: 3, g: 'tower', pl: 1 },
+    mine:  { name: '지뢰', d: '길에 놓음 · 적이 밟으면 큰 폭발(둘레의 아군도 다침)', r: 2, g: 'mine', pl: 1 },
+    thorn: { name: '가시넝쿨', d: '길에 놓음 · 위에 있는 적이 계속 피해를 받음', r: 1, g: 'dot', pl: 1 },
+    mud:   { name: '진흙탕', d: '길에 놓음 · 위에 있는 적이 45% 느려짐', r: 1, g: 'stop', pl: 1 },
+    doll:  { name: '허수아비', d: '길에 놓음 · 가까운 적이 먼저 때림', r: 2, g: 'doll', pl: 1 }
+  }); D.itemFin();
   const G = Game.prototype, W = (k, fn) => { const o = G[k]; G[k] = function (...a) { return fn.call(this, o, a); }; };
   const P = g => g.places || (g.places = []), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   /* 놓을 수 있는 자리로 맞춤 */

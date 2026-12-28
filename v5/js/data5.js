@@ -249,22 +249,30 @@
     triple: { name: '올 유닛', d: '한 판에서 고른 칸이 전부 유닛이면 정수 +1' },
   };
   // 상점 아이템(정수 · 2웨이브마다 3개 진열 · 전투에서 알아서 작동)
+  /* 2026-12-28 오후 오너 확정(아이템 53): 같은 효과는 물건 하나 + 단계 · 등급 4가지(값은 등급마다 고정) · 한 진열에 같은 묶음 하나만.
+     r = 등급(0 일반 · 1 고급 · 2 희귀 · 3 전설) · g = 효과 묶음 · v = 단계마다의 값(가진 개수 = 단계) · d의 # 자리에 그 값. 숫돌은 굳은 주먹에 합침(옛 저장은 D.fixItems) */
+  D.IT_P = [2, 3, 4, 5];
   D.ITEM = {
-    whet:  { name: '숫돌', d: '모든 아군 공격력 +10%', p: 4 }, armor: { name: '가죽 갑옷', d: '모든 아군 생명력 +15%', p: 4 },
-    metro: { name: '메트로놈', d: '모든 아군 공속 +8%', p: 4 }, scope: { name: '망원경', d: '원거리 아군 사거리 +30', p: 3 },
-    medkit:{ name: '구급상자', d: '전투 중 1초마다 생명력 1% 회복', p: 4 }, flag: { name: '깃발', d: '맨 앞 칸 아군이 받는 피해 −15%', p: 3 },
-    trap:  { name: '덫', d: '적이 모두 나오면 전원 2.5초 멈춤 · 전투마다 한 번', p: 3 }, piggy: { name: '저금통', d: '웨이브 보상 골드 +5', p: 3 },
-    horn:  { name: '확성기', d: '흔적 효과 +20%', p: 5 }, reserve: { name: '예비 병력', d: '유닛 한도 +1', p: 6 },
-    charm: { name: '부적', d: '목숨 +1', p: 3 }, powder: { name: '화약', d: '번지는 피해 +30%', p: 4 },
-    // v5.5: 아이템 6종
-    drum:  { name: '전투 북', d: '전투 시작 6초 동안 공속 +25%', p: 4 }, aegis: { name: '수호 결계', d: '전투 시작 5초 동안 받는 피해 −30%', p: 4 },
-    boots: { name: '날개 장화', d: '아군 이동 속도 +25%', p: 3 }, crown: { name: '왕관', d: '2성 이상 아군 공격력 +12%', p: 5 },
-    bell:  { name: '사냥 종', d: '보스에게 주는 피해 +20%', p: 4 }, venom: { name: '독병', d: '모든 공격이 3초 화상(공격력의 10%)', p: 5 },
-    // v6.53 B-106 첫 묶음: 싼 아이템 6종(트리 없이 처음부터 진열 — 새 계정 진열이 늘 같던 문제). 원작 아이템을 우리 규칙에 맞게 바꿈(autodev/log/item_compare_20261210.md)
-    rust:  { name: '톱니 단검', d: '근접 아군이 적을 처음 벨 때 3초 동안 매초 공격력 20% 피해', p: 2 }, buckler: { name: '나무 방패', d: '전투 시작 때 모든 아군 최대 생명력 8% 보호막', p: 2 },
-    bandage: { name: '붕대', d: '전투마다 한 번, 생명력 30% 아래로 떨어진 아군 20% 회복', p: 2 }, bowstr: { name: '팽팽한 시위', d: '원거리 아군 공격력 +45%, 공속 −25%', p: 4 },
-    fist:  { name: '굳은 주먹', d: '모든 아군 공격력 +6%', p: 2 }, snare: { name: '올가미', d: '걸어오는 적을 처음 때리면 0.8초 묶음', p: 2 },
+    fist:  { name: '굳은 주먹', d: '모든 아군 공격력 +#%', r: 0, g: 'atk', v: [6, 9, 12] }, buckler: { name: '나무 방패', d: '전투 시작 때 모든 아군 최대 생명력 #% 보호막', r: 0, g: 'def', v: [8, 14, 20] },
+    bandage: { name: '붕대', d: '전투마다 #번, 생명력 30% 아래로 떨어진 아군 20% 회복', r: 0, g: 'heal', v: [1, 2, 3] }, snare: { name: '올가미', d: '걸어오는 적을 처음 때리면 #초 묶음', r: 0, g: 'stop', v: [0.8, 1.4, 2] },
+    rust:  { name: '톱니 단검', d: '근접 아군이 적을 처음 벨 때 3초 동안 매초 공격력 #% 피해', r: 0, g: 'dot', v: [20, 35, 50] },
+    scope: { name: '망원경', d: '원거리 아군 사거리 +#', r: 1, g: 'rng', v: [30, 45, 60] }, flag: { name: '깃발', d: '맨 앞 칸 아군이 받는 피해 −#%', r: 1, g: 'def', v: [15, 25, 35] },
+    trap:  { name: '덫', d: '적이 모두 나오면 전원 #초 멈춤 · 전투마다 한 번', r: 1, g: 'stop', v: [2.5, 3.5, 4.5] }, piggy: { name: '저금통', d: '웨이브 보상 골드 +#', r: 1, g: 'gold', v: [5, 10, 15] },
+    charm: { name: '부적', d: '목숨 +1', r: 1, g: 'life', v: [1, 2, 3] }, boots: { name: '날개 장화', d: '아군 이동 속도 +#%', r: 1, g: 'move', v: [25, 50, 75] },
+    armor: { name: '가죽 갑옷', d: '모든 아군 생명력 +#%', r: 2, g: 'def', v: [18, 35], b: 15 }, metro: { name: '메트로놈', d: '모든 아군 공속 +#%', r: 2, g: 'as', v: [10, 20], b: 8 },
+    medkit:{ name: '구급상자', d: '전투 중 1초마다 생명력 #% 회복', r: 2, g: 'heal', v: [1, 2] }, powder: { name: '화약', d: '번지는 피해 +#%', r: 2, g: 'atk', v: [35, 70], b: 30 },
+    drum:  { name: '전투 북', d: '전투 시작 6초 동안 공속 +#%', r: 2, g: 'as', v: [30, 60], b: 25 }, aegis: { name: '수호 결계', d: '전투 시작 5초 동안 받는 피해 −#%', r: 2, g: 'def', v: [30, 50] },
+    bell:  { name: '사냥 종', d: '보스에게 주는 피해 +#%', r: 2, g: 'atk', v: [25, 50], b: 20 }, bowstr: { name: '팽팽한 시위', d: '원거리 아군 공격력 +#%, 공속 −25%', r: 2, g: 'atk', v: [45, 80] },
+    horn:  { name: '확성기', d: '흔적 효과 +#%', r: 3, g: 'trace', v: [20, 40] }, crown: { name: '왕관', d: '2성 이상 아군 공격력 +#%', r: 3, g: 'atk', v: [16, 32], b: 12 },
+    venom: { name: '독병', d: '모든 공격이 3초 화상(공격력의 #%)', r: 3, g: 'dot', v: [10, 20] }, reserve: { name: '예비 병력', d: '유닛 한도 +#', r: 3, g: 'cap', v: [1, 2] },
   };
+  /* 설명: itemD(k) = 1단계 값 · itemD(k, 2) = 2단계 값 · itemD(k, 2, 1) = 「6→9」(가진 물건의 다음 단계) */
+  D.itemD = (k, lv, from) => { const o = D.ITEM[k], v = o.v; if (!v) return o.dt; if (lv === 'all') return o.dt.replace('#', v.join('/')); const at = n => v[Math.min(v.length, Math.max(1, n)) - 1], a = at(lv || 1), b = from ? at(from) : a; return o.dt.replace('#', b !== a ? b + '→' + a : a); };
+  D.itemFin = () => { for (const k in D.ITEM) { const o = D.ITEM[k]; if (o.dt) continue; o.dt = o.d; o.p = D.IT_P[o.r]; o.d = D.itemD(k, 1); } }; D.itemFin();
+  D.itemMax = k => { const o = D.ITEM[k]; return !o ? 0 : o.v ? o.v.length : 99; };
+  /* 옛 저장: 숫돌 → 굳은 주먹 한 단계(넘치면 값 돌려줌) · 끝 단계보다 많이 가진 것도 값을 돌려줌 */
+  D.fixItems = g => { const n = {}, out = []; for (let k of g.items || []) { if (k === 'whet') { if ((n.fist || 0) < 3) k = 'fist'; else { g.ess += 4; continue; } } if (!D.ITEM[k]) { out.push(k); continue; } n[k] = (n[k] || 0) + 1; if (n[k] > D.itemMax(k)) { n[k]--; g.ess += D.ITEM[k].p; continue; } out.push(k); } g.items = out;
+    const S = g.shop; if (S && S.items.some((k, i) => k === 'whet' || !S.sold[i] && D.ITEM[k] && (n[k] || 0) >= D.itemMax(k))) { const has = S.items.map(k => D.ITEM[k] && D.ITEM[k].g), L = Object.keys(D.ITEM).filter(k => { const o = D.ITEM[k]; return !o.pl && !o.node && !has.includes(o.g) && !(n[k] >= D.itemMax(k)); }); S.items = S.items.map((k, i) => k === 'whet' || !S.sold[i] && D.ITEM[k] && (n[k] || 0) >= D.itemMax(k) ? L.shift() || 'fist' : k); } return g; };
   // 판 밖 트리(기원석). req = 먼저 열어야 하는 것
   // 등급 확률(%) = [열기, 연구 Ⅰ, 연구 Ⅱ] — 2026-12-02 오너 지시: 판 안의 '희귀도 올리기'를 없애고 판 밖 트리의 연구로(슬롯바운드처럼 · 오래 모으는 성장)
   D.G_RES = [null, [9, 12, 15, 18], [3, 4.5, 6, 7.5], [0.9, 1.3, 1.8, 2.4], [0.25, 0.4, 0.6, 0.9]];   /* 넷째 값 = 연구 Ⅲ(v6.11 · 보통/어려움 클리어 조건) */

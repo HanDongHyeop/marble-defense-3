@@ -16,7 +16,8 @@
     }
     has(n) { return !!this.meta[n]; }
     core(k) { return this.cores.includes(k); }
-    item(k) { return this.items.filter(x => x === k).length; }
+    item(k) { return this.items.filter(x => x === k).length; }   /* 가진 개수 = 단계 */
+    iv(k) { const n = this.item(k), v = n && D.ITEM[k] && D.ITEM[k].v; return v ? v[Math.min(n, v.length) - 1] / (D.ITEM[k].b || v[0]) : n; }   /* 단계의 세기 — 아래 수식에 적힌 값(b, 없으면 1단계 값)을 1로 봄 */
     get cap() { return D.CAP0 + (this.has('cap1') ? 1 : 0) + (this.has('cap2') ? 1 : 0) + (this.has('cap3') ? 1 : 0) + this.item('reserve'); }
     emit(e) { if (!this.headless) this.ev.push(e); }
     pick(a) { return a[(this.rnd() * a.length) | 0]; }
@@ -392,14 +393,14 @@
     stats(u) {
       const b = D.baseStats(u.fam, u.g, u.star, u.br), m = D.lvMul(u.lv, u.star, u.g); let hp = b[0] * m[0], atk = b[1] * m[1], as = b[2] * m[2], rng = b[3];
       { const ml = Math.min(D.MAST.max, +this.meta['m_' + u.fam] || 0); if (ml) { hp *= 1 + D.MAST.v * ml; atk *= 1 + D.MAST.v * ml; } }   /* 계열 숙련 */
-      hp *= 1 + 0.15 * this.item('armor'); atk *= 1 + 0.1 * this.item('whet') + 0.06 * this.item('fist'); if (rng >= 100 && this.item('bowstr')) { atk *= 1 + 0.45 * this.item('bowstr'); as *= Math.pow(0.75, this.item('bowstr')); } if (u.star >= 2) atk *= 1 + 0.12 * this.item('crown'); as *= 1 + 0.08 * this.item('metro'); if (rng >= 100) rng += 30 * this.item('scope');
+      hp *= 1 + 0.15 * this.iv('armor'); atk *= 1 + 0.06 * this.iv('fist'); if (rng >= 100 && this.item('bowstr')) { atk *= 1 + 0.45 * this.iv('bowstr'); as *= 0.75; } if (u.star >= 2) atk *= 1 + 0.12 * this.iv('crown'); as *= 1 + 0.08 * this.iv('metro'); if (rng >= 100) rng += 30 * this.iv('scope');
       for (const a of u.awake) { const A = D.AWAKE[a]; if (A.k === 'hp') hp *= 1 + A.v; if (A.k === 'atk') atk *= 1 + A.v; if (A.k === 'as') as *= 1 + A.v; if (A.k === 'rng') rng += A.v; }
       if (u.traits.includes('도발')) hp *= 1.15; const p = this.tv(u, '긴 사거리'); if (p) rng += p; if (b[3] <= 85) rng = Math.min(85, rng);   /* 근접 무기는 무기 끝이 닿는 85까지만(그 위는 탄 · 기운을 쓰는 원거리 연출) */
       const F = this.factions(); hp *= 1 + F.guard.v / 100; atk *= 1 + F.charge.v / 100; as *= 1 + F.hunt.v / 100;
       return { hp: Math.round(hp), atk: Math.round(atk * 10) / 10, as: Math.round(as), rng: Math.round(rng) };
     }
     factions() { const c = {}; for (const u of this.units) { const f = D.factionOf(u.fam, u.g, u.star, u.br); if (!f) continue; (c[f] = c[f] || new Set()).add(u.fam + u.g + u.br); } const o = {}; for (const k in D.FACTION) { const n = c[k] ? c[k].size : 0; o[k] = { n, lv: n >= 4 ? 2 : n >= 2 ? 1 : 0, v: n >= 4 ? D.FACTION[k].v[1] : n >= 2 ? D.FACTION[k].v[0] : 0 }; if (!this.has(D.FACTION_NODE[k])) o[k] = { n: 0, lv: 0, v: 0 };   /* 트리에서 연 진영만 */ } return o; }
-    tv(u, k) { const t = u.traces.find(x => x.k === k); return t ? D.TRACE[k].v[t.lv - 1] * (1 + 0.2 * this.item('horn')) : 0; }
+    tv(u, k) { const t = u.traces.find(x => x.k === k); return t ? D.TRACE[k].v[t.lv - 1] * (1 + 0.2 * this.iv('horn')) : 0; }
     absorbInfo(src, dst) {
       const k = D.LINE[src.fam][src.g].tr, ex = dst.traces.find(t => t.k === k), slots = D.TRACE_SLOTS[dst.g], take = D.absorbTake(src.lv, src.g), conv = D.ABS_OLD ? 1 + D.CONV_LV[src.g] : take + 1;   /* v6.73 B-159 먹힌 레벨 반영 */
       return { k, conv, take, kind: ex ? (ex.lv < 5 ? 'same' : 'max') : dst.traces.length < slots ? 'empty' : 'full', lv: ex ? ex.lv : 0 };
@@ -454,9 +455,11 @@
     buyFate(i) { const F = D.FATE[i], f = this.fate[i]; if (!f || f.done || !this.fateOn(i) || !this.has('stand')) return false; f.done = true; f.bought = true; this.fateUp = Math.max(this.fateUp, F.up); this.freeNext = true; this.emit({ t: 'fate', i }); return true; }   /* 스톤 가판대: 기원석 값은 화면(ui5)이 치른다 */
     kind(w) { return D.waveKind(w == null ? this.wave : w); }
     // ───── 상점
-    rollShop() { const all = Object.keys(D.ITEM).filter(k => (!D.ITEM[k].node || this.has(D.ITEM[k].node)) && !(D.ITEM[k].pl && this.plFull(k))), last = (this.shop && this.shop.items) || [], a = [];   /* 트리에서 연 아이템만 */
-      const fresh = all.filter(k => !last.includes(k)), pool = fresh.length >= 3 ? fresh : all;   /* v6.53 B-106: 바로 앞 진열에 있던 것은 다시 안 나옴(후보가 모자랄 때만 허용) — 진열이 늘 같아 보이던 문제 */ while (a.length < 3) a.push(pool.splice((this.rnd() * pool.length) | 0, 1)[0]); this.shop = { items: a, sold: [false, false, false], reroll: this.has('sreroll') ? 0 : 1 }; }
-    buy(i) { const S = this.shop; if (!S || S.sold[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 1; this.emit({ t: 'item', k }); return true; }
+    rollShop() { const ok = k => { const o = D.ITEM[k]; return (!o.node || this.has(o.node)) && !(o.pl && this.plFull(k)) && this.item(k) < D.itemMax(k); }, all = Object.keys(D.ITEM).filter(ok), last = (this.shop && this.shop.items) || [], a = [];   /* 트리에서 연 아이템만 · 끝 단계까지 산 물건은 안 나옴 */
+      /* v6.53 B-106: 바로 앞 진열에 있던 것은 다시 안 나옴(후보가 모자랄 때만 허용) · 2026-12-28 오너: 한 진열에 같은 효과 묶음(g)은 하나만 */
+      const free = L => L.filter(k => !a.some(q => q === k || D.ITEM[q].g === D.ITEM[k].g)); while (a.length < 3) { let L = free(all.filter(k => !last.includes(k))); if (!L.length) L = free(all); if (!L.length) break; /* 다 사서 겹치지 않는 물건이 없으면 칸을 비워 둠(겹치게 채우지 않음) */ a.push(L[(this.rnd() * L.length) | 0]); }
+      this.shop = { items: a, sold: a.map(() => false), reroll: this.has('sreroll') ? 0 : 1 }; }
+    buy(i) { const S = this.shop; if (!S || S.sold[i] || !S.items[i]) return false; const k = S.items[i], p = D.ITEM[k].p; if (this.ess < p || this.item(k) >= D.itemMax(k)) return false; this.ess -= p; S.sold[i] = true; this.items.push(k); if (k === 'charm') this.lives += 1; this.emit({ t: 'item', k, lv: D.ITEM[k].v ? this.item(k) : 0 }); return true; }
     rerollShop() { const S = this.shop; if (!S || this.ess < S.reroll) return false; this.ess -= S.reroll; const r = S.reroll + 1; this.rollShop(); this.shop.reroll = r; return true; }
     // ───── 전투
     canStart() { if (this.phase !== 'prep') return 'phase'; if (this.pending.length) return 'pending'; if (D.DRAW3 && this.ticket && this.ticket.on) return 'draw';   /* v6.63 B-135: 켠 묶음을 다 고르기 전엔 전투 못 함 */ if (!this.units.length) return 'none'; return ''; }   /* v6.18: 한도를 넘어도 전투는 시작된다(슬롯바운드: 넘으면 스핀만 멈춤). 긁기는 canScratch 가 막는다 */
@@ -482,16 +485,16 @@
       let allAs = 0, weak = 0;
       for (const u of this.units) { const s = this.stats(u); Object.assign(u, { hp: s.hp, mhp: s.hp, atk: s.atk, asv: s.as, rng: s.rng, x: u.pos.a, y: u.pos.l, mv: 0, cd: 0.3 + this.rnd() * 0.4, n: 0, dead: false, stun: 0, kbT: 0, kbS: 0, heat: 0, usedUndying: false, usedPhoenix: false, healT: 4, blizT: 8, first: true, st: null });   /* v7.06 st = 상태 이상(웨이브마다 비움) */
         if (u.traits.includes('지휘')) allAs += 8; allAs += this.tv(u, '폭풍의 눈'); weak += this.tv(u, '위엄'); }
-      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; u.chillT = 0; u.emberT = 0; u.shd = u.mhp * 0.08 * this.item('buckler'); } this.stopT = 0; this.trapN = this.item('trap') ? 1 : 0; this.frzT = 0; this.trapW = 0; this.bandN = this.item('bandage');   /* v6.53 나무 방패 · 붕대 */
+      this.allAs = allAs; this.weak = Math.min(60, weak); this.blastV = this.factions().blast.v; for (const u of this.units) { u.sk = u.star >= 2 ? D.skillOf(u.fam, u.g, u.br).cd * (0.4 + this.rnd() * 0.3) : 1e9; u.guardT = 0; u.rapidT = 0; u.chillT = 0; u.emberT = 0; u.shd = u.mhp * 0.08 * this.iv('buckler'); } this.stopT = 0; this.trapN = this.item('trap') ? 1 : 0; this.frzT = 0; this.trapW = 0; this.bandN = this.item('bandage'); this.medT = 0;   /* v6.53 나무 방패 · 붕대 */
       this.emit({ t: 'battle' }); this.ipOnce = {}; if (this.units.length) for (const k of ['buckler', 'aegis', 'drum']) if (this.item(k)) this.emit({ t: 'iproc', k, all: 1 });   /* v6.53 M-13: 전투 시작에 켜지는 아이템(방패 · 결계 · 북) */ return { ok: true };
     }
     alive() { return this.units.filter(u => !u.dead); }
-    uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (this.t < 6) a *= 1 + 0.25 * this.item('drum'); if (u.chillT > 0) a *= 0.75; if (u.rapidT > 0) a *= 1.8; if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
+    uAs(u) { let a = u.asv * (1 + this.allAs / 100); if (this.t < 6) a *= 1 + 0.25 * this.iv('drum'); if (u.chillT > 0) a *= 0.75; if (u.rapidT > 0) a *= 1.8; if (u.traits.includes('선제') && this.t < 4) a *= 1.5; const od = this.tv(u, '오버드라이브'); if (od && this.t < 5) a *= 1 + od / 100; if (u.heat) a *= 1 + u.heat * this.tv(u, '과열') / 100; return a; }
     /* 2026-12-25 오너: 치명타(D.CRIT) — 평균 피해는 그대로 두고 들쭉날쭉함만 더함: 보통 타격 = 1/(1 + p(x-1)), 치명 = 그 x배. 돌려주는 값 = 곱하기, this.crOn = 이번에 치명이었나 */
     critU() { const C = D.CRIT; this.crOn = 0; if (!C.on) return 1; const n = 1 / (1 + C.up * (C.ux - 1)); if (this.crnd() < C.up + (this.critAdd || 0)) { this.crOn = 1; return n * (C.ux + (this.critXAdd || 0)); } return n; }
     critM(m) { const C = D.CRIT; this.crOn = 0; if (!C.on) return 1; const b = m.boss || m.mid, p = b ? C.bp : C.mp, x = b ? C.bx : C.mx, n = 1 / (1 + p * (x - 1)); if (this.crnd() < p) { this.crOn = 1; return n * x; } return n; }
     hurtM(u, m, dmg, tag, cr) {   // 아군 → 몬스터
-      if (m.dead) return 0; if (m.shrM) { if (m.shrM.dead) return 0; const r = this.hurtM(u, m.shrM, dmg, tag, cr); this.emit({ t: 'dmg', m: m.id, v: r, tag, shr: 1, cr }); return r; }   /* v7.07 체력 공유(M-47): 쪼개진 몸이 맞은 피해는 보스 생명력에서 */ if (m.bub > 0 && tag !== 'burn' && tag !== 'thorn') { m.bub--; if (!m.bub && m.rageB) m.as *= 1 + m.rageB; this.emit({ t: 'bub', m: m.id, n: m.bub }); return 0; }   /* v7.06 방패막(M-41 예정): 한 대(범위 한 번도 한 대)를 통째로 막음 · 지속 피해는 통과 */ let d = dmg; if (m.boss && this.item('bell')) { d *= 1 + 0.2 * this.item('bell'); if (u && this.ipOnce && !this.ipOnce.bell) { this.ipOnce.bell = 1; this.emit({ t: 'iproc', k: 'bell', m: m.id }); } }   /* v6.53 M-13 사냥 종: 보스 첫 타격에 한 번 */ if (u && tag !== 'burn' && this.item('venom')) { m.burn = 3; m.burnD = Math.max(m.burnD || 0, u.atk * 0.1 * this.item('venom')); m.burnU = u.id; } if (m.vuln > 0) d *= 1 + m.vulnV / 100; if (m.arm) d *= 1 - m.arm; if (m.armF) d = Math.max(d * D.MON_V2_ARMMIN, d - m.armF); if (m.redT > 0) d *= 1 - m.redX; if (m.gdV && this.mons.some(o => !o.dead && o.gd === m)) d *= 1 - m.gdV; if (m.rfT > 0 && u && !u.dead && u.rng <= m.rfMax && u.rng >= m.rfMin) this.hurtU(m, u, dmg * m.rfV);   /* v7.07 보스 v2: 수정 기둥이 살아 있으면 덜 받음 · 반사(친 유닛 사거리로 가름) */   /* v7.06 장갑(M-42 예정) */ d = Math.max(1, Math.round(d));
+      if (m.dead) return 0; if (m.shrM) { if (m.shrM.dead) return 0; const r = this.hurtM(u, m.shrM, dmg, tag, cr); this.emit({ t: 'dmg', m: m.id, v: r, tag, shr: 1, cr }); return r; }   /* v7.07 체력 공유(M-47): 쪼개진 몸이 맞은 피해는 보스 생명력에서 */ if (m.bub > 0 && tag !== 'burn' && tag !== 'thorn') { m.bub--; if (!m.bub && m.rageB) m.as *= 1 + m.rageB; this.emit({ t: 'bub', m: m.id, n: m.bub }); return 0; }   /* v7.06 방패막(M-41 예정): 한 대(범위 한 번도 한 대)를 통째로 막음 · 지속 피해는 통과 */ let d = dmg; if (m.boss && this.item('bell')) { d *= 1 + 0.2 * this.iv('bell'); if (u && this.ipOnce && !this.ipOnce.bell) { this.ipOnce.bell = 1; this.emit({ t: 'iproc', k: 'bell', m: m.id }); } }   /* v6.53 M-13 사냥 종: 보스 첫 타격에 한 번 */ if (u && tag !== 'burn' && this.item('venom')) { m.burn = 3; m.burnD = Math.max(m.burnD || 0, u.atk * 0.1 * this.iv('venom')); m.burnU = u.id; if (this.ipOnce && !this.ipOnce.venom) { this.ipOnce.venom = 1; this.emit({ t: 'iproc', k: 'venom', m: m.id }); } } if ((tag === 'aoe' || tag === 'bolt') && u && this.ipOnce && !this.ipOnce.powder && this.item('powder')) { this.ipOnce.powder = 1; this.emit({ t: 'iproc', k: 'powder', m: m.id }); }   /* 2026-12-28 발동은 늘 보이게: 독병 · 화약 = 전투에서 처음 닿는 순간 */ if (m.vuln > 0) d *= 1 + m.vulnV / 100; if (m.arm) d *= 1 - m.arm; if (m.armF) d = Math.max(d * D.MON_V2_ARMMIN, d - m.armF); if (m.redT > 0) d *= 1 - m.redX; if (m.gdV && this.mons.some(o => !o.dead && o.gd === m)) d *= 1 - m.gdV; if (m.rfT > 0 && u && !u.dead && u.rng <= m.rfMax && u.rng >= m.rfMin) this.hurtU(m, u, dmg * m.rfV);   /* v7.07 보스 v2: 수정 기둥이 살아 있으면 덜 받음 · 반사(친 유닛 사거리로 가름) */   /* v7.06 장갑(M-42 예정) */ d = Math.max(1, Math.round(d));
       m.hp -= d; if (u) u.dealt = (u.dealt || 0) + d; this.emit({ t: 'dmg', m: m.id, v: d, tag, cr });
       if (u && u.traits.includes('흡혈') && !u.dead) u.hp = Math.min(u.mhp, u.hp + d * 0.15);
       const ex = u ? this.tv(u, '단죄') : 0; if (ex && !m.boss && m.hp > 0 && m.hp / m.mhp <= ex / 100) { m.hp = 0; this.emit({ t: 'exec', m: m.id }); }
@@ -506,10 +509,10 @@
       { let v0; if ((v0 = this.tv(u, '일격')) && this.rnd() < v0 / 100) { mult *= 2; u.oneHit = 1; } if ((v0 = this.tv(u, '선혈')) && tg.hp >= tg.mhp) mult *= 1 + v0 / 100; if ((v0 = this.tv(u, '무쌍'))) { if (u.musW !== this.wave) { u.musW = this.wave; u.mus = 0; } mult *= 1 + u.mus * v0 / 100; } }   /* v6.93 B-196 ① 검객 흔적 */
       if (tr.includes('강타') && u.n % 3 === 0) mult *= 2; if (tr.includes('분노') && u.hp < u.mhp / 2) mult *= 1.4; if (tr.includes('저격')) mult *= 1.25;
       if (tr.includes('처형') && tg.hp / tg.mhp <= 0.25) mult *= 2; if (tg.boss) { if (tr.includes('보스 사냥')) mult *= 1.4; for (const a of u.awake) if (D.AWAKE[a].k === 'boss') mult *= 1 + D.AWAKE[a].v; }
-      const cm = this.critU(), cr = this.crOn || u.oneHit ? 1 : 0; u.oneHit = 0; const base = u.atk * mult * cm, sp = 1 + 0.3 * this.item('powder') + (this.blastV || 0) / 100;
+      const cm = this.critU(), cr = this.crOn || u.oneHit ? 1 : 0; u.oneHit = 0; const base = u.atk * mult * cm, sp = 1 + 0.3 * this.iv('powder') + (this.blastV || 0) / 100;
       this.emit({ t: 'atk', u: u.id, m: tg.id, big: mult >= 2, cr }); this.hurtM(u, tg, base, undefined, cr);
-      if (!tg.dead && !tg.snared && tg.mv && this.item('snare')) { tg.snared = 1; tg.stun = Math.max(tg.stun, 0.8 * this.item('snare')); this.emit({ t: 'iproc', k: 'snare', m: tg.id }); }   /* v6.53 올가미: 걸어오는 적을 처음 때리면 묶음(적마다 한 번) */
-      if (!tg.dead && !tg.cut && u.rng < 100 && this.item('rust')) { tg.cut = 1; tg.burn = 3; tg.burnD = Math.max(tg.burnD || 0, u.atk * 0.4 * this.item('rust')); tg.burnU = u.id; this.emit({ t: 'iproc', k: 'rust', m: tg.id }); }   /* v6.53 톱니 단검: 근접 첫 베기 → 3초 매초 20%(지속 피해는 0.5초마다 burnD × 0.5) */
+      if (!tg.dead && !tg.snared && tg.mv && this.item('snare')) { tg.snared = 1; tg.stun = Math.max(tg.stun, 0.8 * this.iv('snare')); this.emit({ t: 'iproc', k: 'snare', m: tg.id }); }   /* v6.53 올가미: 걸어오는 적을 처음 때리면 묶음(적마다 한 번) */
+      if (!tg.dead && !tg.cut && u.rng < 100 && this.item('rust')) { tg.cut = 1; tg.burn = 3; tg.burnD = Math.max(tg.burnD || 0, u.atk * 0.4 * this.iv('rust')); tg.burnU = u.id; this.emit({ t: 'iproc', k: 'rust', m: tg.id }); }   /* v6.53 톱니 단검: 근접 첫 베기 → 3초 매초 20%(지속 피해는 0.5초마다 burnD × 0.5) */
       if (tr.includes('광역')) for (const o of this.near(tg, 60)) this.hurtM(u, o, base * 0.5 * sp, 'aoe');
       if (tr.includes('관통탄')) { const o = this.mons.filter(o => !o.dead && o !== tg && o.x >= tg.x).sort((a, b) => a.x - b.x)[0]; if (o) this.hurtM(u, o, base * 0.6); }
       if (tr.includes('감전')) for (const o of this.near(tg, 140).slice(0, 2)) { this.hurtM(u, o, base * 0.4 * sp, 'bolt'); this.emit({ t: 'arc', a: tg.id, b: o.id }); }
@@ -605,9 +608,9 @@
     }
     hurtU(m, u, dmg, roll) {   // 몬스터 → 아군(roll = 직접 때린 것: 치명타를 굴림 · 되맞기 · 지속 피해는 안 굴림)
       let cr = 0; if (roll && m) { dmg *= this.critM(m); cr = this.crOn; }
-      let d = dmg * (1 - this.weak / 100); if (this.t < 5) d *= 1 - Math.min(0.6, 0.3 * this.item('aegis')); if (u.guardT > 0) d *= 0.5; if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
+      let d = dmg * (1 - this.weak / 100); if (this.t < 5) d *= 1 - Math.min(0.6, 0.3 * this.iv('aegis')); if (u.guardT > 0) d *= 0.5; if (u.traits.includes('철벽')) d *= 0.8; const h = this.tv(u, '굳히기'); if (h) d *= 1 - h / 100;
       if (this.alive().some(o => o !== u && o.x > u.x + 10 && o.traits.includes('수호'))) d *= 0.85;
-      const front = Math.max(...this.alive().map(o => o.x)); if (u.x === front && this.item('flag')) { d *= 1 - 0.15 * this.item('flag'); if (this.ipOnce && !this.ipOnce.flag) { this.ipOnce.flag = 1; this.emit({ t: 'iproc', k: 'flag', u: u.id }); } }   /* v6.53 M-13 깃발: 맨 앞 아군이 처음 맞을 때 한 번 */
+      const front = Math.max(...this.alive().map(o => o.x)); if (u.x === front && this.item('flag')) { d *= 1 - 0.15 * this.iv('flag'); if (this.ipOnce && !this.ipOnce.flag) { this.ipOnce.flag = 1; this.emit({ t: 'iproc', k: 'flag', u: u.id }); } }   /* v6.53 M-13 깃발: 맨 앞 아군이 처음 맞을 때 한 번 */
       d = Math.max(1, Math.round(d)); if (u.shd > 0) { const ab = Math.min(u.shd, d); u.shd -= ab; d -= ab; if (u.shd <= 0) this.emit({ t: 'iproc', k: 'buckler', u: u.id, brk: 1 }); if (d <= 0) return; }   /* v6.53 나무 방패 보호막이 먼저 받음 */
       u.hp -= d; this.emit({ t: 'udmg', u: u.id, v: d, cr, m: m ? m.id : 0 });
       if (this.bandN > 0 && u.hp > 0 && u.hp < u.mhp * 0.3) { this.bandN--; u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.2); this.emit({ t: 'iproc', k: 'bandage', u: u.id }); }   /* v6.53 붕대: 전투마다 개수만큼 */
@@ -618,7 +621,7 @@
         if (u.traits.includes('불사') && !u.usedUndying) { u.usedUndying = true; u.hp = 1; return; }
         const ph = this.tv(u, '불사조'); if (ph && !u.usedPhoenix) { u.usedPhoenix = true; u.hp = u.mhp * ph / 100; this.emit({ t: 'revive', u: u.id }); return; }
         u.dead = true; u.hp = 0; this.deaths++; this.emit({ t: 'udie', u: u.id });
-        const bx = (u.traits.includes('폭발') ? 3 : 0) + this.tv(u, '자폭'); if (bx) { for (const o of this.mons.filter(o => !o.dead && this.dist(o, u) <= 130)) this.hurtM(null, o, u.atk * bx * (1 + 0.3 * this.item('powder')), 'aoe'); this.emit({ t: 'boom', x: u.x }); }
+        const bx = (u.traits.includes('폭발') ? 3 : 0) + this.tv(u, '자폭'); if (bx) { for (const o of this.mons.filter(o => !o.dead && this.dist(o, u) <= 130)) this.hurtM(null, o, u.atk * bx * (1 + 0.3 * this.iv('powder')), 'aoe'); this.emit({ t: 'boom', x: u.x }); }
       }
     }
     tick() {
@@ -628,6 +631,7 @@
         if (this.frzT > 0) { m.stun = Math.max(m.stun || 0, this.frzT); m.frz = 1; } this.mons.push(m); this.emit({ t: 'spawn', m: m.id }); }
       /* v7.89 오너 2026-12-26 '나오자마자 멈춰 효용이 없다': 덫 = 그 웨이브의 적이 모두 나와 모습을 드러낸 순간, 살아 있는 전원(심판 · 보스 포함)이 D.TRAP_T초 멈춤 · 전투마다 한 번 · 덫이 여럿이면 하나마다 +D.TRAP_ADD초.
          '모습을 드러낸' = 땅에서 솟는 심판 · 보스가 관문 뒤에 숨어 있는 구간(D.TRAP_IN)을 지났거나 이미 맞은 뒤. 끝까지 안 나오면 D.TRAP_MAXW초 뒤에라도 발동 */
+      if (this.item('medkit') && (this.medT = (this.medT || 0) + dt) >= 4) { const L = this.alive().filter(u => u.hp < u.mhp * 0.97).map(u => u.id).slice(0, 8); if (L.length) { this.medT = 0; this.emit({ t: 'iproc', k: 'medkit', us: L }); } }   /* 구급상자: 4초마다 다친 아군에게 초록 숨결 */
       if (this.trapN > 0 && !this.queue.length) { const L = this.mons.filter(m => !m.dead); this.trapW += dt; if (L.length && (this.trapW >= D.TRAP_MAXW || L.every(m => m.hp < m.mhp || m.x <= D.TRAP_IN[m.boss ? 2 : m.mid ? 1 : 0]))) { const T = D.TRAP_T + D.TRAP_ADD * (this.item('trap') - 1); this.trapN = 0; this.frzT = this.frzD = T; for (const m of L) { m.stun = Math.max(m.stun || 0, T + dt /* 이 틱에서 바로 한 번 깎임 → 풀림이 정확히 같은 틱 */); m.frz = 1; } this.emit({ t: 'iproc', k: 'trap', quiet: 1 }); this.emit({ t: 'freeze', d: T, n: L.length }); } }
       else if (this.frzT > 0) { this.frzT -= dt; if (this.frzT <= 0) { this.frzT = 0; for (const m of this.mons) { m.frz = 0; } this.emit({ t: 'thaw' }); } else for (const m of this.mons) if (m.frz && !m.dead && m.stun < this.frzT + dt) m.stun = this.frzT + dt;   /* 유닛의 짧은 기절이 덮어써도 끝까지 멈춤 */ }
       const al = this.alive(), live = this.mons.filter(m => !m.dead);
@@ -636,7 +640,7 @@
         if (u.dead) continue; const pmv = u.mv; u.mv = 0;
         if (u.st && this.stTick(u, dt, pmv, SPD)) continue;   /* v7.06 상태 이상: 기절 · 공포면 이 틱은 끝 */
         if (u.kbT > 0) { u.x = Math.max(8, u.x - u.kbV * dt); u.kbT -= dt; continue; } if (u.kbS > 0) { u.kbS -= dt; continue; }   /* v6.61 B-134 넉백: 미끄러지는 동안 · 경직 동안 아무것도 못 함 */
-        if (u.traits.includes('재생')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.02 * dt); if (this.item('medkit')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.01 * this.item('medkit') * dt);
+        if (u.traits.includes('재생')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.02 * dt); if (this.item('medkit')) u.hp = Math.min(u.mhp, u.hp + u.mhp * 0.01 * this.iv('medkit') * dt);
         if (u.traits.includes('치유')) { u.healT -= dt; if (u.healT <= 0) { u.healT = 4; const o = al.filter(o => !o.dead && o.hp < o.mhp).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]; if (o) { o.hp = Math.min(o.mhp, o.hp + u.atk * 1.5); this.emit({ t: 'heal', u: o.id }); } } }
         const bz = this.tv(u, '눈보라'); if (bz) { u.blizT -= dt; if (u.blizT <= 0) { u.blizT = 8; for (const o of this.mons) if (!o.dead) { this.hurtM(u, o, u.atk * bz / 100, 'aoe'); o.slow = 2; o.slowV = Math.max(o.slowV || 0, 30); } this.emit({ t: 'bliz' }); } }
         if (u.guardT > 0) u.guardT -= dt; if (u.rapidT > 0) u.rapidT -= dt; u.sk -= dt; if (u.chillT > 0) u.chillT -= dt; if (u.emberT > 0) { u.emberT -= dt; u.hp = Math.max(1, u.hp - u.mhp * 0.02 * dt); }
@@ -651,7 +655,7 @@
         if (!tg) continue; if (u.traits.includes('저격') && far) { tg = far; bd = fd; }
         u.tx = tg.x; u.ty = tg.y;
         if (bd <= u.rng) { if (u.cd <= 0) { u.cd = 30 / (this.uAs(u) * D.ATK_SPD); this.unitAttack(u, tg); } }
-        else if (!u.tw && !(u.st && u.st.root > 0) && this.t >= D.UNIT_WAIT / SM && (this.engaged || ((this.engaged = bd <= D.ENGAGE || this.t >= D.ENGAGE_T) && (this.engT = this.t))) && this.t >= this.engT + D.REACT) {   /* 2026-12-09 오너: 알아챈 뒤 REACT(0.5초) 있다가 출발 → 몬스터가 더 들어와서 맞붙음 */   /* 한 명이라도 적이 가까워지면 모두 함께 출발(따로 나가면 앞 유닛만 맞는다) */ const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.item('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.mv = 1; }   /* v6.17: 전진 한계선 없음(사격형 몬스터에게도 끝까지 다가간다). 대신 적이 ENGAGE 거리 안에 들어와야 출발 → 싸움이 가운데 근처에서 붙는다 */
+        else if (!u.tw && !(u.st && u.st.root > 0) && this.t >= D.UNIT_WAIT / SM && (this.engaged || ((this.engaged = bd <= D.ENGAGE || this.t >= D.ENGAGE_T) && (this.engT = this.t))) && this.t >= this.engT + D.REACT) {   /* 2026-12-09 오너: 알아챈 뒤 REACT(0.5초) 있다가 출발 → 몬스터가 더 들어와서 맞붙음 */   /* 한 명이라도 적이 가까워지면 모두 함께 출발(따로 나가면 앞 유닛만 맞는다) */ const k = Math.min(1, SPD * D.UNIT_MOVE * (1 + 0.25 * this.iv('boots')) * dt / bd); u.x += (tg.x - u.x) * k; u.y += (tg.y - u.y) * k; u.mv = 1; }   /* v6.17: 전진 한계선 없음(사격형 몬스터에게도 끝까지 다가간다). 대신 적이 ENGAGE 거리 안에 들어와야 출발 → 싸움이 가운데 근처에서 붙는다 */
       }
       // 몬스터: 가장 가까운 아군에게(도발 우선) · 아군이 없으면 성문으로
       const al2 = this.alive();
@@ -709,6 +713,7 @@
       if (this.has('gate') && (K.judge || K.boss)) this.lives += 1;   /* 트리 '관문 회복' */
       const o1 = D.waveOrig(K, this.stage, this.diff), fr = o1 > 0 && w > (this.reach || 0), o = fr ? Math.round(o1 * (D.ORIG_FIRST || 2)) : o1; this.orig += o; if (fr) this.origFirst = (this.origFirst || 0) + (o - o1);   /* v6.64 B-146 ②: 처음 닿음 배수 D.ORIG_FIRST(1.5, 전 2) — first = 더 받은 몫 */   /* v6.49 B-127: 일반 웨이브 0 · 처음 닿은 심판 · 보스는 두 배(최초 도달) */
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.dealt = 0; }
+      if (this.item('piggy')) this.emit({ t: 'iproc', k: 'piggy', hud: 1 });
       this.reward = { gold: g, int: it, ess: e, orig: o, first: fr ? o - o1 : 0, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
       this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.gone = this.mons.filter(m => m.dead && !m.esc);   /* v7.67 owner 2026-12-23 (8): the monsters killed in the tick that ends the wave stay findable for the screen - before, the list was emptied first, so the LAST monster of every wave (usually the judge / boss wave's boss) vanished without its death effect */ this.mons = []; this.nudgeUsed = 0; this.wf = {};   /* v7.56 웨이브마다 한 번인 코어 표시 */
       if (this.wave > this.waves) { this.phase = 'win'; this.finish(true); return; }
@@ -718,7 +723,7 @@
     }
     finish(win) { this.result = { win, wave: this.wave, orig: this.orig, first: this.origFirst || 0, stage: this.stage, diff: this.diff }; this.emit({ t: 'end', win }); }
     save() { if (this.phase !== 'prep') return null; const o = {}; for (const k of ['stage', 'diff', 'dh', 'br5', 'lt5', 'waves', 'fate', 'fateUp', 'rs', 'gold', 'ess', 'lives', 'wave', 'phase', 'units', 'uid', 'cores', 'items', 'shieldUsed', 'scr', 'scrWave', 'freeNext', 'pending', 'orig', 'reach', 'origFirst', 'picky', 'shop', 'ticket', 'stat', 'dice', 'roll', 'nudgeUsed', 'diceMain', 'diceSub', 'dbackWave', 'ndie', 'np', 'wf', 'cdisc', 'halfNext', 'sealNext', 'grail', 'lastFam', 'rollN', 'tailRoll', 'crownFam', 'banNext']) o[k] = this[k]; return JSON.stringify(o); }
-    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); { const RN = D.RENAME; for (const u of (g.units || [])) { if (u.traces) for (const t of u.traces) t.k = RN[t.k] || t.k; if (u.traits) u.traits = u.traits.map(t => RN[t] || t); } } g.diff = g.diff || 0; if (o.dh == null) { g.dh = (D.DIFF_HP0 || [])[g.diff] || 1; g.br5 = 0; } if (o.lt5 == null) g.lt5 = 0;   /* v7.99 전 저장 = 그때 배수 그대로 */ g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
+    static load(str, meta) { const o = JSON.parse(str), g = new Game({ meta, seed: 1 }); Object.assign(g, o); D.fixItems(g); { const RN = D.RENAME; for (const u of (g.units || [])) { if (u.traces) for (const t of u.traces) t.k = RN[t.k] || t.k; if (u.traits) u.traits = u.traits.map(t => RN[t] || t); } } g.diff = g.diff || 0; if (o.dh == null) { g.dh = (D.DIFF_HP0 || [])[g.diff] || 1; g.br5 = 0; } if (o.lt5 == null) g.lt5 = 0;   /* v7.99 전 저장 = 그때 배수 그대로 */ g.waves = D.DIFF[g.diff].waves;   /* 옛 저장 = 쉬움 */ g.ev = []; g.mons = []; g.queue = []; if (g.ticket && g.ticket.picks == null && !D.DICE) g.newTicket(true);   /* 예전 저장(3번 고르기 전 규칙)은 새 판으로 */ if (D.DICE && !o.roll && g.scrWave > 0 && g.phase === 'prep') g.scrWave = 0;   /* v7.10 B-204 ④: 카드판에서 저장한 판을 주사위(새 화면)로 이어 하면 카드 뽑은 횟수가 굴림 횟수로 넘어와 '이번 웨이브 끝'으로 막힘(유닛 0명이면 전투도 못 함) → 이번 웨이브 굴림을 처음부터 */
       if (D.DICE) { g.ticket = null; if (!g.dice) g.newDice(); if (D.DICE_V4 && !g.ndie) { g.ndie = { faces: D.FAMS6.slice(), front: 0, rot: 0 }; g.np = g.np || 0; } }   /* v7.55 옛 저장 = 넛지 주사위 새로 */ else { g.dice = null; g.roll = null; if (!g.ticket) g.newTicket(true); }   /* v7.01 B-197 ② 카드판 저장을 주사위 판에서 불러오면 주사위로 옮겨 이어 감(카드판은 버림) · 반대도 */
       g.ev = []; return g; }
     runBattle() { let n = 0; while (this.phase === 'battle' && n++ < 30 * 200) this.tick(); }
