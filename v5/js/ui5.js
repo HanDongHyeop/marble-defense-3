@@ -667,8 +667,8 @@
     /* B-073 등급 사다리(09_연출흐름서 M-03, 우리 등급으로 한 칸씩): 모두 = 흰 실루엣 → 색 → '착' + 발밑 먼지 / 희귀 + 등급색 고리 · 머리 위 등급 글자 / 영웅 + 짧은 빛기둥 · 별 섬광 · 전장 테 / 전설 + 충격파 고리 · 색종이 · 흔들림 / 신화 + 하늘에서 내리꽂히는 기둥(1.2초 남음) · 바닥 타원 충격파 · 전장 번쩍 */
     const gc = g >= 4 || up ? '#ffd98a' : col;   /* 신화 연출은 금빛(등급색 붉은 분홍은 경고처럼 읽힘 — 검토 2026-12-09 c3) */
     sfx('stepd', p.x, p.y + 1, { delay: L, sc: 1.1 + g * 0.2, on: u });   /* night 2026-12-23: landing dust = drawn sheet, on the landing frame */
-    if (g >= 1) { fx({ type: 'ring', x: p.x, y: p.y - 2, col: gc, r: 10 + g * 4, d: 0.5, delay: L + 0.08, on: u }); if (g < 4 && !PRO) sfx(up || g >= 3 ? 'sbeam' : g === 2 ? 'sbeam_p' : 'sbeam_b', p.x, p.y + 1, { delay: L - 0.07, sc: 0.26 + g * 0.1, on: u, under: 1 }); S.glow = { col: gc, t0: S.t + L, d: 0.5 + g * 0.4 }; }   /* 희귀부터: 등급색 고리 · 짧은 빛기둥 · 전장 테 */
-    if (g < 4 && PRO) pillar(1, p, u, L - 0.04);   /* 2026-12-28 아이템 54: 1성 = 작은 빛기둥(등급은 고리 · 테 · 별 섬광이 말함) */
+    if (g >= 1) { fx({ type: 'ring', x: p.x, y: p.y - 2, col: gc, r: 10 + g * 4, d: 0.5, delay: L + 0.08, on: u }); if (g < 4) sfx(up || g >= 3 ? 'sbeam' : g === 2 ? 'sbeam_p' : 'sbeam_b', p.x, p.y + 1, { delay: L - 0.07, sc: 0.26 + g * 0.1, on: u, under: 1 }); S.glow = { col: gc, t0: S.t + L, d: 0.5 + g * 0.4 }; }   /* 희귀부터: 등급색 고리 · 짧은 빛기둥 · 전장 테 */
+    /* 2026-12-28 오너: 새 빛기둥(pillar)은 전직할 때만 — 소환은 V8.12 그대로(일반 = 기둥 없음 · 희귀부터 등급색 기둥) */
     if (g === 2) sfx('gring', p.x, p.y + 1, { delay: L, sc: 0.8 });   /* 영웅: 바닥 충격파(희귀와 모양으로 갈림) */
     if (g >= 2) sfx('crit', p.x, p.y - 12, { delay: L + 0.02, sc: 0.8 + g * 0.12, on: u });   /* 영웅부터: 별 섬광 */
     if (g >= 3) { sfx(SFX.summon ? 'summon' : 'rise', p.x, p.y + 2, { delay: L - 0.2, sc: 0.8 + g * 0.15, on: u }); sfx('gring', p.x, p.y + 1, { delay: L, sc: g >= 4 ? 1.7 : 1.15 }); fx({ type: 'shake', d: g >= 4 ? 0.5 : 0.3, delay: L + 0.08 });   /* 전설부터: 소환 마법진 · 바닥 충격파 · 흔들림 · 색종이 */
@@ -2017,7 +2017,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V8.15', W - 39, 16, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V8.16', W - 39, 16, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const RL = TRU && D.TR.on && sOpen && G !== undefined ? D.TR.rule(si, di) : null, rlH = TRU && D.TR.on ? 32 : 0, SM = TRU && St.ready !== false ? TRU.map(si, 0) : null;   /* v8.00 오너 2026-12-27: 스테이지마다 상징 · 난이도 칸마다 그 전장 풍경 · 고른 칸의 규칙 한 줄 */
@@ -2030,7 +2030,7 @@
     // 로고: 영문 픽셀 로고(천천히 떠오름)
     if (logoH > 30) { const lw = logoH / lr, ly = logoY + Math.round(Math.sin(S.t * 1.3) * 1.5); if (!lpic('lb4_logo', (W - lw) / 2, ly, lw, logoH)) { pxText('LOTTO', W / 2, ly + logoH * 0.3, '#f3dcf2', 2); pxText('BOUND', W / 2, ly + logoH * 0.72, '#f3dcf2', 2); } }
     // 판
-    if (!S.setW) {   /* 설정 창이 떠 있을 땐 판을 안 그림 — 창 테두리에 반쯤 잘린 글자가 비쳤음(2026-12-28 겹침 점검) */
+    if (!S.setW) {   /* 설정 창이 떠 있을 땐 판을 안 그림 — 창 테두리에 반쯤 잘린 글자가 비침(2026-12-28 겹침 점검) */
     P.nine('lb4_panel', px, py, pw, panelH, 0.97); let y = py + pad;
     { const sq = 24, canL = si > 0, canR = si + 1 < D.STAGES.length && sOpen, sx = lbShakeX('stage') + LX; S.lbGo = dir => { const ok = dir < 0 ? canL : canR, key = 'arr' + dir; if (!ok) { lbNo(key); return; } const ni = si + dir; if (stageOpen(ni) && D.STAGES[ni].ready !== false) { S.stage = ni; S.lview = null; S.diff = Math.min(2, progOf(ni)); } else S.lview = ni; S.lshake = null; snd('card'); };
       const arrow = (n, ax, ok, dir) => { const key = 'arr' + dir; pressPop(key, ax, y, sq, sq, () => { P.nine(ok ? 'lb4_sq' : 'lb4_sq_off', ax, y, sq, sq); icAt(n, ax + sq / 2, y + sq / 2, 13, ok ? 1 : 0.35); });
