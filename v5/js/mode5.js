@@ -66,7 +66,7 @@
   };
   M.lvUp = (G, u, n) => { u.lv = Math.min(D.LV_MAX, u.lv + n); G.emit({ t: 'lvup', id: u.id, v: n }); G.checkPromo(u); };
   M.lvAll = (G, n) => { for (const u of G.units.slice()) M.lvUp(G, u, n); };
-  M.giveCore = G => { const pool = D.DICE_CORE_POOL.filter(k => D.CORE[k] && !G.core(k) && (!D.CORE[k].node || G.has(D.CORE[k].node))), o = []; while (o.length < 3 && pool.length) o.push(pool.splice((G.rnd() * pool.length) | 0, 1)[0]); if (o.length && G.cores.length < 6) G.pending.push({ type: 'core', opts: o }); else G.ess += 8; };
+  M.giveCore = G => { const pool = D.DICE_CORE_POOL.filter(k => D.CORE[k] && !G.core(k) && (!D.CORE[k].node || G.has(D.CORE[k].node))), o = []; while (o.length < 3 && pool.length) o.push(pool.splice((G.rnd() * pool.length) | 0, 1)[0]); if (o.length && (D.DROP && D.DROP.on || G.cores.length < 6)) G.pending.push({ type: 'core', opts: o }); else G.ess += 8; };
   /* ── 길목: 도전 · 무한에서 심판을 이기면 셋 중 하나를 고름(값을 치르는 것 · 공짜인 것을 섞음). can = 치를 수 있나 · go = 하고 결과 글을 돌려줌 */
   const top = G => G.units.slice().sort((a, b) => b.g - a.g || b.star - a.star || b.lv - a.lv)[0];
   M.RD = {
@@ -77,7 +77,7 @@
     dice: { ic: 'c_4', name: '주사위 도박꾼', cost: '골드 −40', rw: '반반으로 골드 +120', can: G => G.gold >= 40, go: G => { G.gold -= 40; if (G.rnd() < 0.5) { G.gold += 120; return '골드 +120'; } return '꽝'; } },
     well: { ic: 'c_5', name: '운명의 샘', rw: '다음 유닛 등급 +1', free: 1, can: () => true, go: G => { G.fateUp = (G.fateUp || 0) + 1; return '다음 등급 +1'; } },
     merc: { ic: 'c_6', name: '길 잃은 용병', rw: '희귀 이상 유닛 합류', free: 1, can: () => true, go: G => { const u = G.addUnit(G.pick(D.FAMS6), Math.min(G.maxGrade(), Math.max(1, G.rollGrade()))); return D.GRADES[u.g] + ' 합류'; } },
-    scroll: { ic: 'c_7', name: '봉인된 두루마리', cost: '정수 −8', rw: '코어 하나 고르기', can: G => G.ess >= 8 && G.cores.length < 6, go: G => { G.ess -= 8; M.giveCore(G); return '코어'; } },
+    scroll: { ic: 'c_7', name: '봉인된 두루마리', cost: '정수 −8', rw: '코어 하나 고르기', can: G => G.ess >= 8 && G.cores.length < (G.coreCap || 6), go: G => { G.ess -= 8; M.giveCore(G); return '코어'; } },
   };
   const plc = k => G => PLon() && !G.plFull(k);
   Object.assign(M.RD, {
@@ -154,7 +154,7 @@
     if (tw('nudge')) this.np = this.npNeed();
     if (this.phase !== 'prep') return;
     if (md.id === 'rush') { this.stage = Math.floor((this.wave - 1) / 3); this.gold += M.V.rushWg; if (this.reward) this.reward.gold += M.V.rushWg; if (!this.shop || this.wave % 2 === 0) this.rollShop(); }
-    if (K.judge && !K.boss && md.id !== 'rush') M.road(this);
+    if (K.judge && !K.boss && md.id !== 'rush' && md.id !== 'map' && (md.id !== 'endless' || M.V.endRoad)) M.road(this);   /* 2026-12-28 오너: 길목 카드는 무한 원정에서 빼고 도전 지도의 쉼터 칸(js/map5.js)에만 */
     if (md.id === 'endless') { const st = M.endBoss(this.wave).st; if (K.boss) { this.stage = st; md.lg = null; const ks = Object.keys(M.LG).filter(k => !md.lgs.slice(-2).includes(k)), op = []; while (op.length < 3) op.push(ks.splice((this.rnd() * ks.length) | 0, 1)[0]); this.pending.push({ type: 'legion', opts: op }); } } });
   pre('finish', function (o, a) { const S = this.stat; if (!a[0]) S.kill = (S.kill || 0) + this.mons.filter(m => m.dead && !m.esc).length; return o.apply(this, a); });
   pre('resolve', function (o, a) { const p = this.pending[0]; if (p && p.type === 'road') { const k = p.opts[a[0] || 0] || p.opts[0], E = M.RD[k]; this.pending.shift(); this.lastRoad = { k, s: E.can(this) ? E.go(this) : '' }; this.emit({ t: 'road', k, s: this.lastRoad.s }); return; }

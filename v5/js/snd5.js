@@ -4,7 +4,7 @@
 (function () {
   const N = ['tick', 'die_stop', 'die_last', 'pair', 'jackpot', 'miss', 'nudge', 'ngfull', 'orb', 'summon', 'summon_1', 'summon_2', 'summon_3', 'card', 'open', 'close', 'deny', 'deal', 'pick', 'shake', 'rise', 'burst', 'promo', 'promo_3', 'merge', 'tierup', 'thud', 'coin', 'buy', 'build', 'chest', 'stamp', 'evolve', 'tut', 'strike', 'shot_blade', 'shot_flame', 'shot_sharp', 'shot_bullet', 'shot_electric', 'crit_u', 'crit_m', 'hurt', 'unit_die', 'boom', 'mon_spawn', 'mon_throw', 'mon_die', 'wave', 'boss', 'boss_warn', 'boss_die', 'win', 'lose', 'luck_set', 'luck_hit', 'luck_miss'];
   const ALT = { tick: 3, die_stop: 2, deal: 2, shake: 2, strike: 2, shot_blade: 2, shot_flame: 2, shot_sharp: 2, shot_bullet: 2, shot_electric: 2, mon_die: 2 };   /* 되풀이되는 소리 = 닮은 파일을 번갈아(이름_2 · 이름_3) */
-  const AL = { tap: 'card' };
+  const AL = { tap: 'card', heal: 'luck_set' };
   const BIG = new Set(['boss_die', 'jackpot', 'win', 'lose', 'boss', 'wave', 'merge', 'tierup', 'luck_hit', 'pair', 'summon_1', 'summon_2', 'summon_3', 'burst', 'promo', 'promo_3', 'evolve', 'chest', 'die_stop', 'die_last', 'pick', 'rise', 'shake', 'stamp']);   /* 큰 순간 = 잔소리가 몰려도 버리지 않음 */
   const DUCK = { jackpot: 1.5, summon_3: 1.3, burst: 1, promo_3: 1.8, boss: 1.8, boss_die: 2, win: 2.8, lose: 2.4, wave: 0.7, evolve: 1.2, chest: 0.9, summon_2: 0.8 };   /* 이 소리가 나는 동안(초) 배경음을 살짝 낮춤 */
   const grp = n => n === 'strike' || n.startsWith('shot') ? 'shot' : n.startsWith('mon') || n.startsWith('crit') || n === 'hurt' || n === 'thud' ? 'hit' : n === 'card' || n === 'open' || n === 'close' || n === 'deny' || n === 'coin' || n === 'deal' ? 'ui' : BIG.has(n) ? 'big' : 'etc';
