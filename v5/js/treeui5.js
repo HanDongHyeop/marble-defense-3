@@ -68,7 +68,7 @@
       const hr = Math.max(z9 / 2 + 1, 11), hy0 = Math.max(VT, y - hr), hy1 = Math.min(VB, y + hr); if (hy1 > hy0 && !(y > VB - 26 && (x > W - 126 || x < 58))) P.hits.push({ x: x - hr, y: hy0, w: hr * 2, h: hy1 - hy0, fn: () => { select(n.id); X.snd('card'); }, on: true, z: 1, label: 'node:' + n.id }); }
     late.forEach(f => f()); ctx.restore(); ctx.imageSmoothingEnabled = sm;
     // ── 머리 철판: 이름 · 재화 둘 · 갈래 단추
-    X.steel(0, VT - 2); X.strip('lip', VT - 6); X.sign(W / 2, 5, 96); P.btn(W - 50, 5, 46, 19, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } }); X.signT('성장 트리', W / 2, 5);
+    X.steel(0, VT - 2); X.strip('lip', VT - 6); X.sign(W / 2, 5, 96); X.backB(); X.signT('성장 트리', W / 2, 5);
     const roll = (k, v) => { const o = S[k]; return S[k] = o == null || Math.abs(o - v) < 0.6 ? v : o + (v - o) * Math.min(1, dt * 9); }, og = Math.round(roll('tOrig', M.orig)), mg = Math.round(roll('tMark', M.mark || 0)), nOwn = D.TREE.filter(n => own(n.id)).length;
     const sh = k => { const t = (S.noK || {})[k]; return t && S.t - t < 0.3 ? Math.sin((S.t - t) * 60) * 2.5 : 0; };
     P.nine('ps_well', 5, 28, 92, 17); P.nine('ps_well', 100, 28, 76, 17); P.nine('ps_well', 179, 28, 86, 17); gem(15 + sh('orig'), 36.5); mark(111 + sh('mark'), 36.5, 13); tx(String(og), 25, 36.5, '#a9ecff', { vc: true }); tx(String(mg), 121, 36.5, '#ffc3a0', { vc: true }); { const L = sec && D.TREE.filter(n => n.sec === sec); tx(L ? D.TREE_SEC[sec].name + ' ' + L.filter(n => own(n.id)).length + ' / ' + L.length : nOwn + ' / ' + D.TREE.length + '칸', 222, 36.5, '#e6eaf2', { a: 'c', vc: true }); }
@@ -123,7 +123,7 @@
     { const n = B[S.treeSel], g = im('sk'); if (n && g && rv(n) > 0) { const k = eo((S.t - (S.tselT || 0)) / 0.16), w = Math.max(20, sz * 1.42) * (1.35 - 0.35 * k) * (1 + 0.03 * Math.sin(S.t * 5)); ctx.globalAlpha = k; ctx.drawImage(g, px(n) - w / 2, py(n) - w / 2, w, w); ctx.globalAlpha = 1; } }   /* 고른 칸 = 흰 꺾쇠가 바깥에서 조여 듦 */
     ctx.restore(); ctx.imageSmoothingEnabled = sm;
     // ── 머리: 뒤로 · 이름 · 재화(철판 없음)
-    sbtn(5, 5, 24, 20, '뒤로', { pic: 'lb4_ic_arr_l', ps: 11, fn: () => { S.screen = 'lobby'; } }); tx('성장 트리', W / 2 - 12, 15, '#cfcadb', { f: 'big', a: 'c', vc: true });
+    X.backB(); tx('성장 트리', W / 2 - 12, 15, '#cfcadb', { f: 'big', a: 'c', vc: true });
     const roll = (k, v) => { const o = S[k]; return S[k] = o == null || Math.abs(o - v) < 0.6 ? v : o + (v - o) * Math.min(1, dt * 9); }, og = String(Math.round(roll('tOrig', M.orig))), mg = String(Math.round(roll('tMark', M.mark || 0))), shx = k => { const t = (S.noK || {})[k]; return t && S.t - t < 0.3 ? Math.sin((S.t - t) * 60) * 2.5 : 0; };
     { let x = W - 7; x -= P.tw(mg); tx(mg, x, 15, '#ffd2ba', { vc: true }); x -= 9; mark(x + shx('mark'), 15, 13); x -= 12; x -= P.tw(og); tx(og, x, 15, '#c4f2ff', { vc: true }); x -= 9; gem(x + shx('orig'), 15); }
     SECS.forEach((k, i) => { const w = i % 5 === 4 ? 52 : 52.5, x = 3.5 + i % 5 * 53, y = 31 + (i / 5 | 0) * 21, on = sec === k, L = D.TREE.filter(n => n.sec === k), rdy = L.some(n => st(n) === 2), nm = D.TREE_SEC[k].name, tw = P.tw(nm), fn = () => { X.snd('card'); if (S.tsec === k) { S.tsec = null; go({ x: B[S.treeSel].x, y: B[S.treeSel].y, z: Z }); return; } S.tsec = k; const LV = L.filter(seen), c = L.filter(n => X.can(n)).sort((a, b) => a.c - b.c)[0] || LV.find(n => !own(n.id)) || LV[0] || L.find(n => !own(n.id)) || L[0], f = fit(LV.length ? LV : [c], Z); if (f.z < 0.8) { f.x = (f.x + c.x * 2) / 3; f.y = (f.y + c.y * 2) / 3; f.z = 0.8; } go(f); select(c.id); };

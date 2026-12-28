@@ -7,7 +7,7 @@
   const f1 = v => v >= 20 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1), tm = m => m >= 60 ? Math.floor(m / 60) + '시간' + (m % 60 ? ' ' + m % 60 + '분' : '') : m + '분';
   /* 지금까지 깬 곳 가운데 가장 먼 전장을 걸음 */
   const map = () => { let b = 'meadow_d'; const T = window.TERRU; ['meadow', 'cave', 'waste'].forEach((n, i) => { const p = X.progOf(i); if (p > 0) b = n + '_' + 'dnf'[Math.min(2, p - 1)]; }); return b; }; U.roadSrc = () => 'img/st/ex_' + map() + '.webp';   /* v8.09 로비에서 미리 받기 */
-  U.isOpen = () => R.isOpen(X.META); U.badge = () => { if (!U.isOpen()) return 0; const s = R.state(X.META); return s.n; }; U.lobIc = (x, y, s, a) => MU.icon('c_1', x, y, s, a);
+  U.isOpen = () => R.isOpen(X.META); U.badge = () => { if (!U.isOpen()) return 0; const s = R.state(X.META); return s.n; }; U.full = () => R.state(X.META).full; U.lobIc = (x, y, s, a) => MU.icon('c_1', x, y, s, a);
   U.boot = () => { if (!U.isOpen() && X.progOf(0) > 0) { const E = R.acc(X.META); E.open = 1; E.t = Date.now(); } };   /* 전부터 하던 계정: 다음 판부터 대원이 모임 */
   U.openScreen = () => { const S = X.S; S.screen = 'exp'; S.exT0 = S.t; S.exSel = null; S.exShow = { o: X.META.orig || 0, m: X.META.mark || 0 }; S.exFly = []; S.exTake = null; };
   /* 판을 하는 동안 0.25초마다 기록을 살핌 */
@@ -23,11 +23,11 @@
   U.draw = function () {
     const { P, S, META } = X, H = X.H(), c = P.ctx, st = R.state(META), E = st.E, B = rec(), T = []; if (S.exT0 == null) U.openScreen();
     const tx = (...a) => T.push(a), x = 8, w = W - 16, sh = S.exShow, fly = S.exFly || [], hold = fly.some(f => S.t < f.t0 + f.d * 0.8), step = (a, b) => Math.abs(b - a) < 1 ? b : a + (b - a) * 0.18; if (!hold && !S.exTake) { sh.o = step(sh.o, META.orig || 0); sh.m = step(sh.m, META.mark || 0); }
-    X.steel(0, H, true); X.strip('foot', 26); X.sign(W / 2, 5, 100); P.btn(W - 50, 5, 46, 19, '뒤로', { col: 'gray', fn: () => { S.screen = 'lobby'; } }); X.signT('탐험', W / 2, 5);
-    P.nine('ps_well', 8, 31, 66, 20); P.nine('ps_well', 78, 31, 44, 20); gem(18, 41, 12); mark(88, 41, 12); tx(String(Math.round(sh.o)), 68, 41, '#d8f4ff', { a: 'r', vc: true }); tx(String(Math.round(sh.m)), 116, 41, '#ffd9c4', { a: 'r', vc: true });
+    X.steel(0, H, true); X.strip('foot', 26); X.sign(W / 2, 5, 100); X.backB(); X.signT('도전', W / 2, 5);
+    MU.topTabs('exp'); const TT = MU.TT, cy1 = 41 + TT; P.nine('ps_well', 8, 31 + TT, 66, 20); P.nine('ps_well', 78, 31 + TT, 44, 20); gem(18, cy1, 12); mark(88, cy1, 12); tx(String(Math.round(sh.o)), 68, cy1, '#d8f4ff', { a: 'r', vc: true }); tx(String(Math.round(sh.m)), 116, cy1, '#ffd9c4', { a: 'r', vc: true });
     /* 시간당 기원석: 이 화면에서 가장 큰 숫자 */
-    P.nine('ps_well', 126, 31, W - 134, 20); tx('시간당', 134, 41, '#c9c3d6', { vc: true }); gem(W - 20, 41, 12); tx(f1(st.h), W - 29, 41, '#9fe88a', { a: 'r', vc: true });
-    const cardH = H > 540 ? 66 : 54, foot = 40, rowH = 31, sy = 56, shh = Math.min(300, H - sy - (cardH * 2 + 3) - rowH - foot - 24), party = D.FAMS6.filter(f => B[f]), full = st.full, spd = 15 + 17 * (120 - st.min) / 80;
+    P.nine('ps_well', 126, 31 + TT, W - 134, 20); tx('시간당', 134, cy1, '#c9c3d6', { vc: true }); gem(W - 20, cy1, 12); tx(f1(st.h), W - 29, cy1, '#9fe88a', { a: 'r', vc: true });
+    const cardH = H > 540 ? 66 : 54, foot = 40, rowH = 31, sy = 56 + TT, shh = Math.min(300, H - sy - (cardH * 2 + 3) - rowH - foot - 24), party = D.FAMS6.filter(f => B[f]), full = st.full, spd = 15 + 17 * (120 - st.min) / 80;
     // 걷는 길 + 파티
     P.nine('ps_card', x - 1, sy, w + 2, shh); const rx = x + 6, ry = sy + 7, rw = w - 12, rh = shh - 14, stop = full || !party.length; if (!stop) S.exOff = (S.exOff || 0) + Math.min(0.05, S.t - (S.exLt || S.t)) * spd; S.exLt = S.t; road(rx, ry, rw, rh, S.exOff || 0);
     { const cx = W / 2, cy = ry + rh * 0.55 - 4, k0 = eo((S.t - S.exT0) / 0.4), L = party.slice().sort((a, b) => R.pw(B[b]) - R.pw(B[a])); L.map((f, i) => [f, FORM[i]]).sort((a, b) => a[1][1] - b[1][1]).forEach(([f, q], i) => unit(art(f, B[f]), cx + q[0] * UZ, cy + 8 + q[1] * UZ + (1 - k0) * (40 + i * 6), stop ? 'front' : 'side', S.t + i * 0.13, UZ)); if (!L.length) tx('판에서 유닛을 뽑으면 대원이 돼요', cx, ry + rh * 0.45, '#f4eefc', { a: 'c', vc: true, ol: true }); }
@@ -50,8 +50,8 @@
     if (S.exTake && S.t > S.exTake.t0 + S.exTake.n * 0.09 + 0.75) S.exTake = null;
   };
   const mark = (x, y, s) => { const i = X.P.img('img/i/orig_mark.png'); if (i) X.P.ctx.drawImage(i, x - s / 2, y - s / 2, s, s); };
-  function take(cap) { const S = X.S, r = R.take(X.META); if (!r) return; X.save(); X.snd('coin'); S.exTake = { n: r.n, t0: S.t, r }; const F = S.exFly = [], n = r.n, rw = W - 28, c1 = Math.max(cap, n), s = Math.min(22, (rw - 14) / c1), H = X.H(), cardH = H > 540 ? 66 : 54, shh = Math.min(300, H - 56 - (cardH * 2 + 3) - 31 - 40 - 24), y0 = 56 + shh - 22, x0 = W / 2 - s * (c1 - 1) / 2;
-    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) F.push({ k: 'g', x: x0 + i * s, y: y0, tx: 18, ty: 41, t0: S.t + i * 0.09 + 0.05 + j * 0.04, d: 0.6, a: -1.57 + (j - 1) * 0.7, r: 20 + j * 6 }); for (let i = 0; i < r.mark; i++) F.push({ k: 'm', x: W / 2, y: y0, tx: 88, ty: 41, t0: S.t + n * 0.09 + i * 0.1, d: 0.7, a: -1.57, r: 34 }); }
+  function take(cap) { const S = X.S, r = R.take(X.META); if (!r) return; X.save(); X.snd('coin'); S.exTake = { n: r.n, t0: S.t, r }; const F = S.exFly = [], n = r.n, rw = W - 28, c1 = Math.max(cap, n), s = Math.min(22, (rw - 14) / c1), H = X.H(), cardH = H > 540 ? 66 : 54, shh = Math.min(300, H - 56 - MU.TT - (cardH * 2 + 3) - 31 - 40 - 24), y0 = 56 + MU.TT + shh - 22, x0 = W / 2 - s * (c1 - 1) / 2;
+    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) F.push({ k: 'g', x: x0 + i * s, y: y0, tx: 18, ty: 41 + MU.TT, t0: S.t + i * 0.09 + 0.05 + j * 0.04, d: 0.6, a: -1.57 + (j - 1) * 0.7, r: 20 + j * 6 }); for (let i = 0; i < r.mark; i++) F.push({ k: 'm', x: W / 2, y: y0, tx: 88, ty: 41 + MU.TT, t0: S.t + n * 0.09 + i * 0.1, d: 0.7, a: -1.57, r: 34 }); }
   function drawFly() { const S = X.S, F = S.exFly; if (!F || !F.length) return; for (const f of F) { const k = (S.t - f.t0) / f.d; if (k < 0) continue; if (k >= 1) { if (!f.hit) { f.hit = 1; X.snd('coin'); } continue; } const o = eo(k / 0.35), g = Math.pow(cl((k - 0.25) / 0.75), 2), bx = f.x + Math.cos(f.a) * f.r * o, by = f.y + Math.sin(f.a) * f.r * o; (f.k === 'm' ? mark : gem)(bx + (f.tx - bx) * g, by + (f.ty - by) * g, f.k === 'm' ? 16 : 12); } S.exFly = F.filter(f => S.t < f.t0 + f.d + 0.05); }
 
   /* ───── 판 끝: 탐험대 기록 갱신. 결과 창을 닫은 뒤 어느 화면에서든 맨 위에 뜸(닫기 전엔 아래를 못 누름) */

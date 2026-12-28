@@ -5,7 +5,7 @@
   const VOL = { shot_bullet: 0.25, shot_sharp: 0.3, shot_flame: 0.3, shot_electric: 0.3, strike: 0.35, thud: 0.5, build: 0.7, mon_spawn: 0.3, mon_throw: 0.35, mon_die: 0.45, boss_die: 0.85, crit_u: 0.34, crit_m: 0.5 };
   const AL = { evolve: 'merge', tap: 'card', boss_warn: 'mon_throw' };   /* 2026-12-27 v7.98 파일이 없어 소리가 안 나던 이름 → 있는 소리로(각성 · 완벽한 받아치기 = 합체음 · 누름 = 카드음 · 모래폭풍 예고 = 던지는 바람 소리). 검사 tools/test_snd5.js */
   const BIG = new Set(['boss_die', 'jackpot', 'win', 'lose', 'boss', 'merge', 'tierup', 'luck_hit']);   /* 큰 순간의 소리 = 잔소리가 몰려도 버리지 않음 */
-  const pool = {}, last = {}, bufs = {}; let on = true, ready = false, ac = null, winT = 0, winN = 0;
+  const pool = {}, last = {}, bufs = {}; let on = true, son = true, ready = false, ac = null, winT = 0, winN = 0;
   let bg = null, want = null, cur = null, retry = 0;
   function bgm(n) {
     if (n !== undefined) want = n; if (!ready) return; const t = on ? want : null; if (t === cur || performance.now() < retry) return;
@@ -28,10 +28,10 @@
     bgm();
   }
   window.SND5 = {
-    init, bgm, set(v) { on = v; bgm(); }, get on() { return on; }, get mode() { return ac ? 'webaudio' : 'audio'; },
+    init, bgm, set(v) { on = son = v; bgm(); }, sw(b, s) { on = b; son = s; bgm(); }, get on() { return son; }, get bgmOn() { return on; }, get mode() { return ac ? 'webaudio' : 'audio'; },
     play(n, gap) {
       n = AL[n] || n;
-      if (!on || !ready) return; const t = performance.now(); if (t - (last[n] || 0) < (gap || (n.startsWith('crit') ? 170 : n.startsWith('shot') || n === 'strike' ? 110 : 70))) return;
+      if (!son || !ready) return; const t = performance.now(); if (t - (last[n] || 0) < (gap || (n.startsWith('crit') ? 170 : n.startsWith('shot') || n === 'strike' ? 110 : 70))) return;
       if (t - winT > 60) { winT = t; winN = 0; } if (!BIG.has(n) && winN++ >= 3) return;   /* 60ms 안에 새 잔소리는 3개까지(배속 때 한꺼번에 몰리지 않게) */
       last[n] = t;
       if (ac) { const b = bufs[n]; if (!b) return; try { if (ac.state !== 'running') { wake(); return; } const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = VOL[n] || 0.6; s.connect(g); g.connect(ac.destination); s.start(); } catch (e) { } return; }

@@ -27,22 +27,28 @@
   MU._enter = g => { X.enter(g); X.S.mdIn = X.S.t; };   /* 시험용 */
   MU.icon = ic; MU.NM = NM; MU.ids = IDS;
   MU.lobIc = (x, y, s) => ic('b_9', x, y, s);
+  /* ───── 윗 탭 [도전 | 탐험](2026-12-28 오너 아이템 57): 하단 '도전' 하나로 들어와 여기서 나눔. 상자가 쌓이면 탐험 탭의 배낭이 들썩이고 빨간 수 · 가득 차면 상자 그림으로 바뀜 */
+  const EX = () => window.EXPU && window.EXPU.on ? window.EXPU : null, TT = MU.TT = /[?&]exp=0/.test(location.search) ? 0 : 33;
+  MU.topTabs = cur => { const e = EX(); if (!e) return; const { P, S } = X, c = P.ctx, w = (W - 12) / 2, h = 31, y = 28, eo2 = e.isOpen(), n = e.badge(), full = eo2 && e.full();
+    [['mode', '도전', 'b_9', true, MU.ready()], ['exp', '탐험', full ? 'b_13' : 'c_1', eo2, n]].forEach(([k, l, i, on, nb], q) => { const x = 5 + q * (w + 2), sel = cur === k, key = 'top_' + k, L = S.lshake, sx = L && L.k === key && S.t - L.t0 < 0.32 ? Math.sin((S.t - L.t0) * 55) * 3 : 0, bob = !sel && nb && k === 'exp' ? Math.abs(Math.sin(S.t * 4)) * 2 : 0, tw = P.tw(l, 'big') * 0.7, gx = x + (w - 26 - tw) / 2 + sx;
+      P.nine(sel ? 'ig5_tab_on' : 'ig5_tab', x, y + (sel ? 0 : 2), w, h - (sel ? 0 : 2)); ic(i, gx + 11, y + h / 2 + 1.5 - bob, 23, on ? 1 : 0.4); if (!on) X.icAt('lb4_ic_lock', gx + 11, y + h / 2 + 2, 13); X.midText(l, gx + 26, y + h / 2 + 2, sel ? '#ffffff' : on ? '#d5cfe2' : '#8f89a0', 0.7, 'l'); if (nb && !sel && on) dot(x + w - 11, y + 11, nb, k === 'exp');
+      P.hit(x, y, w, h, () => { if (sel) return; if (!on) { X.lbNo(key); return; } X.snd('card'); if (k === 'exp') e.openScreen(); else { S.screen = 'mode'; S.mdSel = null; S.mdT0 = S.t; MU.preload(); } }, 3, '윗 탭 ' + l); }); };
   /* ───── 허브 */
   MU.draw = function () {
     const { P, S } = X, H = X.H(), META = X.META, A = acc(); if (S.mdTab == null) S.mdTab = 'play'; if (S.mdT0 == null) S.mdT0 = S.t;
     X.steel(0, H, true); X.strip('foot', 26); X.sign(W / 2, 5, 100);
-    P.btn(W - 50, 5, 46, 19, '뒤로', { col: 'gray', fn: () => { if (S.mdSel) { S.mdSel = null; S.mdT0 = S.t; } else S.screen = 'lobby'; } }); X.signT(S.mdSel ? NM[S.mdSel] : '도전', W / 2, 5);
+    X.backB(() => { if (S.mdSel) { S.mdSel = null; S.mdT0 = S.t; } else S.screen = 'lobby'; }); X.signT(S.mdSel ? NM[S.mdSel] : '도전', W / 2, 5);
     // 재화 두 칸: 숫자는 날아온 보석이 닿을 때 굴림
     const sh = S.mdShow || (S.mdShow = { o: META.orig || 0, m: META.mark || 0 }), hold = (S.mdFly || []).some(f => S.t < f.t0 + f.d), step = (a, b) => Math.abs(b - a) < 1 ? b : a + (b - a) * 0.18; if (!hold) { sh.o = step(sh.o, META.orig || 0); sh.m = step(sh.m, META.mark || 0); }
     if (S.mdSel) { drawSel(S.mdSel, H, A); return; }
-    const cy = 41; P.nine('ps_well', 8, 31, 60, 20); P.nine('ps_well', 70, 31, 42, 20); coin('orig', 18, cy, 12); coin('mark', 80, cy, 12); P.text(String(Math.round(sh.o)), 62, cy, '#d8f4ff', { a: 'r', vc: true }); P.text(String(Math.round(sh.m)), 106, cy, '#ffd9c4', { a: 'r', vc: true });
-    const nr = M.ready(META); [['play', '도전', open('daily') && !A.dwin ? 1 : 0], ['mis', '임무 · 업적', nr]].forEach(([k, l, n], i) => { const w = i ? 86 : 60, x = i ? 180 - 2 : 116; P.btn(x, 31, w - (i ? 2 : 0), 20, l, { col: S.mdTab === k ? 'blue' : 'gray', fn: () => { S.mdTab = k; S.mdT0 = S.t; } }); if (n && S.mdTab !== k) dot(x + w - 6, 37, n); });
+    MU.topTabs('mode'); const cy = 41 + TT; P.nine('ps_well', 8, 31 + TT, 60, 20); P.nine('ps_well', 70, 31 + TT, 42, 20); coin('orig', 18, cy, 12); coin('mark', 80, cy, 12); P.text(String(Math.round(sh.o)), 62, cy, '#d8f4ff', { a: 'r', vc: true }); P.text(String(Math.round(sh.m)), 106, cy, '#ffd9c4', { a: 'r', vc: true });
+    const nr = M.ready(META); [['play', '도전', open('daily') && !A.dwin ? 1 : 0], ['mis', '임무 · 업적', nr]].forEach(([k, l, n], i) => { const w = i ? 86 : 60, x = i ? 180 - 2 : 116; P.btn(x, 31 + TT, w - (i ? 2 : 0), 20, l, { col: S.mdTab === k ? 'blue' : 'gray', fn: () => { S.mdTab = k; S.mdT0 = S.t; } }); if (n && S.mdTab !== k) dot(x + w - 6, 37 + TT, n); });
     if (S.mdTab === 'play') drawCards(H, A); else drawMis(H, A);
     drawFly();
   };
-  function dot(x, y, n) { const P = X.P, b = Math.sin(X.S.t * 5) > 0.6 ? 0.5 : 0; P.nine('lb4_chip_on', x - 9.5, y - 9 - b, 19, 19); X.pxText(String(Math.min(9, n || 1)), x, y + 0.5 - b, '#fff', 0.5); }   /* 로비 배지와 같은 판 */
+  function dot(x, y, n, red) { const P = X.P, b = Math.sin(X.S.t * 5) > 0.6 ? 0.5 : 0; P.nine(red ? 'lb4_chip_red' : 'lb4_chip_on', x - 9.5, y - 9 - b, 19, 19); X.pxText(String(Math.min(9, n || 1)), x, y + 0.5 - b, '#fff', 0.5); }   /* 로비 배지와 같은 판 */
   function drawCards(H, A) {
-    const { P, S } = X, c = P.ctx, y0 = 57, gap = 6, ch = Math.min(158, Math.floor((H - y0 - 8 - gap * (IDS.length - 1)) / IDS.length)), bot = 38;
+    const { P, S } = X, c = P.ctx, y0 = 57 + TT, gap = 6, ch = Math.min(158, Math.floor((H - y0 - 8 - gap * (IDS.length - 1)) / IDS.length)), bot = 38;
     IDS.forEach((id, i) => { const ap = eo((S.t - S.mdT0 - i * 0.06) / 0.22); if (ap <= 0) return; const x = 7, w = W - 14, y = y0 + i * (ch + gap), on = open(id), sv = on && saved(id), done = id === 'daily' ? A.dwin : id === 'rush' ? (A.rgot || 0) >= 9 : id === 'tower' ? (A.tfl || 0) >= M.TOWN : 0, key = 'md_' + id;
       c.save(); c.globalAlpha = ap; c.translate(0, (1 - ap) * 14); X.pressPop(key, x, y, w, ch, () => {
         P.nine('ps_card', x, y, w, ch); banner(id, x + 7, y + 7, w - 14, ch - 14 - bot + 6, on ? 1 : 0.3);
@@ -93,7 +99,7 @@
 
   /* ───── 임무 · 업적 */
   function drawMis(H, A) {
-    const { P, S } = X, c = P.ctx, x = 7, w = W - 14; let y = 56; const list = M.misOf(A), mh = 26;
+    const { P, S } = X, c = P.ctx, x = 7, w = W - 14; let y = 56 + TT; const list = M.misOf(A), mh = 26;
     P.text('오늘의 임무', x + 4, y + 7, '#ffbe72', { vc: true }); P.text(hm(M.leftMs()) + ' 뒤 새 임무', x + w - 4, y + 7, '#d2cde0', { a: 'r', vc: true }); y += 15;
     P.nine('ig5_slotbox', x, y, w, mh * 3 + 6); list.forEach((m, i) => line('m' + i, m, x, y + 3 + i * mh, w, mh, () => M.takeMis(X.META, m.q))); y += mh * 3 + 11;
     if (!S.mdCat) S.mdCat = 'fight'; const tw = (w - 9) / 4; M.CATS.forEach(([k, l], i) => { const xx = x + i * (tw + 3), n = M.ACH.filter(a => a.cat === k && M.achOf(A, a).ok).length; P.btn(xx, y, tw, 21, l, { col: S.mdCat === k ? 'blue' : 'gray', fn: () => { S.mdCat = k; } }); if (n) dot(xx + tw - 6, y + 1, n); }); y += 25;
@@ -113,7 +119,7 @@
     if (!m.ok && !m.got) { reward(right, two ? cy - 6 : cy - 5, m.orig, m.mark); P.text(m.v + '/' + m.n, right, two ? cy + 9 : cy + 7, '#8f89a0', { a: 'r', vc: true }); }
   }
   /* 받기: 보석과 인장이 위 칸으로 날아가고, 닿으면 숫자가 굴러 오름 */
-  function fly(x, y, r) { const S = X.S, F = S.mdFly = (S.mdFly || []).filter(f => S.t < f.t0 + f.d); const n = Math.min(9, 3 + Math.floor((r.orig || 0) / 12)); for (let i = 0; i < n; i++) F.push({ k: 'orig', x, y, tx: 18, ty: 41, t0: S.t + i * 0.035, d: 0.5, a: (i * 2.4) % 6.28, r: 14 + (i % 3) * 5 }); for (let i = 0; i < (r.mark || 0); i++) F.push({ k: 'mark', x, y, tx: 80, ty: 41, t0: S.t + 0.12 + i * 0.09, d: 0.6, a: 4.2 + i, r: 20 }); }
+  function fly(x, y, r) { const S = X.S, F = S.mdFly = (S.mdFly || []).filter(f => S.t < f.t0 + f.d); const n = Math.min(9, 3 + Math.floor((r.orig || 0) / 12)); for (let i = 0; i < n; i++) F.push({ k: 'orig', x, y, tx: 18, ty: 41 + TT, t0: S.t + i * 0.035, d: 0.5, a: (i * 2.4) % 6.28, r: 14 + (i % 3) * 5 }); for (let i = 0; i < (r.mark || 0); i++) F.push({ k: 'mark', x, y, tx: 80, ty: 41 + TT, t0: S.t + 0.12 + i * 0.09, d: 0.6, a: 4.2 + i, r: 20 }); }
   function drawFly() { const S = X.S, F = S.mdFly; if (!F || !F.length) return; for (const f of F) { const k = (S.t - f.t0) / f.d; if (k < 0) continue; if (k >= 1) { if (!f.hit) { f.hit = 1; X.snd('coin'); } continue; } const o = eo(k / 0.35), g = Math.pow(cl((k - 0.25) / 0.75), 2), bx = f.x + Math.cos(f.a) * f.r * o, by = f.y + Math.sin(f.a) * f.r * o; coin(f.k, bx + (f.tx - bx) * g, by + (f.ty - by) * g, f.k === 'mark' ? 15 : 12); } S.mdFly = F.filter(f => S.t < f.t0 + f.d + 0.05); }
 
   /* ───── 군세 고르기: 카드가 하나씩 들어온 뒤에만 눌림(코어 창과 같은 박자) */
