@@ -53,6 +53,7 @@
   ];
   const buyR = () => hit(h => (h.label === '열기' || h.label === '단련') && h.w > 200);
   const list = () => (M().tu && M().tu.d ? L2 : L), save = () => X.save();
+  T.want = () => on || !!(M().tu && M().tu.d === 1 && N1());   /* 로비 안내가 곧 나옴 → 유물판 · 도장 창은 그 뒤에(겹치면 안내가 가리킨 곳이 가려져 5초 막힘, 2026-12-29) */
   T.on = () => on; T.id = () => on && cur ? cur.id : null; T.steps = L; T.steps2 = L2;
   /* 필요한가: 새 계정(기록이 하나도 없음) */
   const fresh = () => { const m = M(); return !m.tu && !m.tut && !Object.keys(m.prog || {}).length && !Object.keys(m.won || {}).length && !Object.keys(m.nodes || {}).length; };
@@ -71,7 +72,7 @@
   T.opened = g => { if (on && g && M().tu.d === 0) g.rollGrade = () => 0; };   /* 튜토리얼 동안 소환 등급은 일반 */
   function mark() { const g = G(); if (M().tu.d !== 0 || !g || g.phase !== 'prep' || g.pending.length) return; try { const s = g.save(); if (s) localStorage.setItem(KEY, JSON.stringify({ i: cur.mk ? L.findIndex(q => q.id === cur.mk) : L.indexOf(cur), run: s })); } catch (e) { } }
   T.tick = () => {
-    if (!cv) return; const m = M().tu; if (!on) { if (m && m.d === 1 && S().screen === 'lobby' && !S().setW && !S().lobConf && !S().off && N1()) { on = true; go(0); } else { if (wasOn || a > 0) draw(); return; } }
+    if (!cv) return; const m = M().tu; if (!on) { if (m && m.d === 1 && S().screen === 'lobby' && !S().setW && !S().lobConf && !S().off && N1() && !(X.news && X.news())) { on = true; go(0); } else { if (wasOn || a > 0) draw(); return; } }
     const s = S(), g = G(), A = list();
     if (m.d === 0 && g && s.screen === 'run' && (g.mode || g.phase === 'over' || (g.phase === 'win'))) { on = false; draw(); return; }   /* 튜토리얼 판이 끝나 버림(거의 없음) = 다음 PLAY에서 이어서 */
     if (m.d === 0 && s.screen === 'lobby' && !g && cur && L.indexOf(cur) > 1) { cur = L[1]; t0 = 1e9; st = {}; }   /* 나갔다 옴 */

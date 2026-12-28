@@ -2,13 +2,14 @@
    전용 유물 18종(계열마다 셋) → 셋을 모두 1 · 2 · 4개씩 모으면 그 계열 주사위 Lv1 · 2 · 3. 써서 없어지지 않음. 특별 유물 10종.
    계열 주사위 = 소환 횟수는 그대로(2개 일치 20% · 잭팟 2.3% · 넛지 70/35%), 소환되는 유닛 가운데 그 계열 몫만 늘어남 + 그 계열 능력치.
    공략 = 본편 아홉 곳마다 잘 듣는 계열 둘(피해 +15%, 수첩으로 20%까지).
+   먼저 모으는 계열은 다음 단계에 모자란 것이 더 잘 나옴(miss, 이미 채운 것은 1) — 같은 것만 나오는 불운을 줄임. 재기 tools/relic_pace5.js
    판 규칙은 G.rl 하나에 담김(판 시작 때 정하고 저장에 남음 → 이어 하기도 그때 그대로). G.rl이 없는 판(옛 저장 · 봇) = 공략만 켜짐.
    저장 = META.rel { own: {id: 수}, off: {id: 1}, eq: 계열, fav: 먼저 모으는 계열, pl: [[스테이지, 난이도], …] 안 긁은 판, cur: 지금 긁는 판, flag: 깃발 계열, n: 긁은 수 } */
 (function (root) {
   const D = root.D5, Game = root.Game5; if (!D || !Game) return; const P = Game.prototype, WEB = typeof location !== 'undefined';
   const R = root.RELIC5 = { on: !(WEB && /[?&]relics=0/.test(location.search)) };
   /* ★값(오너가 체감 수치를 고르면 여기만 바꿈). 줄 = Lv 0 1 2 3 */
-  const V = R.V = { need: [0, 1, 2, 4], fp: [0, 0.1967, 0.2417, 0.2917], per: [7, 10, 14, 19], show: [0, 3, 7.5, 12.5], atk: [0, 15, 25, 45], crit: [0, 0, 0, 10], as: [0, 0, 0, 0], hp: [0, 15, 25, 45], weak: 15, plateWave: 10, own3: 3, spec: 0.2, rare: 0.5 };
+  const V = R.V = { need: [0, 1, 2, 4], fp: [0, 0.1967, 0.2417, 0.2917], per: [7, 10, 14, 19], show: [0, 3, 7.5, 12.5], atk: [0, 15, 25, 45], crit: [0, 0, 0, 10], as: [0, 0, 0, 0], hp: [0, 15, 25, 45], weak: 15, plateWave: 10, own3: 3, miss: 6, spec: 0.2, rare: 0.5 };
   const F6 = D.FAMS6;
   R.SET = { fire: ['heart', 'fang', 'burner'], frost: ['horn', 'mirror', 'lantern'], storm: ['rod', 'jar', 'feather'], knight: ['shield', 'gauntlet', 'hilt'], sword: ['blade', 'pin', 'tsuba'], mech: ['gearheart', 'gauge', 'monocle'] };
   R.REL = {
@@ -56,7 +57,7 @@
     if (G.bestU) R.acc(M).best = G.bestU; return k; };
   R.modeOpen = M => { const MD = D.MD; return !!(MD && MD.isOpen && ['daily', 'map', 'tower'].some(k => MD.OPEN[k] && MD.isOpen(M, k))); };
   /* 나올 수 있는 것과 무게. 처음 3장 = 고른 계열 셋이 한 장씩 */
-  R.pool = (M, pl) => { const A = R.acc(M), wk = R.weakOf(pl[0], pl[1]), own = [], sp = []; for (const f of F6) for (const id of R.SET[f]) if (R.n(M, id) < V.need[3]) own.push([id, f === A.fav || wk.includes(f) ? V.own3 : 1]); const mo = R.modeOpen(M); for (const id of R.SPK) if (R.n(M, id) < R.SP[id].mx && (!R.SP[id].md || mo)) sp.push([id, 1]); return { own, sp }; };
+  R.pool = (M, pl) => { const A = R.acc(M), wk = R.weakOf(pl[0], pl[1]), own = [], sp = []; for (const f of F6) for (const id of R.SET[f]) if (R.n(M, id) < V.need[3]) own.push([id, f === A.fav ? (R.n(M, id) < V.need[Math.min(3, R.lv(M, f) + 1)] ? V.miss : 1) : wk.includes(f) ? V.own3 : 1]); const mo = R.modeOpen(M); for (const id of R.SPK) if (R.n(M, id) < R.SP[id].mx && (!R.SP[id].md || mo)) sp.push([id, 1]); return { own, sp }; };
   R.roll = (M, pl, rnd) => { const A = R.acc(M), r = rnd || Math.random; if (A.fav) { const m = R.SET[A.fav].filter(id => !R.n(M, id)); if ((A.n || 0) < 3 && m.length) return m[(r() * m.length) | 0]; } const q = R.pool(M, pl), L = q.own.length && (!q.sp.length || r() >= V.spec) ? q.own : q.sp; if (!L.length) return null; let t = r() * L.reduce((a, b) => a + b[1], 0); for (const [id, w] of L) { t -= w; if (t < 0) return id; } return L[L.length - 1][0]; };
   /* 판 하나를 꺼냄: 무엇이 나올지 이때 정하고 저장(껐다 켜도 같음). 모두 모았으면 기원석 */
   R.draw = (M, rnd) => { const A = R.acc(M); if (A.cur) return A.cur; const pl = A.pl.shift(); if (!pl) return null; const r = rnd || Math.random, ids = [], a = R.roll(M, pl, r); if (a) { ids.push(a); if (R.act(M, 'scale') && r() < R.spV(M, 'scale') / 100) { A.own[a] = (A.own[a] || 0) + 1; A.n = (A.n || 0) + 1; const b = R.roll(M, pl, r); A.own[a]--; A.n--; if (!A.own[a]) delete A.own[a]; if (b) ids.push(b); } } return A.cur = { ids, orig: a ? 0 : 20 + 10 * (pl[0] + pl[1]) }; };
