@@ -195,7 +195,7 @@
 
   /* ── 임무 · 업적. v = 모은 수(A = 계정 기록 META.md5) · 칸 = [목표, 기원석, 인장] */
   const T = (id, cat, ic, name, d, v, st) => ({ id, cat, ic, name, d, v, st }), cnt = k => A => A.c[k] || 0;
-  M.CATS = [['fight', '전투'], ['call', '소환'], ['grow', '성장'], ['trip', '원정']];
+  M.CATS = [['fight', '전투'], ['call', '소환'], ['grow', '성장'], ['trip', '원정'], ['exp', '탐험']];
   M.ACH = [
     T('kill', 'fight', 'a_6', '사냥꾼', '몬스터 {n}마리 처치', cnt('kill'), [[100, 10], [500, 20], [2000, 40], [8000, 80], [30000, 150]]),
     T('boss', 'fight', 'a_7', '왕을 쓰러뜨린 자', '보스 {n}번 처치', cnt('boss'), [[1, 10], [10, 25], [40, 50], [150, 100, 2]]),
@@ -222,7 +222,14 @@
     T('end', 'trip', 'b_10', '끝없는 길', '무한 원정 {n}웨이브 돌파', A => A.ebest || 0, [[10, 20], [20, 30], [30, 50], [50, 100], [70, 150, 2]]),
     T('tower', 'trip', 'e_0', '탑을 오르는 자', '시련의 탑 {n}층 돌파', A => A.tfl || 0, [[5, 20], [10, 40], [20, 80, 1], [30, 150, 3]]),
     T('mis', 'trip', 'b_12', '성실한 용병', '오늘의 임무 {n}개 끝내기', cnt('mis'), [[3, 10], [20, 30], [60, 60], [150, 120]]),
+    /* v8.37 탐험 묶음(탐험이 열린 계정에만 보임): 구역 · 신화 대원 · 각성 · 무기 강화 · 상자. 뒤쪽 단계는 성장 트리를 다 연 뒤에 닿으므로 트리 속도에는 거의 안 닿음 */
+    T('xzone', 'exp', 'a_0', '먼 길', '탐험 {n}구역까지 열기', A => A.x.xz, [[10, 8], [30, 25], [60, 33], [100, 58, 2], [150, 67, 3]]),
+    T('xmyth', 'exp', 'c_6', '신화의 탐험대', '신화 대원 {n}명 모으기', A => A.x.xm, [[1, 17], [3, 42, 1], [6, 67, 2]]),
+    T('xawk', 'exp', 'rr_comet', '깨어난 힘', '대원 각성을 모두 더해 {n}단계', A => A.x.xa, [[3, 8], [15, 25], [40, 33], [80, 50, 1], [120, 58, 2]]),
+    T('xfg', 'exp', 'c_2', '벼려진 무기', '무기 강화를 모두 더해 +{n}', A => A.x.xf, [[10, 17], [60, 25], [150, 33, 1], [250, 50, 1], [360, 42, 3]]),
+    T('xbox', 'exp', 'b_13', '길에서 주운 것', '탐험 상자 {n}개 모으기', A => A.x.xb, [[10, 8], [60, 17], [250, 25], [1000, 58, 1]]),
   ];
+  M.catsOf = META => M.CATS.filter(([k]) => k !== 'exp' || !!(META.exp && META.exp.open && root.EXP5 && root.EXP5.on));
   /* 업적 기원석 = 표의 60%(5 단위) — 트리 전체 값(약 20,000)의 15% 안쪽에 머물게 */ for (const a of M.ACH) for (const s of a.st) s[1] = Math.max(5, Math.round(s[1] * 0.6 / 5) * 5);
   M.MIS = [['kill', 'a_6', '몬스터 {n}마리 처치', 80, 10], ['pair', 'a_4', '같은 그림 2개 {n}번', 12, 8], ['nudge', 'a_11', '넛지 {n}번 성공', 4, 8], ['abs', 'c_14', '흡수 {n}번', 8, 8], ['star2', 'c_15', '2성 전직 {n}번', 3, 10], ['star3', 'a_15', '3성 전직 {n}번', 1, 12], ['clean', 'a_3', '놓친 적 없이 {n}웨이브', 8, 10], ['judge', 'c_12', '심판 웨이브 {n}번 승리', 2, 12], ['waves', 'c_10', '웨이브 {n}번 승리', 12, 8]];
   if (D.PL && D.PL.on) M.MIS.push(['put', 'p_7', '놓는 아이템 {n}개 사기', 3, 10]);
@@ -231,6 +238,7 @@
   /* 하루 · 한 주가 바뀌면 새로(META를 읽을 때마다 부름) */
   M.roll = (META, now) => { const A = M.acct(META), d = M.day(now), w = M.week(d); if (A.day !== d) { A.day = d; A.base = Object.assign({}, A.c); A.mgot = [0, 0, 0]; A.dwin = 0; A.dbest = 0; A.dtry = 0; } if (A.week !== w) { A.week = w; A.rgot = 0; A.rwk = 0; }
     A.x = { seen: Object.keys(META.seen || {}).length, tree: Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length, mast: Object.keys(META.nodes || {}).filter(k => k.indexOf('m_') === 0).reduce((s, k) => s + (+META.nodes[k] || 0), 0), clears: Object.values(META.prog || {}).reduce((s, v) => s + v, 0) };
+    { const E = META.exp || {}, on = E.open && root.EXP5 && root.EXP5.on, V = o => Object.values(o || {}).reduce((s, v) => s + (+v || 0), 0); A.x.xz = on ? +E.z || 1 : 0; A.x.xm = on ? Object.values(E.rec || {}).filter(r => r && r.g >= 4).length : 0; A.x.xa = on ? V(E.aw) : 0; A.x.xf = on ? V(E.fg) : 0; A.x.xb = on ? +E.cnt || 0 : 0; }
     { const c = META.cx || {}, L = o => Object.keys(o || {}).filter(k => o[k] > 0), bs = L(c.m).filter(k => /_(mid|boss\d?)$/.test(k)); A.x.book = L(c.m).length + L(c.i).length + L(c.c).length; A.x.bstar = bs.reduce((s, k) => s + [1, 5, 20].filter(v => c.m[k] >= v).length, 0); } return A; };
   /* 판 기록(G.stat)에서 늘어난 만큼만 계정에 더함 — 저장했다 이어 해도 두 번 세지 않게 마지막 값을 stat._r 에 같이 저장 */
   const SK = { kill: 'kill', boss: 'boss', judge: 'judge', clean: 'clean', waves: 'waves', dsame2: 'pair', dsame3: 'jack', nudgeHit: 'nudge', star2: 'star2', star3: 'star3', absorb: 'abs', put: 'put', g3: 'leg', g4: 'myth' };
