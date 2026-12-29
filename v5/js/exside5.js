@@ -12,6 +12,9 @@
   const wx = (E, m) => { const s = E.s / 2, h = E.bh * s, co = Math.cos(m.r), si = Math.sin(m.r); return (x, y) => [m.x * h + (x * co - y * si) * s, (x * si + y * co) * s * (1 + m.s)]; };
   /* 무기 끝(발밑 기준 좌표, 배율 곱하기 전) — 탄은 여기서 나감 */
   U.tip = (E, hit, n, far) => wx(E, U.pose(hit, hit, n, far))(E.tip[0], E.tip[1]);
+  /* 앞으로 무기가 나가는 길이(화면 px) — 적과 서는 거리 · 공격하며 몸이 옮겨 간 만큼 — 그림자가 따라감 */
+  U.reach = (E, sc) => (E.w - E.ax) * E.s / 2 * sc;
+  U.shift = (E, sc, o) => o.at == null ? 0 : U.pose(o.at, o.hit, o.n, o.far).x * E.bh * E.s / 2 * sc;
   /* o: t 시각 · dist 걸은 거리(화면 px) · walk · at/hit/n 공격 · far · hurt 맞은 뒤 초 · alpha */
   U.draw = (P, E, x, y, sc, o) => { const im = P.img(E.src); if (!im) return false; const c = P.ctx, s = E.s / 2 * sc, h = E.bh * s; let m = { x: 0, r: 0, s: 0 }, up = 0;
     if (o.at != null) m = U.pose(o.at, o.hit, o.n, o.far);
