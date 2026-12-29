@@ -1654,7 +1654,7 @@
     // 오른쪽: 별 · 레벨 · 경험(한 칸 세 줄)
     const rx = 69, rw = W - 4 - rx, nxt = u.star === 1 ? D.STAR2[u.g] : u.star === 2 ? D.STAR3[u.g] : null, prev = u.star === 1 ? 1 : u.star === 2 ? D.STAR2[u.g] : D.STAR3[u.g], more = nxt || u.lv < D.LV_MAX;
     P.nine('ig5_slotbox', rx, y, rw, 75); P.stars(rx + 8, y + 9, u.star, 3, 1.5); tx(u.star + '성', rx + 52, y + 4, 21, '#fff');
-    tx('LV', rx + 8, y + 27, 24, L); tx(String(u.lv), rx + 24, y + 27, 24, '#fff', { f: 'big' }); tx(nxt ? '다음 전직 Lv' + nxt : more ? '3성 · 최대 Lv' + D.LV_MAX : '최고 레벨', W - 12, y + 27, 24, '#e6dcc6', { a: 'r' });
+    tx('LV', rx + 8, y + 27, 24, L); tx(String(u.lv), rx + 24, y + 27, 24, '#fff', { f: 'big' }); tx(nxt && u.lv >= nxt ? '흡수하면 전직' : nxt ? '다음 전직 Lv' + nxt : more ? '3성 · 최대 Lv' + D.LV_MAX : '최고 레벨', W - 12, y + 27, 24, '#e6dcc6', { a: 'r' });
     tx('경험', rx + 8, y + 52, 18, L); { const bx = rx + 33, bw = rw - 41, r = more ? (nxt ? (u.lv - prev) / (nxt - prev) : (u.lv - prev) / (D.LV_MAX - prev)) : 1; pip(PIP.off, bx, y + 57, bw, 8); if (r > 0) pip(PIP.exp, bx, y + 57, Math.max(5, bw * Math.min(1, r)), 8); } if (!more) tx('MAX', W - 12, y + 4, 21, '#ffd76a', { a: 'r' });
     y += 78;
     // 능력치: 한 칸 네 자리
@@ -2059,7 +2059,7 @@
     { const im = LB('lb4_bg'); if (im) { const iw = im.naturalWidth, ih = im.naturalHeight, k = Math.max(W / iw, H / ih), cw = W / k, ch = H / k; ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(im, (iw - cw) / 2, (ih - ch) * 0.85, cw, ch, 0, 0, W, H); ctx.restore(); } else P.rect(0, 0, W, H, '#241a2c'); }
     // 위: 기원석 · 판 번호
     P.nine('lb4_chip', 6, 6, 66, 20); icAt('lb4_ic_gem', 17, 16, 13); pxText(String(META.orig), 28, 16, '#e9f6ff', 0.625, 'l');
-    pxText('V8.28', W - 39, 16, 'rgba(214,198,232,0.8)', 0.5, 'r');
+    pxText('V8.29', W - 39, 16, 'rgba(214,198,232,0.8)', 0.5, 'r');
     // 자리 계산
     const hr = hasRun(), icS = 38, labK = 0.5, icRowH = icS + 4 + 9, icY = H - icRowH - 8, pw = Math.min(W - 24, 250), pad = 14, tw = (pw - pad * 2 - 16) / 3, th = Math.round(tw * 1.36), playH = 36, rsH = hr ? 30 : 0;
     const RL = TRU && D.TR.on && sOpen && G !== undefined ? D.TR.rule(si, di) : null, rlH = TRU && D.TR.on ? 32 : 0, rxH = RLX && sOpen ? RLX.lobH() : 0, hrH = RLX ? RLX.heroH() : 0, SM = TRU && St.ready !== false ? TRU.map(si, 0) : null;   /* v8.00 오너 2026-12-27: 스테이지마다 상징 · 난이도 칸마다 그 전장 풍경 · 고른 칸의 규칙 한 줄 */
