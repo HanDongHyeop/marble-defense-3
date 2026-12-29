@@ -2,7 +2,9 @@
    그림 = 전부터 있던 「오늘의 도전」 배너 · 해시계(img/md/daily · b_8, 도전 지도로 바뀐 뒤 쉬던 그림) + 철판 부품. 코드는 자리와 움직임만. modeui5.js 가 부품(kit)을 넘겨 주고 다섯 곳에서 부름 */
 (function () {
   const D = window.D5, M = D && D.MD, R = M && M.wk, U = window.WKU = { on: !!(R && R.on) }; if (!U.on) return; let X = {}, K = {}; const W = 270;
-  U.bind = (x, k) => { X = x; K = k; R.late(); };
+  U.bind = (x, k) => { X = x; K = k; R.late(); open1(); };
+  /* 도전장 주소(?c=LB-…)를 누르고 들어오면 친구 점수를 받아 두고, 로비가 뜨면 점수전 준비 화면을 바로 엶. 아직 잠겼거나 첫 안내 중이면 점수만 받아 둠 */
+  function open1() { const m = /[?&]c=(LB-[0-9A-Z-]{11})/i.exec(location.search); if (!m) return; let n = 0; const iv = setInterval(() => { const S = X.S; if (++n > 240) return clearInterval(iv); if (!S || !S.uiOK || !X.META || S.screen !== 'lobby' || S.modal) return; clearInterval(iv); try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])c=[^&]*&?/, '$1').replace(/[?&]$/, '')); } catch (e) { } const on = M.isOpen(X.META, 'week'); if (on) { window.MODEUI.openHub(); S.mdTab = 'play'; S.mdSel = 'week'; } U.got(m[1]); }, 250); }
   const cl = v => Math.max(0, Math.min(1, v)), eo = k => 1 - Math.pow(1 - cl(k), 3), num = v => String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ','), isW = G => !!(G && G.mode && G.mode.id === 'week'), C = { good: '#9fe88a', bad: '#ffc0b2', pt: '#ffe2a6', tx: '#e6e0f0', dim: '#b9b2ca' };
   /* 이번 주 규칙 넷: 축복 · 시련 · 점수 규칙 둘 */
   U.rules = md => md.tw.map(t => ({ ic: M.TW[t].ic, n: M.TW[t].name, d: M.twText(t, md.fam), good: M.TW[t].good })).concat(md.pt.map(k => ({ ic: R.PT[k].ic, n: R.PT[k].name, d: R.ptText(k, md.fam), pt: k })));
@@ -24,7 +26,7 @@
       P.btn(x + w - bw * 2 - 5, y + 2, bw, 20, '받기', { col: 'gray', z: 5, fn: take }); P.btn(x + w - bw - 3, y + 2, bw, 20, sent('보내기'), { col: q.b ? 'blue' : 'gray', z: 5, fn: () => { if (!q.b) { S.wkNo = S.t; S.wkWhy = '먼저 한 판 해 보세요'; X.snd('thud'); return; } send(q.b); } }); });
   };
   /* 도전장 글: 점수와 코드, 게임 주소만(이름 · 계정 정보 없음). 공유 창이 없으면 복사 */
-  U.text = s => '복권 바운드 주간 점수전 ' + num(s) + '점! 같은 조건으로 넘어 보세요.\n도전장 ' + R.code(R.acc(X.META).w, s) + '\n' + location.origin.replace('null', '') + location.pathname;
+  U.text = s => '복권 바운드 주간 점수전 ' + num(s) + '점! 같은 조건으로 넘어 보세요.\n' + location.origin.replace('null', '') + location.pathname + '?c=' + R.code(R.acc(X.META).w, s);
   const sent = t => X.S.wkSent != null && X.S.t - X.S.wkSent < 1.8 ? '복사했어요' : t;   /* 공유 창이 없는 곳(PC): 복사된 것을 단추 글로 */
   function say(t, no) { const S = X.S; S.wkNo = S.t; S.wkWhy = t; if (no) X.snd('thud'); }
   function send(s) { const t = U.text(s), S = X.S; X.snd('card'); const cp = () => (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { S.wkSent = S.t; }, () => { try { window.prompt('도전장을 복사하세요', t.replace(/\n/g, ' ')); } catch (e) { } }); if (navigator.share) navigator.share({ text: t }).catch(e => { if (!e || e.name !== 'AbortError') cp(); }); else cp(); }
@@ -33,16 +35,17 @@
 
   /* ───── 판 안: 웨이브 띠 아래 점수판. 얻은 점수는 규칙 그림과 함께 떠올랐다가 판으로 빨려 들고, 닿을 때 숫자가 굴러 오름 */
   U.hud = function () {
-    const { P, S } = X, G = X.G(); if (!isW(G) || S.modal && S.modal.type === 'result') return; const c = P.ctx, md = G.mode, cx = W / 2, y = X.FY() + 35, Q = S.wkH && S.wkH.g === G ? S.wkH : (S.wkH = { g: G, sh: R.score(G), P: {}, F: [], ws: md.ws || 0, fs: md.fs || 0, z: -9 });
+    const { P, S } = X, G = X.G(); if (!isW(G) || S.modal && /^(result|reward)$/.test(S.modal.type)) return; const c = P.ctx, md = G.mode, cx = W / 2, y = X.FY() + 35, Q = S.wkH && S.wkH.g === G ? S.wkH : (S.wkH = { g: G, sh: R.score(G), P: {}, F: [], ws: md.ws || 0, fs: md.fs || 0, z: -9 });
     const B = R.bonus(G); if (!Q.in) { Q.in = 1; for (const b of B) Q.P[b.k] = b.v; } const push = (ic, v, w) => Q.F.push({ ic, v, w, t0: null });
     if (!S.modal) { if ((md.ws || 0) > Q.ws) { push(null, (md.ws || 0) - Q.ws, '웨이브 '); Q.ws = md.ws; } if ((md.fs || 0) > Q.fs) { push(null, (md.fs || 0) - Q.fs, '빨리 이김 '); Q.fs = md.fs; } for (const b of B) if (b.v > Q.P[b.k]) { push(R.PT[b.k].ic, b.v - Q.P[b.k]); Q.P[b.k] = b.v; } }
-    let wait = 0; Q.F.forEach((f, i) => { if (f.t0 == null) { const pv = Q.F[i - 1]; if (i && (pv.t0 == null || S.t - pv.t0 < 0.42)) { wait += f.v; return; } if (S.modal) { wait += f.v; return; } f.t0 = S.t; } if (S.t - f.t0 < 0.85) wait += f.v; else if (!f.hit) { f.hit = 1; Q.z = S.t; X.snd('coin'); } }); Q.F = Q.F.filter(f => f.t0 == null || S.t - f.t0 < 0.9);
+    if (Q.ph !== G.phase) { if (Q.ph === 'battle') Q.ho = S.t + 1.6; Q.ph = G.phase; } const HO = S.modal || S.t < (Q.ho || 0);   /* 웨이브 점수는 승리 창을 닫은 뒤에 올라감(승리 글과 겹치지 않게) */
+    let wait = 0; Q.F.forEach((f, i) => { if (f.t0 == null) { const pv = Q.F[i - 1]; if (i && (pv.t0 == null || S.t - pv.t0 < 0.42)) { wait += f.v; return; } if (HO) { wait += f.v; return; } f.t0 = S.t; } if (S.t - f.t0 < 0.85) wait += f.v; else if (!f.hit) { f.hit = 1; Q.z = S.t; X.snd('coin'); } }); Q.F = Q.F.filter(f => f.t0 == null || S.t - f.t0 < 0.9);
     const to = md.sc - wait; Q.sh = Math.abs(to - Q.sh) < 2 ? to : Q.sh + (to - Q.sh) * 0.22;
     const bars = R.bars(md.week), m = bars.filter(b => Q.sh >= b).length, zk = S.t - Q.z, z = zk < 0.22 ? 1 + 0.16 * Math.sin(zk / 0.22 * Math.PI) : 1; if (Q.m == null) Q.m = m; if (m > Q.m) { Q.m = m; Q.mt = S.t; X.snd('boss_warn'); S.shake = S.t + 0.16; }
     const t = num(Q.sh), tw = P.tw(t, 'big') * 0.62, bw = Math.max(74, tw + 40), x0 = cx - bw / 2; P.nine('ps_well', x0, y - 9, bw, 18); { const mk = Q.mt == null ? 9 : S.t - Q.mt, mz = mk < 0.14 ? 2.2 - 1.2 * eo(mk / 0.14) : 1; K.ic('b_15', x0 + 13, y, 14, m ? 1 : 0.45, mz); if (m) P.tiny(String(m), x0 + 21, y - 2, '#ffd0b8'); }
     c.save(); c.translate(cx + 9, y); c.scale(z, z); X.midText(t, 0, 0.5, '#f1edf8', 0.62); c.restore();
     { const nx = bars[m], pv = m ? bars[m - 1] : 0; if (nx) { X.pip(6, x0 + 6, y + 10, bw - 12, 4); const p = cl((Q.sh - pv) / (nx - pv)); if (p > 0.03) X.pip(8, x0 + 6, y + 10, (bw - 12) * p, 4); } }
-    for (const f of Q.F) { if (f.t0 == null) continue; const k = S.t - f.t0, up = eo(k / 0.2), g = Math.pow(cl((k - 0.55) / 0.3), 2), yy = y + 34 - up * 8 - (18) * g, a = cl(k / 0.08) * (1 - cl((k - 0.78) / 0.1)), s = 1 - 0.45 * g, tx = (f.w || '') + '+' + num(f.v), w2 = P.tw(tx, 'big') * 0.66 * s; c.save(); c.globalAlpha = a; if (f.ic) K.ic(f.ic, cx - w2 / 2 - 2, yy, 20 * s, null, k < 0.2 ? 1.5 - 0.5 * up : 1); X.midText(tx, cx + (f.ic ? 11 : 0), yy, '#ffe2a6', 0.66 * s); c.restore(); }
+    if (!S.modal) for (const f of Q.F) { if (f.t0 == null) continue; const k = S.t - f.t0, up = eo(k / 0.2), g = Math.pow(cl((k - 0.55) / 0.3), 2), yy = y + 34 - up * 8 - (18) * g, a = cl(k / 0.08) * (1 - cl((k - 0.78) / 0.1)), s = 1 - 0.45 * g, tx = (f.w || '') + '+' + num(f.v), w2 = P.tw(tx, 'big') * 0.66 * s; c.save(); c.globalAlpha = a; if (f.ic) K.ic(f.ic, cx - w2 / 2 - 2, yy, 20 * s, null, k < 0.2 ? 1.5 - 0.5 * up : 1); X.midText(tx, cx + (f.ic ? 11 : 0), yy, '#ffe2a6', 0.66 * s); c.restore(); }
   };
 
   /* ───── 결과: 네 몫이 하나씩 더해지며 점수가 오르고 → 기준을 넘을 때마다 도장이 쾅 → 새 기록 · 친구 점수 */

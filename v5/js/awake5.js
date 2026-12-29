@@ -15,17 +15,17 @@
   A.cap = r => r ? K.cap[r.g] : 0;
   /* why: '' 할 수 있음 · none 대원 없음 · low 영웅부터 · cap 이 등급의 끝 · max 신화의 끝 · poor 각성석 모자람 */
   A.can = (M, f) => { const E = A.acc(M), r = E.rec[f], a = A.lv(M, f), cap = A.cap(r); return !r ? 'none' : !cap ? 'low' : a >= cap ? r.g >= 4 ? 'max' : 'cap' : E.as < A.cost(a) ? 'poor' : ''; };
-  A.ready = M => X.isOpen(M) ? D.FAMS6.filter(f => !A.can(M, f)).length : 0;
+  A.ready = M => X.isOpen(M) ? X.FAMS.filter(f => !A.can(M, f)).length : 0;
   A.up = (M, f) => { if (A.can(M, f)) return null; const E = X.settle(M), a = A.lv(M, f), c0 = X.cp(M), n = A.cost(a); E.as -= n; E.aw[f] = a + 1; return { f, a0: a, a1: a + 1, big: (a + 1) % 5 === 0, cost: n, c0, c1: X.cp(M) }; };
   /* 전투력: 대원 힘에 각성 몫을 곱함 */
   X.pf = (M, R, f) => X.pw(R[f]) * (M ? A.mulA(A.lv(M, f)) : 1);
   /* 판 안에서 계열마다 가진 가장 높은 등급 — 흡수 · 합치기로 사라져도 남게 그때그때 적음(판 저장에 같이 들어감) */
-  A.scan = G => { if (!G || !G.units) return; const b = G.awb || (G.awb = {}); for (const u of G.units) if (D.FAMS6.includes(u.fam) && !(b[u.fam] >= u.g)) b[u.fam] = u.g; };
+  A.scan = G => { if (!G || !G.units) return; const b = G.awb || (G.awb = {}); for (const u of G.units) if (X.FAMS.includes(u.fam) && !(b[u.fam] >= u.g)) b[u.fam] = u.g; };
   A.wave = (G, win) => Math.max(0, (win ? G.waves : G.wave - 1) - (G.mode && G.mode.re ? G.mode.re - 1 : 0));   /* 체크포인트로 시작한 판은 새로 깬 웨이브만 */
   A.gain = (G, win) => { A.scan(G); return Math.round(Object.values(G.awb || {}).reduce((s, g) => s + K.SH[g], 0) * Math.min(1, A.wave(G, win) / K.wv)); };
   A.onEnd = (M, G, win) => { if (!X.isOpen(M)) return 0; const E = A.acc(M), n = A.gain(G, win); E.as += n; return n; };
   /* 전부터 탐험을 하던 계정: 지금 대원 등급만큼 한 번 받고 시작 */
-  A.boot = M => { const E = X.acc(M); if (!X.isOpen(M) || E.as != null) return 0; const n = D.FAMS6.reduce((s, f) => s + (E.rec[f] ? K.SH[E.rec[f].g] : 0), 0) * K.gift; A.acc(M).as = n; return n; };
+  A.boot = M => { const E = X.acc(M); if (!X.isOpen(M) || E.as != null) return 0; const n = X.FAMS.reduce((s, f) => s + (E.rec[f] ? K.SH[E.rec[f].g] : 0), 0) * K.gift; A.acc(M).as = n; return n; };
   const f0 = X.first; X.first = z => { const r = f0(z); r.st = X.big(z) ? K.big : 0; return r; };
   const g0 = X.fight; X.fight = (M, now) => { const r = g0(M, now); if (r && r.win && X.big(r.z)) { A.acc(M).as += K.big; r.st = K.big; } return r; };
   const s0 = Game.prototype.save; Game.prototype.save = function () { const s = s0.apply(this, arguments); if (!s || !this.awb) return s; const q = JSON.parse(s); q.awb = this.awb; return JSON.stringify(q); };

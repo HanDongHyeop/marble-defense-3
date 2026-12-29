@@ -13,7 +13,8 @@
   X.better = (a, b) => !b || a.g > b.g || (a.g === b.g && a.lv > b.lv);
   X.acc = M => { const E = M.exp || (M.exp = {}); if (!E.rec) E.rec = {}; return E; };
   X.pf = (M, R, f) => X.pw(R[f]);   /* 그 계정에서의 대원 힘 — 각성(js/awake5.js)이 여기에 곱함. M 없이 부르면 맨 힘 */
-  X.sum = (R, M) => D.FAMS6.reduce((s, f) => s + X.pf(M, R, f), 0);
+  X.FAMS = D.FAMS6;   /* 탐험 대원이 될 수 있는 계열 — 계열이 늘면(6 → 10종) 여기에만 더하면 힘 · 자리 · 각성이 따라옴 */
+  X.sum = (R, M) => X.FAMS.reduce((s, f) => s + X.pf(M, R, f), 0);
   /* 계정 성장 몫: 새 성장(유물 …)이 생기면 여기에 한 줄 — k 이름표 · n 화면 글 · f(META) = 더해지는 몫 */
   const N = o => Object.keys(o || {}).filter(k => o[k] > 0).length;
   X.GROW = [{ k: 'tree', n: '성장', f: M => 0.012 * Object.keys(M.nodes || {}).filter(k => M.nodes[k] && k.indexOf('m_') !== 0).length + 0.005 * Math.max(0, Math.min(60, +(M.nodes || {}).zinf || 0) - 1) },   /* 반복 칸(별의 단련)은 첫 단계가 칸 하나, 그 뒤 단계마다 0.5% */
@@ -39,7 +40,7 @@
   X.fight = (M, now) => { const b = X.boss(M), E = X.settle(M, now), c0 = X.at(M, b.z); if (!b.cp) return null; if (!b.win) { E.lose = (E.lose || 0) + 1; return Object.assign(b, { h0: c0.h, h1: c0.h }); } const f = X.first(b.z); E.z = b.z + 1; M.orig = (M.orig || 0) + f.orig; M.mark = (M.mark || 0) + f.mark; return Object.assign(b, { h0: c0.h, h1: X.at(M, E.z).h, orig: f.orig, mark: f.mark }); };
   X.isOpen = M => X.on && !!(M.exp && M.exp.open);
   /* 판 안에서 지금 있는 유닛을 훑어 기록을 올림(오르면 true). 처음 오를 때의 옛 기록을 snap에 남겨 판 끝에 견줌 */
-  X.scan = (M, G) => { if (!X.on || !G || !G.units) return false; const E = X.acc(M); let up = false; for (const u of G.units) { if (!D.FAMS6.includes(u.fam)) continue; const n = { g: u.g, lv: u.lv, s: u.star, b: u.br || 0 }, o = E.rec[u.fam]; if (!X.better(n, o)) continue; const S = E.snap || (E.snap = {}); if (!(u.fam in S)) S[u.fam] = o || null; X.settle(M); E.rec[u.fam] = n; up = true; } return up; };
+  X.scan = (M, G) => { if (!X.on || !G || !G.units) return false; const E = X.acc(M); let up = false; for (const u of G.units) { if (!X.FAMS.includes(u.fam)) continue; const n = { g: u.g, lv: u.lv, s: u.star, b: u.br || 0 }, o = E.rec[u.fam]; if (!X.better(n, o)) continue; const S = E.snap || (E.snap = {}); if (!(u.fam in S)) S[u.fam] = o || null; X.settle(M); E.rec[u.fam] = n; up = true; } return up; };
   /* 기록이 바뀌기 전 속도로 지금까지 온 길을 셈해 둠: prog = 다음 상자까지 온 몫(0~1) · n = 쌓인 상자 · go = 지금 쌓인 상자의 기원석 합 */
   X.settle = (M, now) => { const E = X.acc(M); now = now == null ? Date.now() : now; if (!E.open) return E; if (E.t == null || now < E.t) { E.t = now; return E; } const z = X.zone(M), c = X.at(M, z); if (!X.sum(E.rec)) { E.t = now; return E; }
     const cap = X.cap(c), room = cap - (E.n || 0); let add = (now - E.t) / 6e4 / c.min + (E.prog || 0), k = Math.floor(add + 1e-9); if (k >= room) { k = Math.max(0, room); E.prog = 0; } else E.prog = add - k; E.t = now;
