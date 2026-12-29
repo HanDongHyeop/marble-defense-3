@@ -514,11 +514,11 @@
         셋 다 다름 → 앞 셋 중 하나와 같으면 2개(DICE_NU4.none) · 2개 → 짝 계열이면 잭팟(DICE_NU4.pair, +1명) · 이미 잭팟이면 못 굴림
      ③ 면이 늘어난 계열(코어 · 트리)은 그만큼 자주 — dice5.js roll4 · nudge4. 값 근거 = autodev/log/dice4_20261222.md(battle5 시드 1000 · 2000 × 6조건 × 30판: 옛 V3 190승 → v4 197승) */
   D.DICE_V4 = 1; D.DICE_R4 = { pair: 0.20, jack: 0.023 }; D.DICE_NU4 = { none: 0.7, pair: 0.35 }; D.DICE_NP_NEED = 3;   /* v7.60 오너 2026-12-22 c: 2개 일치 35% → 20%(Slotbound 3×3 · 8줄 '정확히 한 줄' 20.4%에서 넛지 몫을 조금 뺀 값 — 넛지가 3칸 고정이라 몫이 작음) · 잭팟 2% → 2.3%(Slotbound '두 줄 이상' 2.32%) · 넛지 적중 50% → 70%(넉넉히 — Slotbound 넛지 관찰 적중 높음) · 2개 → 잭팟 30% → 35%. 계산 · 측정 = autodev/log/dice60_20261222.md */
-  /* 2026-12-29 오너: 잭팟 오래 안 나오는 판 줄이기 — 잭팟 없이 굴린 수(G.dry)가 from을 넘으면 굴림마다 +step, 잭팟이 나오면(굴림 · 넛지 · 조커 · 코어 모두) 0으로 = 기본 확률부터 다시. 새 판은 start번 놓친 셈으로 시작.
-     평균은 고정 2.3%와 같음(굴림 60 · 90 · 130 · 250번 판 모두 ×0.99~1.01) · 잭팟 0인 판 25 → 14%. start가 없으면 짧은 판은 줄고 긴 판(어려움 · 무한)은 최대 +15% 늘어남. 안 비교 = autodev/ *_58b_잭팟천장.md, 재기 = autodev/tools/pity58*.js. 끄기 = D.DICE_PITY = null(고정 DICE_R4.jack)
-     확률을 따로 올린 판(도전 「잭팟의 날」 = 세 배)은 고정 확률 그대로 */
-  D.DICE_PITY = { base: 0.0147, from: 30, step: 0.004, cap: 0.5, start: 15 };
-  D.jackP = dry => { const Y = D.DICE_PITY; return Y ? Math.min(Y.cap, Y.base + Y.step * Math.max(0, (dry == null ? Y.start || 0 : dry) - Y.from)) : D.DICE_R4.jack; };
+  /* 2026-12-29 오너(두 번째 결정): 잭팟 없이 20번(from) 굴린 뒤부터, 굴릴 때마다 0.2~1.2%p(lo~hi) 사이에서 그때그때 다르게 쌓임(G.dryUp). 잭팟이 나오면(굴림 · 넛지 · 조커 · 코어 모두) 기본 확률부터 다시.
+     새 판은 0번부터 셈(start 0) — 15번부터 세면 새 판 여섯 번째 굴림부터 올라 '20번 연속'이라는 말과 어긋남. ★천장은 화면 어디에도 드러내지 않는다(빛 · 숫자 · 글 모두 — 확률 조작 의심을 받음).
+     안 비교 = autodev/ *_58c_잭팟천장2.md, 재기 = autodev/tools/pity58.js. 끄기 = D.DICE_PITY = null(고정 DICE_R4.jack). 확률을 따로 올린 판(도전 「잭팟의 날」 = 세 배)은 고정 확률 그대로 */
+  D.DICE_PITY = { base: 0.0147, from: 20, lo: 0.002, hi: 0.012, cap: 0.5, start: 0 };
+  D.jackP = up => { const Y = D.DICE_PITY; return Y ? Math.min(Y.cap, Y.base + (up || 0)) : D.DICE_R4.jack; };
   D.DICE_W1_NUDGE = 1; D.DICE_SAFE_LOCK = 0;   /* 웨이브 1 유닛 손잡이(B-196 ④ — Slotbound 웨이브 1 = 1명): W1_NUDGE 0 = 웨이브 1은 넛지 없음 · SAFE_LOCK 1 = '유닛 0이면 꼭 2개' 보장으로 맞춘 굴림은 넛지로 더 못 얻음 */
   /* v7.03 B-197 ③ 주사위 판 경제(자동 개발 20261215_1642 c2, autodev/log/dice_20261214.md 7절). 주사위 판은 Slotbound처럼 골드가 곧 유닛이라(전투 전 남은 골드 17 · 카드 판 63~300) 카드 판보다 쉬운 스테이지는 약하고 어려운 스테이지는 셌음(봇 160판: 초원 쉬움 118 대 144 · 화산 보통 66 대 47).
      ① DICE_GOLD_W = 주사위 판 웨이브 골드 +10 — 카드 판에서 금화 그림이 주던 몫을 웨이브 골드로 옮김(05 전환표 2절). 쉬운 스테이지 유닛이 모자라던 것을 메움(웨이브 2 유닛 1명 이하 10% → 4%)

@@ -1,0 +1,23 @@
+/* 2026-12-29 오너 "가로 탐험인데 유닛이 아직 오른쪽 위를 본다": 탐험 장면의 대원 = 오른쪽 옆모습 한 장(img/xs/<칸>.webp, 표 js/exside5art.js — 굽기 art_src/exp_side_20261229/bake.py).
+   ★프로토타입 움직임: 그림은 서 있는 한 장뿐이라 숨쉬기 · 걸음 들썩임 · 공격 내딛기 · 맞을 때 밀림은 코드(자리 · 기울기 · 눌림 값)로 줌. PixelLab 동작 줄이 생기면 표에 walk · atk를 넣어 바꿔 끼움(autodev의 옆모습 준비 문서).
+   걸음은 시간이 아니라 움직인 거리로 넘김(한 걸음 = 몸 높이의 0.3배) · 때리는 순간은 원래 공격 그림의 닿는 장과 같은 시각. 끄기 ?exside=0(옛 뒷모습) */
+(function () {
+  const T = window.EXSIDE_ART || {}, OFF = /[?&]exside=0/.test(location.search), cl = v => Math.max(0, Math.min(1, v)), eo = k => 1 - Math.pow(1 - cl(k), 3), io = k => { k = cl(k); return k * k * (3 - 2 * k); };
+  const U = window.EXSIDE = { of: art => OFF ? null : T[art.slice(3)] || null };
+  /* 공격 한 번의 자세: t = 지난 장 수, hit = 닿는 장, n = 전체 장 → 앞뒤 자리(몸 높이 몫) · 기울기 · 눌림. 준비 길게(뒤로 젖힘) → 짧게 내딛음 → 첫 자세로 */
+  U.pose = (t, hit, n, far) => { const w = hit * 0.84, P = far ? { b: -0.04, br: -0.05, f: -0.09, fr: -0.1 } : { b: -0.12, br: -0.15, f: 0.3, fr: 0.2 };
+    if (t < w) { const k = io(t / (w * 0.7)); return { x: P.b * k, r: P.br * k, s: -0.035 * k }; }
+    if (t < hit) { const k = Math.pow((t - w) / (hit - w), 2); return { x: P.b + (P.f - P.b) * k, r: P.br + (P.fr - P.br) * k, s: -0.035 + 0.055 * k }; }
+    const h = (t - hit) / (n - hit), k = 1 - io((h - 0.22) / 0.78); return { x: P.f * k, r: P.fr * k, s: 0.02 * k }; };
+  const wx = (E, m) => { const s = E.s / 2, h = E.bh * s, co = Math.cos(m.r), si = Math.sin(m.r); return (x, y) => [m.x * h + (x * co - y * si) * s, (x * si + y * co) * s * (1 + m.s)]; };
+  /* 무기 끝(발밑 기준 좌표, 배율 곱하기 전) — 탄은 여기서 나감 */
+  U.tip = (E, hit, n, far) => wx(E, U.pose(hit, hit, n, far))(E.tip[0], E.tip[1]);
+  /* o: t 시각 · dist 걸은 거리(화면 px) · walk · at/hit/n 공격 · far · hurt 맞은 뒤 초 · alpha */
+  U.draw = (P, E, x, y, sc, o) => { const im = P.img(E.src); if (!im) return false; const c = P.ctx, s = E.s / 2 * sc, h = E.bh * s; let m = { x: 0, r: 0, s: 0 }, up = 0;
+    if (o.at != null) m = U.pose(o.at, o.hit, o.n, o.far);
+    else if (o.walk) { const st = 0.3 * h, p = o.dist / st, q = p - Math.floor(p); up = 0.03 * h * (1 - Math.cos(2 * Math.PI * q)) / 2; m = { x: 0, r: 0.02 + 0.022 * Math.sin(Math.PI * p), s: -0.022 * (1 + Math.cos(2 * Math.PI * q)) / 2 }; }   /* 발 닿는 순간(q = 0) 가장 낮고 눌림 */
+    else m.s = 0.013 * Math.sin(o.t * 3);
+    const hk = o.hurt >= 0 && o.hurt < 0.16 ? Math.sin(o.hurt / 0.16 * Math.PI) : 0; m.x -= 0.035 * hk; m.r -= 0.03 * hk;
+    const put = () => c.drawImage(im, 0, 0, E.w, E.h, -E.ax * s, -E.ay * s, E.w * s, E.h * s);
+    c.save(); c.imageSmoothingEnabled = true; if (o.alpha != null) c.globalAlpha *= o.alpha; c.translate(x + m.x * h, y - up); c.scale(1 - m.s * 0.6, 1 + m.s); c.rotate(m.r); put(); if (o.hurt >= 0 && o.hurt < 0.1) { c.globalCompositeOperation = 'lighter'; c.globalAlpha *= 0.75; put(); } c.restore(); return true; };
+})();
