@@ -38,6 +38,8 @@
   X.wins = M => { const c = X.cp(M); let z = X.zone(M), n = 0; if (!X.sum(X.acc(M).rec)) return 0; while (n < 99 && c >= X.need(z + n)) n++; return n; };
   /* 보스 도전: 누르는 순간 결과가 정해지고 저장됨(보는 동안 꺼도 그대로) */
   X.fight = (M, now) => { const b = X.boss(M), E = X.settle(M, now), c0 = X.at(M, b.z); if (!b.cp) return null; if (!b.win) { E.lose = (E.lose || 0) + 1; return Object.assign(b, { h0: c0.h, h1: c0.h }); } const f = X.first(b.z); E.z = b.z + 1; M.orig = (M.orig || 0) + f.orig; M.mark = (M.mark || 0) + f.mark; return Object.assign(b, { h0: c0.h, h1: X.at(M, E.z).h, orig: f.orig, mark: f.mark }); };
+  /* v8.35 한꺼번에 돌파: 이길 수 있는 보스가 여럿 쌓였으면 그중 가장 먼 보스와 한 번 싸워 그 사이 구역을 모두 엶. 받는 것 = 하나씩 이겼을 때의 합과 똑같음(X.fight 를 그만큼 부름) */
+  X.rush = (M, now) => { const n = X.wins(M); if (n < 2) return X.fight(M, now); const L = []; for (let i = 0; i < n; i++) { const r = X.fight(M, now); if (!r || !r.win) break; L.push(r); } const a = L[0], b = L[L.length - 1], sum = k => L.reduce((s, r) => s + (r[k] || 0), 0); return Object.assign(b, { n: L.length, z0: a.z, h0: a.h0, orig: sum('orig'), mark: sum('mark'), st: sum('st') }); };
   X.isOpen = M => X.on && !!(M.exp && M.exp.open);
   /* 판 안에서 지금 있는 유닛을 훑어 기록을 올림(오르면 true). 처음 오를 때의 옛 기록을 snap에 남겨 판 끝에 견줌 */
   X.scan = (M, G) => { if (!X.on || !G || !G.units) return false; const E = X.acc(M); let up = false; for (const u of G.units) { if (!X.FAMS.includes(u.fam)) continue; const n = { g: u.g, lv: u.lv, s: u.star, b: u.br || 0 }, o = E.rec[u.fam]; if (!X.better(n, o)) continue; const S = E.snap || (E.snap = {}); if (!(u.fam in S)) S[u.fam] = o || null; X.settle(M); E.rec[u.fam] = n; up = true; } return up; };
