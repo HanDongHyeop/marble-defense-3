@@ -89,7 +89,7 @@
   /* ── 모드: 탑의 벽돌(축복 넷) · 길모퉁이 표지판(드문 넷째 길) */
   let doneX = 0, doneM = 0; R.late = () => { const X = root.EXP5, MD = D.MD; if (X && !doneX) { doneX = 1; bindX(X); } if (MD && !doneM) { doneM = 1; bindM(MD); } };
   function bindX(X) {
-    const s0 = X.sum; X.sum = Rr => { const q = R.flag; return s0(Rr) + (q && Rr[q.f] ? X.pw(Rr[q.f]) * q.v : 0); };
+    const s0 = X.sum; X.sum = (Rr, M) => { const q = R.flag; return s0(Rr, M) + (q && Rr[q.f] ? X.pf(M, Rr, q.f) * q.v : 0); };
     const t0 = X.take; X.take = (M, now) => { const r = t0(M, now), v = r && R.act(M, 'compass') ? R.spV(M, 'compass') : 0; if (v) { const A = R.acc(M), x = r.orig * v / 100 + (A.fr || 0), k = Math.floor(x + 1e-9); A.fr = x - k; M.orig += k; r.orig += k; r.compass = k; } return r; };
   }
   function bindM(MD) {
