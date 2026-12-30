@@ -13,7 +13,7 @@
   const KIND = { forest: 'spot', cave: 'rock', waste: 'storm' };
   /* 한 줄 규칙: 로비 · 판 시작 안내에 같은 글 */
   const RULE = { spot: { n: '빛 자리', d: ['햇살 자리에 세운 유닛은 공격이 25% 세져요', '달빛 자리는 둘 · 빛 밖은 어두워 공격이 약해져요', '빛 자리는 하나 · 불붙은 자리에 서면 계속 다쳐요'] },
-    rock: { n: '낙석', d: ['금 간 자리에 돌이 떨어져 적도 아군도 다쳐요', '돌이 두 곳에 떨어지고 서리가 남아 느려져요', '돌이 두 곳에 점점 빨리 떨어지고 불이 남아요'] },
+    rock: { n: '낙석', d: ['금 간 자리에 돌이 떨어져 적도 아군도 다쳐요', '돌이 두 곳에 떨어져요 · 서리를 밟으면 모두 느려져요', '돌이 두 곳에 점점 빨리 떨어지고 불이 남아요'] },
     storm: { n: '모래폭풍', d: ['폭풍이 불면 멀리 쏘는 공격이 느려져요', '폭풍을 등에 업은 적이 더 빨리 와요', '뜨거운 폭풍이 불면 모두 조금씩 다쳐요'] } };
   const TR = D.TR = root.TERR5 = { on: !off, K, KIND, RULE, kind: st => KIND[D.v8Theme(st)] || 'spot', rule: (st, d) => { const k = TR.kind(st); return { k, n: RULE[k].n, d: RULE[k].d[d || 0] }; } };
   const G = Game.prototype, W = (k, fn) => { const o = G[k]; G[k] = function (...a) { return fn.call(this, o, a); }; };
