@@ -21,8 +21,8 @@
   X.pf = (M, R, f) => X.pw(R[f]) * (M ? A.mulA(A.lv(M, f)) : 1);
   /* 판 안에서 계열마다 가진 가장 높은 등급 — 흡수 · 합치기로 사라져도 남게 그때그때 적음(판 저장에 같이 들어감) */
   A.scan = G => { if (!G || !G.units) return; const b = G.awb || (G.awb = {}); for (const u of G.units) if (X.FAMS.includes(u.fam) && !(b[u.fam] >= u.g)) b[u.fam] = u.g; };
-  A.wave = (G, win) => Math.max(0, (win ? G.waves : G.wave - 1) - (G.mode && G.mode.re ? G.mode.re - 1 : 0));   /* 체크포인트로 시작한 판은 새로 깬 웨이브만 */
-  A.gain = (G, win) => { A.scan(G); return Math.round(Object.values(G.awb || {}).reduce((s, g) => s + K.SH[g], 0) * Math.min(1, A.wave(G, win) / K.wv)); };
+  A.wave = (G, win) => win ? G.waves : G.wave - 1;
+  A.gain = (G, win) => { A.scan(G); if (G.mode && G.mode.id === 'endless') return 0;   /* 무한 원정의 보상은 10웨이브마다 받는 것뿐(오너 2026-12-30) */ return Math.round(Object.values(G.awb || {}).reduce((s, g) => s + K.SH[g], 0) * Math.min(1, A.wave(G, win) / K.wv)); };
   A.onEnd = (M, G, win) => { if (!X.isOpen(M)) return 0; const E = A.acc(M), n = A.gain(G, win); E.as += n; return n; };
   /* 전부터 탐험을 하던 계정: 지금 대원 등급만큼 한 번 받고 시작 */
   A.boot = M => { const E = X.acc(M); if (!X.isOpen(M) || E.as != null) return 0; const n = X.FAMS.reduce((s, f) => s + (E.rec[f] ? K.SH[E.rec[f].g] : 0), 0) * K.gift; A.acc(M).as = n; return n; };

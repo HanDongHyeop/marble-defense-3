@@ -97,41 +97,43 @@
   M.npG = i => !i && !M.cur ? M.V.npCamp : (i || (M.cur && M.cur.id)) === 'tower' ? M.V.npTow : M.V.npGold;   /* 가득 찬 넛지 위의 꽝 골드 — 탑은 판이 짧아(10웨이브) 넛지를 아끼는 방식이 가장 약했음(두 난수 · 다섯 구간 방식 차 22~32 → 12~23%p, 2026-12-26) */
   M.tacText = k => M.TAC[k].d.replace('{v}', Math.round(M.tacV(k) * 100));
   /* 2026-12-29 오너(아이템 56): 보스를 이길 때마다 다음 구간의 맵과 보스를 둘 중에서 고름. 후보 = 지금 맵이 아닌 두 맵(그래서 구간마다 풍경이 꼭 바뀜) · 보스는 안 만난 것부터, 두 후보의 세기는 다르게.
-     맵 = 적의 힘(동굴 냉기 · 황야 불씨)과 기원석 배수 mul · 보스가 셀수록 이길 때 바로 받는 것 rw 도 커짐. 끄기 = ?path=0 · 노드 MPATH=0(정해진 순서 그대로) */
+     맵 = 적의 힘(동굴 냉기 · 황야 불씨)과 10웨이브 보상의 기원석 배수 mul · 보스가 셀수록 이길 때 바로 받는 것 rw 도 커짐. 끄기 = ?path=0 · 노드 MPATH=0(정해진 순서 그대로) */
   M.PT = { on: !((root.location && /[?&]path=0/.test(root.location.search || '')) || (typeof process !== 'undefined' && process.env && process.env.MPATH === '0')), mul: [1.1, 1.5, 1.9],
     rw: [{ s: '골드 +60', L: [['gold', 60]], give: G => { G.gold += 60; } }, { s: '정수 +6', L: [['ess', 6]], give: G => { G.ess += 6; } }, { s: '정수 +6 · 목숨 +1', L: [['ess', 6], ['heart', 1]], give: G => { G.ess += 6; G.lives += 1; } }] };
   M.pathOf = w => { const c = M.cur; return c && c.id === 'endless' && c.path && c.path[Math.floor((w - 1) / 10)] || null; };
   M.pathMul = w => { const p = M.pathOf(w); return p ? M.PT.mul[p.st] : 1 + 0.5 * M.endBoss(w).st; };
-  M.bossOrig = (w, st) => Math.round(D.ORIG_WAVE.boss * (w > 60 ? 4 : w > 30 ? 3.5 : 3) * M.PT.mul[st]);
   M.pathOpts = G => { const md = G.mode, s = Math.floor((G.wave - 1) / 10), seen = [], P1 = md.path || {}; for (let i = 0; i < s; i++) { const p = P1[i] || M.endBoss(i * 10 + 1); seen.push(p.st * 3 + p.tier); }
     const o = []; for (const st of [0, 1, 2].filter(x => x !== G.stage)) { let T = [0, 1, 2]; if (s < 2) T = [0, 1]; if (o.length) T = T.filter(t => t !== o[0].tier); const n = t => seen.filter(x => x === st * 3 + t).length, m = Math.min(...T.map(n)), c = T.filter(t => n(t) === m); o.push({ st, tier: c[(G.rnd() * c.length) | 0] }); }
     return o; };
   M.endBoss = w => { const p = M.pathOf(w); if (p) return { st: p.st, tier: p.tier }; const s = Math.floor((w - 1) / 10); return { st: s % 3, tier: (s + Math.floor(s / 3)) % 3 }; };   /* 구간마다 맵과 보스가 바뀜 — 90웨이브 동안 보스 9마리를 모두 만남 */
-  /* 2026-12-29 오너(아이템 56b): 지면 마지막으로 깬 10웨이브 다음부터(38에서 지면 31 · 9 이하는 1). 보스를 이기고 다음 길과 군세까지 고른 순간을 체크포인트로 저장 = 골드 · 정수 · 목숨 · 코어 · 아이템 · 고른 맵과 보스 · 군세.
-     부대는 새로 짜므로 골드에는 그때까지 굴림에 쓴 골드(md.sp)를 더하고, 첫 준비 동안은 굴림 값이 오르지 않음(md.fx). 이미 받은 웨이브의 기원석은 다시 안 줌(md.pw) · 첫 준비의 굴림과 흡수는 임무와 업적에 안 셈(md.rb). 끄기 = ?ck=0 · 노드 MCK=0 */
-  M.CK = { on: !((root.location && /[?&]ck=0/.test(root.location.search || '')) || (typeof process !== 'undefined' && process.env && process.env.MCK === '0')), K: ['ess', 'scr', 'np', 'medals', 'grail', 'fateUp', 'freeNext', 'diceMain', 'diceSub'], get life() { return D.LIVES0; }, roll: 26, lvK: 1.2, gd: 2 };   /* roll = 첫 준비에 굴릴 횟수쯤: 골드가 많아 160~280번을 굴려야 해서 한 번에 md.fk번 몫(값도 fk배)을 굴림 → 나온 유닛은 fk × lvK 레벨로 자란 채 · 등급은 gd번 중 좋은 쪽 */
-  M.ckSnap = G => { const md = G.mode, s = { v: 1, w: G.wave, gold: Math.round(G.gold + (md.sp || 0)), n: md.sn || 0, lives: Math.max(M.CK.life, G.lives), stage: G.stage, cores: G.cores.slice(), items: G.items.slice(), lg: md.lg, lgs: md.lgs.slice(-3), path: Object.assign({}, md.path), pw: Math.max(md.pw || 0, G.wave - 1) }; for (const k of M.CK.K) s[k] = G[k]; if (G.dice) s.dice = G.dice; if (G.ndie) s.ndie = G.ndie; if (G.places && G.places.length) { s.places = G.places.map(p => ({ id: p.id, k: p.k, a: p.a, l: p.l, u: null, brk: 0 })); s.plid = G.plid; } if (md.aid) s.aid = { v: md.aid.v, n: md.aid.n, used: 0 }; return JSON.parse(JSON.stringify(s)); };
-  M.ckOf = A => { const c = A && A.eck; return M.CK.on && c && c.v === 1 && c.w > 1 && c.w % 10 === 1 ? c : null; };
-  /* 더 앞의 저장을 뒤로 물리지 않음(1웨이브부터 다시 할 때) · 같은 웨이브면 새것 */
-  M.ckKeep = (A, c) => { if (!A.eck || A.eck.v !== 1 || c.w >= A.eck.w) A.eck = c; return A.eck; };
-  const ckLoad = (g, c0) => { const c = JSON.parse(JSON.stringify(c0)), md = g.mode; g.wave = c.w; g.gold = c.gold; g.lives = c.lives; g.stage = c.stage; g.cores = c.cores; g.items = c.items; for (const k of M.CK.K) if (c[k] !== undefined) g[k] = c[k]; if (c.dice) g.dice = c.dice; if (c.ndie) g.ndie = c.ndie; g.places = c.places || []; g.plid = c.plid || 0; md.lg = c.lg; md.lgs = c.lgs; md.path = c.path; if (c.aid) md.aid = c.aid; md.re = c.w; md.cw = c.w; md.pw = c.pw || 0; md.fx = c.w; md.fk = Math.max(1, Math.round(g.gold / D.diceCost(0, c.w) / M.CK.roll)); md.sp = 0; md.sn = 0; g.rollShop(); };
-  /* 값(봇으로 맞춤): 무한 30웨이브 뒤 1웨이브마다 곱 · 토벌 보스 아홉의 세기(2026-12-26 저녁 받아치기를 넣으며 뒤쪽 보스 생명력 최대 +60% · 공격 +40%: 받아치기 없이 약 60%, 절반 성공이면 약 80% 승) */
-  M.V = { end0: 0.65, endG: 1.14, endA: 1.05, rushHp: [0.82, 1.39, 2.15, 3.25, 4.86, 7.19, 10.51, 14.99, 21.22], rushAt: [0.72, 1.18, 1.85, 2.85, 4.42, 6.7, 10.4, 15.66, 23.52], rushGold: 130, rushWg: 95, dailyHp: 1.1, npGold: 15, npTow: 25, npCamp: 20, campHp: 1.2, campTac: { mel: 0.1, rng: 0.5, van: 0.4 }, endTac: { mel: 0.12, rng: 0.5, van: 0.6 }, rushTac: { mel: 0.15, rng: 0.5, van: 0.25 }, tow: [1.15, 0.06, 1.1, 0.045, 0.15], towF: [1.0, 1.2, 1.08, 0.74, 0.46, 1.0, 1.22, 1.08, 0.82, 0.64, 0.86, 1.0, 0.74, 0.55, 0.72, 0.98, 1.42, 1.07, 1.0, 1.0, 1.47, 2.31, 1.0, 1.97, 1.29, 2.54, 1.29, 1.29, 1.97, 1.67], tac: { mel: 0.15, rng: 0.35, van: 0.25 } };
+  /* 값(봇으로 맞춤): 무한 30웨이브 뒤 1웨이브마다 곱(2026-12-30 오너 '슬롯바운드식': 1.14 · 1.05 → Slotbound와 같은 1.036 · 1.018, 31웨이브부터 복리) · 토벌 보스 아홉의 세기(2026-12-26 저녁 받아치기를 넣으며 뒤쪽 보스 생명력 최대 +60% · 공격 +40%: 받아치기 없이 약 60%, 절반 성공이면 약 80% 승) */
+  M.V = { end0: 0.65, endG: 1.036, endA: 1.018, rushHp: [0.82, 1.39, 2.15, 3.25, 4.86, 7.19, 10.51, 14.99, 21.22], rushAt: [0.72, 1.18, 1.85, 2.85, 4.42, 6.7, 10.4, 15.66, 23.52], rushGold: 130, rushWg: 95, dailyHp: 1.1, npGold: 15, npTow: 25, npCamp: 20, campHp: 1.2, campTac: { mel: 0.1, rng: 0.5, van: 0.4 }, endTac: { mel: 0.12, rng: 0.5, van: 0.6 }, rushTac: { mel: 0.15, rng: 0.5, van: 0.25 }, tow: [1.15, 0.06, 1.1, 0.045, 0.15], towF: [1.0, 1.2, 1.08, 0.74, 0.46, 1.0, 1.22, 1.08, 0.82, 0.64, 0.86, 1.0, 0.74, 0.55, 0.72, 0.98, 1.42, 1.07, 1.0, 1.0, 1.47, 2.31, 1.0, 1.97, 1.29, 2.54, 1.29, 1.29, 1.97, 1.67], tac: { mel: 0.15, rng: 0.35, van: 0.25 } };
   /* 위층일수록 뒤 웨이브의 몬스터 무리가 나옴(11층부터 11~19웨이브 · 21층부터 21~29웨이브 구성). 무리의 합이 같게 한 마리 값을 나눔 */
   M.towMul = (w, a) => { const [h, hg, t, tg, r0] = M.V.tow, n = M.cur.fl - 1, v = (a ? t * (1 + tg * n) : h * (1 + hg * n)) * (M.V.towF[n] || 1); return 1 + (v - 1) * (r0 + (1 - r0) * Math.min(1, (w - 1) / 9)); };   /* 층이 오를수록 세지되 첫 웨이브는 어느 층이나 거의 같게(시작 부대는 같으니까) */
   M.towSet = n => Math.min(2, Math.floor((n - 1) / 10));
   const wt = {}; M.wsum = (w, k) => wt[k + w] || (wt[k + w] = D.WAVE_SETS[w].reduce((s, L) => s + L.reduce((q, [m, c]) => q + c * D.MON[Array.isArray(m) ? m[0] : m][k], 0), 0) / D.WAVE_SETS[w].length);
   M.towWK = (w, k) => w % 5 === 0 || !M.towSet(M.cur.fl) ? 1 : Math.max(k === 'hp' ? 0.2 : 0.35, M.wsum(w, k) / M.wsum(w + 10 * M.towSet(M.cur.fl), k));
-  M.RUSH_ORIG = [6, 8, 10, 14, 18, 22, 28, 34, 40]; M.RUSH_MARK = { 3: 1, 6: 2, 9: 3 }; M.END_STEP = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  M.RUSH_ORIG = [6, 8, 10, 14, 18, 22, 28, 34, 40]; M.RUSH_MARK = { 3: 1, 6: 2, 9: 3 }; 
+  /* ── 무한 원정 보상(2026-12-30 오너): 10웨이브마다 한 번. 쉬운 구간은 아주 짜고, 그 계정이 힘들어지는 곳부터 '소환서 조각'이 나옴.
+     기준 웨이브 B = max(성장 트리 칸 수로 봇이 잰 예상 도달 E, 내 최고 기록 × 0.85) → 최고 기록이 오르면 쉬운 구간도 따라 올라가 되풀이가 손해.
+     w < B × 0.75 쉬움(조각 없음 · 기원석 1) · ~B 힘듦(조각 w/40 · 기원석 w/10) · B 이상 한계(조각 +1 · 기원석 w/5). 첫 도달은 한 번만 조각 +1 · 인장 2(100웨이브까지), 메달 50 · 70 · 90 · 110은 조각 5 */
+  M.ER = { E: [[0, 30], [40, 48], [63, 59], [92, 63], [117, 91], [133, 99], [141, 114], [160, 121], [178, 142]], pb: 0.85, lo: 0.75, div: 40, easy: 1, medal: [50, 70, 90, 110], mdSh: 5, NM: ['청동 메달', '은 메달', '백은 메달', '심연 메달'] };
+  M.endExp = n => { const L = M.ER.E; for (let i = 1; i < L.length; i++) if (n <= L[i][0]) { const [a, x] = L[i - 1], [b, y] = L[i]; return x + (y - x) * Math.max(0, n - a) / (b - a); } return L[L.length - 1][1]; };
+  M.endBase = META => { const n = Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length; return Math.max(M.endExp(n), ((META.md5 || {}).ebest || 0) * M.ER.pb); };
+  /* 그 웨이브를 이기면 받는 것. tier 0 쉬움 · 1 힘듦 · 2 한계 · mul = 고른 땅의 기원석 배수 · B를 주면 그 기준으로 */
+  M.endRw = (META, w, mul, B) => { const K = M.ER, A = META.md5 || {}, q = w / (B || M.endBase(META)), tier = q < K.lo ? 0 : q < 1 ? 1 : 2, first = !((A.eg || {})[w]), md = K.medal.indexOf(w), medal = first && md >= 0 ? md : null, sh0 = tier ? Math.max(1, Math.round(w / K.div)) + (tier > 1 ? 1 : 0) : 0; return { w, tier, first, medal, sh: sh0 + (first ? 1 + (medal != null ? K.mdSh : 0) : 0), sh0, orig: Math.round((tier ? w / (tier > 1 ? 5 : 10) : K.easy) * (tier ? mul || 1 : 1)), mark: first && w <= 100 ? 2 : 0 }; };
+  M.endMedal = A => M.ER.medal.filter(w => (A.eg || {})[w]).length;   /* 지금까지 받은 메달 수 */
+  /* 한 판 안에서는 시작할 때의 기준(md.B)을 그대로 씀 — 잘할수록 앞쪽 칸이 깎이는 일이 없게 */
+  M.endNext = (META, G, w0, n) => { const o = [], s = Math.floor(Math.max(0, w0 - 1) / 10) * 10 + 10; for (let i = 0; i < n; i++) o.push(M.endRw(META, s + i * 10, 1, G && G.mode && G.mode.B)); return o; };
+  M.endPay = (META, G, w) => { if (w % 10) return null; const A = M.acct(META), md = G.mode, e = A.er || (A.er = {}); if (md.rid != null && e.r === md.rid && w <= e.w) return null; if (md.B == null) md.B = M.endBase(META); const r = M.endRw(META, w, M.pathMul(w), md.B); A.er = { r: md.rid, w }; (A.eg || (A.eg = {}))[w] = 1; if (root.SHARD5) root.SHARD5.add(META, r.sh); else META.shard = (META.shard || 0) + r.sh; pay(META, { orig: r.orig, mark: r.mark }); r.t = r.medal != null ? M.ER.NM[r.medal] : '원정 보상'; return r; };
   M.DAILY_W = 15; M.dailyBonus = clears => 20 + 10 * Math.min(9, clears);
 
   /* ── 모드 만들기 */
-  M.make = (id, o) => { o = o || {}; if (id === 'daily') return M.daily(o.day == null ? M.day() : o.day, o.open); if (id === 'rush') return { id, week: o.week == null ? M.week(M.day()) : o.week, stage: 0 }; if (id === 'tower') { const n = o.floor || 1, F = M.floor(n, o.tries), b = o.bless || F.bl[0]; return { id, fl: n, stage: F.stage, tier: F.tier, tw: [b].concat(F.tr), fam: F.fam }; } return { id: 'endless', stage: 0, lg: null, lgs: [] }; };
+  M.make = (id, o) => { o = o || {}; if (id === 'daily') return M.daily(o.day == null ? M.day() : o.day, o.open); if (id === 'rush') return { id, week: o.week == null ? M.week(M.day()) : o.week, stage: 0 }; if (id === 'tower') { const n = o.floor || 1, F = M.floor(n, o.tries), b = o.bless || F.bl[0]; return { id, fl: n, stage: F.stage, tier: F.tier, tw: [b].concat(F.tr), fam: F.fam }; } return { id: 'endless', stage: 0, lg: null, lgs: [], rid: (Math.random() * 1e9) | 0 }; };   /* rid = 판 번호: 저장을 되돌려 같은 웨이브 보상을 두 번 받지 못하게(M.endPay) */
   M.wavesOf = md => md.id === 'daily' ? M.DAILY_W : md.id === 'rush' ? 9 : md.id === 'tower' ? M.TOWW : 999;
   M.start = (id, o) => { M.off(); const md = M.make(id, o), g = new Game(Object.assign({}, o, { stage: md.stage, diff: id === 'endless' ? 2 : id === 'rush' ? 1 : 1, reach: 1e9, seed: o && o.seed != null ? o.seed : id === 'daily' ? md.seed + (((o && o.tries) || 0) * 7919) : undefined }));
     g.mode = md; g.dh = D.DIFF_HP0[g.diff]; M.cur = md; M.G = g; g.waves = M.wavesOf(md);
     if (md.tw) { const h = k => md.tw.includes(k); if (h('gold')) g.gold += 60; if (h('lock')) g.gold += 60; if (h('ess')) g.ess += 8; if (h('gate')) g.lives = 2; if (h('nudge')) g.np = g.npNeed(); if (h('core')) M.giveCore(g); if (h('fort')) { M.give(g, 'tower'); M.give(g, 'tower'); } if (h('field')) { M.give(g, 'mine'); M.give(g, 'mine'); M.give(g, 'thorn'); } }
-    if (id === 'endless' && o && o.ck && M.CK.on) ckLoad(g, o.ck);
     if (id === 'rush') { g.gold += M.V.rushGold; M.giveCore(g); g.rollShop(); }
     return g; };
   const tw = k => !!(M.cur && M.cur.tw && M.cur.tw.includes(k)), id = () => M.cur && M.cur.id;
@@ -148,7 +150,7 @@
   const stMul = () => { const g = M.G, st = g ? g.stage : 0; return D.STAGES[st].mul * ((D.DICE_SMUL || [])[st] || 1); }, stAtk = () => D.STAGES[M.G ? M.G.stage : 0].atk;
   wrap(D, 'waveMul', (o, [w]) => { const m = id(); if (m === 'tower') return o(w) / stMul() * M.towMul(w, 0) * M.towWK(w, 'hp'); if (m === 'daily') return o(w) * M.V.dailyHp; const k = 1 / stMul(); if (m === 'rush') return M.V.rushHp[w - 1] * D.ECO_K * k / ((D.WAVE_HPX || [])[w] || 1) / ((D.BOSS_HPX || [])[M.G.stage] || 1) / [1, 1.3, 1.7][(w - 1) % 3]; return o(Math.min(30, w)) * Math.pow(M.V.endG, Math.max(0, w - 30)) * k * Math.min(1, M.V.end0 + (1 - M.V.end0) * w / 20); });
   wrap(D, 'waveAtk', (o, [w]) => { const m = id(); if (m === 'tower') return o(w) / stAtk() * M.towMul(w, 1) * M.towWK(w, 'atk'); if (m === 'daily') return o(w); const k = 1 / stAtk(); if (m === 'rush') return M.V.rushAt[w - 1] * D.ECO_A * k / ((D.WAVE_ATX || [])[w] || 1); return o(Math.min(30, w)) * Math.pow(M.V.endA, Math.max(0, w - 30)) * k; });
-  wrap(D, 'waveOrig', (o, [K, st, df]) => { const m = id(); if (m === 'rush') return 0; if (m === 'tower') return Math.round(o(K, st, df) * 0.5); if (m === 'daily') return o(K, st, df); const w = M.G ? M.G.wave : 1, f = w > 60 ? 4 : w > 30 ? 3.5 : 3; return Math.round((K.boss ? D.ORIG_WAVE.boss : K.judge ? D.ORIG_WAVE.judge : 0) * f * M.pathMul(w)); });
+  wrap(D, 'waveOrig', (o, [K, st, df]) => { const m = id(); if (m === 'rush') return 0; if (m === 'tower') return Math.round(o(K, st, df) * 0.5); if (m === 'daily') return o(K, st, df); return 0; });   /* 무한 원정의 판 밖 보상은 10웨이브마다 한 번만(M.endPay · 오너 2026-12-30) */
   if (root.DiceRule) wrap(root.DiceRule, 'params4', (o, a) => { const r = o(...a); if (tw('jack')) r.JACK4 *= 3; return r; });
 
   /* ── 판(Game)에 거는 고리 */
@@ -156,14 +158,9 @@
   const cap0 = Object.getOwnPropertyDescriptor(P, 'cap').get; Object.defineProperty(P, 'cap', { get() { return cap0.call(this) - (this.mode && this.mode.tw && this.mode.tw.includes('camp') ? 1 : 0); }, configurable: true });
   pre('odds', function (o, a) { const v = o.apply(this, a); return this.mode && tw('elite') ? v * 2 : v; });
   pre('rollCost', function (o, a) { const v = o.apply(this, a); return this.mode && v > 0 && tw('cost') ? v + 3 : v; });
-  /* 체크포인트로 시작한 첫 준비: 굴림 값이 오르지 않음 */
-  pre('rollCost', function (o, a) { const md = this.mode; if (!md || md.fx !== this.wave) return o.apply(this, a); const n = this.scrWave; this.scrWave = Math.min(1, n); const v = o.apply(this, a); this.scrWave = n; return (n ? Math.max(0, v - D.DICE_STEP) : v) * (md.fk || 1); });
-  const fkOn = g => g.mode && g.mode.fk > 1 && g.mode.fx === g.wave && g.phase === 'prep';
-  pre('rollGrade', function (o, a) { let v = o.apply(this, a); if (fkOn(this)) for (let i = 1; i < M.CK.gd; i++) v = Math.max(v, o.apply(this, a)); return v; });
-  pre('rollDice', function (o, a) { const md = this.mode, c = md && md.id === 'endless' ? this.rollCost() : 0, r = o.apply(this, a); if (md && md.id === 'endless' && r && r.ok) { md.sp = (md.sp || 0) + c; md.sn = (md.sn || 0) + 1; } return r; });
   pre('canNudge4', function (o, a) { return this.mode && tw('lock') ? 'mode' : o.apply(this, a); });
   pre('stats', function (o, a) { const s = o.apply(this, a); if (this.mode && tw('fest') && a[0].fam === this.mode.fam) { s.hp = Math.round(s.hp * 1.35); s.atk = Math.round(s.atk * 13.5) / 10; } if (this.mode && tw('frail')) s.hp = Math.round(s.hp * 0.88); if (this.mode && tw('dull')) s.atk = Math.round(s.atk * 9) / 10; const tc = (this.mode || M.CAMP) && M.tac(this); if (tc && (tc.k === 'van' ? tc.id === a[0].id : M.isMel(a[0]) === (tc.k === 'mel'))) { const v = 1 + M.tacV(tc.k); s.hp = Math.round(s.hp * v); s.atk = Math.round(s.atk * v * 10) / 10; } return s; });
-  pre('addUnit', function (o, a) { const u = o.apply(this, a); const S = this.stat; if (u.g >= 3) S['g' + u.g] = (S['g' + u.g] || 0) + 1; if (this.mode && tw('vet')) u.lv = 3; if (this.mode && this.mode.fk > 1 && this.mode.fx === this.wave && this.phase === 'prep') u.lv = Math.max(u.lv, Math.round(this.mode.fk * M.CK.lvK)); return u; });
+  pre('addUnit', function (o, a) { const u = o.apply(this, a); const S = this.stat; if (u.g >= 3) S['g' + u.g] = (S['g' + u.g] || 0) + 1; if (this.mode && tw('vet')) u.lv = 3; return u; });
   /* 도전 · 토벌: 넛지가 이미 가득 찬 채 꽝이 나오면 버려지던 한 점을 골드로(넛지를 아끼는 방식이 손해만 보던 원인). 넛지가 없는 날(묶인 넛지)은 빼고 */
   pre('rollDice4', function (o, a) { const n0 = this.np || 0, r = o.apply(this, a), v = M.npG(id()); if ((this.mode ? id() !== 'endless' || M.V.endTac : M.CAMP) && v && !tw('lock') && r && r.ok && n0 >= this.npNeed() && this.roll.same < 2) { this.gold += v; this.emit({ t: 'gain', i: -1, k: 'gold', v }); } return r; });
   pre('mkMon', function (o, a) { const m = o.apply(this, a); if (!this.mode || !m) return m; const L = this.mode.lg && M.LG[this.mode.lg];
@@ -184,10 +181,6 @@
   pre('resolve', function (o, a) { const p = this.pending[0]; if (p && p.type === 'road') { const k = p.opts[a[0] || 0] || p.opts[0], E = M.RD[k]; this.pending.shift(); this.lastRoad = { k, s: E.can(this) ? E.go(this) : '' }; this.emit({ t: 'road', k, s: this.lastRoad.s }); return; }
     if (p && p.type === 'path') { const q = p.opts[a[0] || 0] || p.opts[0], md = this.mode; this.pending.shift(); (md.path || (md.path = {}))[Math.floor((this.wave - 1) / 10)] = { st: q.st, tier: q.tier }; this.stage = q.st; this.emit({ t: 'path', st: q.st, tier: q.tier }); return; }
     if (!p || p.type !== 'legion') return o.apply(this, a); const k = p.opts[a[0] || 0] || p.opts[0]; this.pending.shift(); this.mode.lg = k; this.mode.lgs.push(k); this.emit({ t: 'legion', k }); M.LG[k].give(this); });
-  pre('resolve', function (o, a) { const r = o.apply(this, a), md = this.mode; if (M.CK.on && md && md.id === 'endless' && this.phase === 'prep' && this.wave > 1 && this.wave % 10 === 1 && md.cw !== this.wave && !this.pending.length) { md.cw = this.wave; md.ck = M.ckSnap(this); if (M.onCk) M.onCk(this, md.ck); delete md.ck; } return r; });
-  /* 이미 받은 웨이브(체크포인트로 되풀이하는 구간)의 기원석은 0 */
-  wrap(D, 'waveOrig', (o, a) => { const md = M.cur, w = M.G ? M.G.wave : 1; return md && md.id === 'endless' && md.pw && w <= md.pw ? 0 : o(...a); });
-  pre('startBattle', function (o, a) { const md = this.mode, r = o.apply(this, a); if (r && r.ok && md && md.re && !md.rb) { md.rb = 1; const S = this.stat, R = S._r || (S._r = {}); for (const k in S) if (typeof S[k] === 'number') R[k] = S[k]; const V = {}; for (const k in R) V[k] = R[k]; S._r = V; } return r; });
   pre('save', function (o, a) { const s = o.apply(this, a); if (!s || !this.mode) return s; const j = JSON.parse(s); j.mode = this.mode; return JSON.stringify(j); });
   pre('kind', function (o, a) { return o.apply(this, a); });
   const load0 = Game.load; Game.load = (str, meta) => { M.cur = null; M.G = null; const g = load0(str, meta); if (g.mode) { g.waves = M.wavesOf(g.mode); M.cur = g.mode; M.G = g; } return g; };
@@ -242,13 +235,12 @@
     { const c = META.cx || {}, L = o => Object.keys(o || {}).filter(k => o[k] > 0), bs = L(c.m).filter(k => /_(mid|boss\d?)$/.test(k)); A.x.book = L(c.m).length + L(c.i).length + L(c.c).length; A.x.bstar = bs.reduce((s, k) => s + [1, 5, 20].filter(v => c.m[k] >= v).length, 0); } return A; };
   /* 판 기록(G.stat)에서 늘어난 만큼만 계정에 더함 — 저장했다 이어 해도 두 번 세지 않게 마지막 값을 stat._r 에 같이 저장 */
   const SK = { kill: 'kill', boss: 'boss', judge: 'judge', clean: 'clean', waves: 'waves', dsame2: 'pair', dsame3: 'jack', nudgeHit: 'nudge', star2: 'star2', star3: 'star3', absorb: 'abs', put: 'put', g3: 'leg', g4: 'myth' };
-  M.record = (META, G) => { const A = M.roll(META), S = G.stat, R = S._r || (S._r = {}); if (G.mode && G.mode.re && !G.mode.rb) return A; for (const k in SK) { const v = S[k] || 0, d = v - (R[k] || 0); if (d > 0) A.c[SK[k]] = (A.c[SK[k]] || 0) + d; R[k] = v; } return A; };
-  const pay = (META, R) => { if (root.TREE5 && root.TREE5.gain) root.TREE5.gain(META, R); else { META.orig = (META.orig || 0) + (R.orig || 0); META.mark = (META.mark || 0) + (R.mark || 0); } };
-  M.pay = pay;
+  M.record = (META, G) => { const A = M.roll(META), S = G.stat, R = S._r || (S._r = {}); for (const k in SK) { const v = S[k] || 0, d = v - (R[k] || 0); if (d > 0) A.c[SK[k]] = (A.c[SK[k]] || 0) + d; R[k] = v; } return A; };
+  const pay = M.pay = (META, R) => { if (root.TREE5 && root.TREE5.gain) root.TREE5.gain(META, R); else { META.orig = (META.orig || 0) + (R.orig || 0); META.mark = (META.mark || 0) + (R.mark || 0); } };
   /* 웨이브 승리 때: 모드 보상(바로 받음) → 보상 창에 보일 { orig, mark, t } */
   M.onWave = (META, G, w) => { const A = M.record(META, G), md = G.mode; if (!md) return null; let o = 0, k = 0, t = '';
     if (md.id === 'rush') { A.rwk = Math.max(A.rwk || 0, w); A.rbest = Math.max(A.rbest || 0, w); if (md.week === A.week && w > (A.rgot || 0)) { A.rgot = w; o = M.RUSH_ORIG[w - 1]; k = M.RUSH_MARK[w] || 0; t = '이번 주 첫 토벌'; } }
-    if (md.id === 'endless') { if (A.eck) A.eck.pw = Math.max(A.eck.pw || 0, w); const b0 = A.ebest || 0; if (w > b0) { A.ebest = w; if (M.END_STEP.includes(w)) { k = 2; t = '새 기록 ' + w + '웨이브'; } } }
+    if (md.id === 'endless') { const r = M.endPay(META, G, w); A.ebest = Math.max(A.ebest || 0, w); if (r) { md.eo = (md.eo || 0) + r.orig; md.ek = (md.ek || 0) + r.mark; md.es = (md.es || 0) + r.sh; if (r.medal != null) md.em = r.medal; return r; } }
     if (md.id === 'daily' && md.day === A.day) { A.dbest = Math.max(A.dbest || 0, w); if (w === M.DAILY_W && !A.dwin) { A.dwin = 1; A.c.daily = (A.c.daily || 0) + 1; o = M.dailyBonus(A.x.clears); k = 1; t = '오늘의 첫 완주'; } }
     if (md.id === 'tower' && w === M.TOWW && md.fl > (A.tfl || 0)) { const R = M.towRew(md.fl); A.tfl = md.fl; A.ttry = 0; o = R.orig; k = R.mark; t = md.fl + '층 첫 돌파'; }
     if (o || k) { pay(META, { orig: o, mark: k }); md.eo = (md.eo || 0) + o; md.ek = (md.ek || 0) + k; } return o || k ? { orig: o, mark: k, t } : null; };
