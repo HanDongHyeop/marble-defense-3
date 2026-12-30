@@ -12,10 +12,10 @@
   const K = () => window.MODEUI.kit, acct = () => M.acct(X.META), up10 = w => Math.ceil(w / 10) * 10, shardFrom = B => up10(B * M.ER.lo);
   /* 지금 겨냥할 자리: 저장된 판이 있으면 그 판의 다음 10웨이브, 없으면 내 기록 다음 10웨이브 */
   const goal = (A, sv) => { const at = sv ? sv.wave - 1 : A.ebest || 0; return { at, w: Math.floor(at / 10) * 10 + 10 }; };
-  /* 목록 카드 오른쪽: 조각 n / 30 */
+  /* 목록 카드 오른쪽: 조각 n / 100 */
   U.card = (xr, cy) => { const n = C.n(X.META), s = n + ' / ' + C.V.need; X.P.text(s, xr, cy, C.can(X.META) ? '#9fe88a' : '#dcbcff', { a: 'r', vc: true, ol: true }); U.frag(xr - X.P.tw(s) - 9, cy, 14); };
   /* 판 안: 왼쪽 규칙 줄에 깃발(메달 차례면 그 메달) + 남은 웨이브. 누르면 무엇을 받는지 */
-  U.rule = G => { const r = M.endNext(X.META, G, G.wave, 1)[0], q = M.endRw(X.META, r.w, M.pathMul ? M.pathMul(r.w) : 1, G.mode.B), left = r.w - G.wave + 1; return { mc: q, left, n: r.w + '웨이브를 깨면' + (q.medal != null ? ' · ' + M.ER.NM[q.medal] : ''), d: (q.sh ? '소환서 조각 ' + q.sh + ' · ' : '') + '기원석 ' + q.orig + (q.mark ? ' · 인장 ' + q.mark : ''), good: 1 }; };
+  U.rule = G => { const r = M.endNext(X.META, G, G.wave, 1)[0], q = M.endRw(X.META, r.w, M.pathMul ? M.pathMul(r.w) : 1, G.mode.B), left = r.w - G.wave + 1; return { mc: q, left, n: r.w + '웨이브를 깨면' + (q.medal != null ? ' · ' + M.ER.NM[q.medal] : ''), d: '소환서 조각 ' + q.sh + (q.orig ? ' · 기원석 ' + q.orig : '') + (q.mark ? ' · 인장 ' + q.mark : ''), good: 1 }; };
   U.ruleIc = (r, x, y, s) => { pic(r.mc.medal != null ? 'md' + r.mc.medal : 'flag', x, y, s * 1.1); X.pxText(String(r.left), x + 8, y + 7, r.left <= 3 ? '#ffe08a' : '#ffffff', 0.5); };
   /* 보상 한 줄: 기원석 · 인장 · 조각을 오른쪽 끝에 */
   const pay = (xr, cy, r) => { const a = K().reward(xr, cy, r.orig, r.mark); return a + U.got(xr - a, cy, r.sh); };
@@ -25,7 +25,7 @@
   function gauge(x, y, w) { const P = X.P, n = C.n(X.META), can = C.can(X.META), k = cl(n / C.V.need), t = X.S.t, pw = w - 56; P.nine('ig5_slotbox', x, y, w, 40); if (can) glow(x + 22, y + 20, 62, 0.65 + 0.25 * Math.sin(t * 4)); pic('book', x + 22, y + 20, 30, null, can ? Math.sin(t * 9) * 0.05 : 0); P.text(can ? '소환 가능' : '소환서 조각', x + 44, y + 13, can ? '#9fe88a' : '#e6e0f0', { vc: true }); P.text(n + ' / ' + C.V.need, x + w - 13, y + 13, can ? '#9fe88a' : '#dcbcff', { a: 'r', vc: true }); X.pip(6, x + 44, y + 23, pw, 8); if (k > 0) X.pip(11, x + 44, y + 23, Math.max(5, pw * k), 8); }
   /* ───── 출전 전 화면 */
   U.sel = (y, btnY, A, k, sv) => { const P = X.P, c = P.ctx, x = 8, w = W - 16, B = M.endBase(X.META), g = goal(A, sv), G0 = { mode: { B: sv && sv.mode && sv.mode.B || B } }, L = M.endNext(X.META, G0, g.w, 4), room = btnY - 6 - y, ap = i => eo((k - 0.05 - i * 0.07) / 0.2), row = (i, f) => { const a = ap(i); if (a <= 0) return; c.save(); c.globalAlpha *= a; c.translate((1 - a) * 24, 0); f(); c.restore(); };
-    const best = A.ebest || 0, r = L[0], left = r.w - g.at, from = shardFrom(B), tip = C.can(X.META) ? '새 계열이 나오면 열 수 있어요' : from > r.w ? from + '웨이브부터 소환서 조각이 늘 나와요' : '나가도 저장돼요 · 지면 1웨이브부터';
+    const best = A.ebest || 0, r = L[0], left = r.w - g.at, from = shardFrom(B), tip = C.can(X.META) ? '새 계열이 나오면 열 수 있어요' : from > r.w ? from + '웨이브부터 기원석도 나와요' : '나가도 저장돼요 · 지면 1웨이브부터';
     const fit = Math.min(1, (room - 312) / 60), rh = Math.round(30 + 9 * Math.max(0, fit)), gh = Math.round(84 + 24 * Math.max(0, fit)), mh = Math.round(46 + 10 * Math.max(0, fit));
     /* 시안 셋(세로 등반 · 가로 띠 · 다음 목표 카드) 중 셋째를 고름: 다음 목표 하나를 크게 → 그다음 세 칸 → 메달 → 조각 */
     row(0, () => { P.nine('ps_card', x, y, w, gh); const ix = x + 40, iy = y + gh / 2 - 2; glow(ix, iy, gh * 1.15, 0.35 + 0.12 * Math.sin(X.S.t * 2.5)); pic(r.medal != null ? 'md' + r.medal : 'flag', ix, iy, gh - 32); const tx = x + 74, rx = x + w - 13; X.midText(r.w + '웨이브', tx, y + 21, '#ffbe72', 0.95, 'l'); P.text(sv ? '지금 ' + sv.wave + '웨이브' : best ? '최고 ' + best : '첫 원정', rx, y + 21, '#d5cfe2', { a: 'r', vc: true }); const by = y + Math.round(gh * 0.47); X.pip(6, tx, by - 4, rx - tx, 8); if (left < 10) X.pip(9, tx, by - 4, Math.max(5, (rx - tx) * (10 - left) / 10), 8); const ty = y + gh - 20; P.text(left + '웨이브 더', tx, ty, '#f1edf8', { vc: true }); pay(rx, ty, r); }); y += gh + 4;

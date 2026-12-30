@@ -110,6 +110,8 @@
   N('zx5', 'trip', '패배의 교훈', '판을 져도 기원석 +2, 이긴 웨이브 5개마다 +2 더', 15, 'seal', 'x_map', { kind: 1 });
   N('zx6', 'trip', '남은 금화 환전', '판을 이기면 남은 골드 20마다 기원석 1개(최대 10)', 60, 'zx5', 'x_scale', { cond: 1 });
   N('zx7', 'trip', '첫 발자국', '처음 닿은 심판 · 보스의 기원석이 2배 대신 3배', 40, 'zx1', 'x_step', { cond: 0, kind: 1 });
+  /* 2026-12-30 오너 56d: 무한 원정은 1배속으로 시작, 이 칸을 열면 배속 단추로 2배까지(js/ui5.js spOk) */
+  N('zx8', 'trip', '빠른 원정', '무한 원정에서 2배속으로 싸울 수 있음', 60, 'zx2', 'boot', { cond: 3, kind: 1, pips: 2 });
   /* 반복 칸(트리를 다 연 뒤에도 기원석 · 인장 쓸 곳): 단계마다 +0.5% · 값 200부터 15씩 · 최대 60단계. 단계 = META.nodes.zinf 숫자 */
   N('zinf', 'trip', '별의 단련', '', 0, 'zx4', 'u_ember', { cond: 8, m: 3, kind: 2, rep: 60 });
   { const n = by.zinf, lv = () => (API.meta && +API.meta.nodes.zinf) || 0; Object.defineProperty(n, 'c', { get: () => 200 + 15 * Math.min(59, lv()), enumerable: true }); Object.defineProperty(n, 'd', { get: () => '모든 아군 생명력 · 공격력 +0.5%씩 (지금 Lv' + lv() + '/60)', enumerable: true }); }

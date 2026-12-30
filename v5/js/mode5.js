@@ -114,14 +114,14 @@
   const wt = {}; M.wsum = (w, k) => wt[k + w] || (wt[k + w] = D.WAVE_SETS[w].reduce((s, L) => s + L.reduce((q, [m, c]) => q + c * D.MON[Array.isArray(m) ? m[0] : m][k], 0), 0) / D.WAVE_SETS[w].length);
   M.towWK = (w, k) => w % 5 === 0 || !M.towSet(M.cur.fl) ? 1 : Math.max(k === 'hp' ? 0.2 : 0.35, M.wsum(w, k) / M.wsum(w + 10 * M.towSet(M.cur.fl), k));
   M.RUSH_ORIG = [6, 8, 10, 14, 18, 22, 28, 34, 40]; M.RUSH_MARK = { 3: 1, 6: 2, 9: 3 }; 
-  /* ── 무한 원정 보상(2026-12-30 오너): 10웨이브마다 한 번. 쉬운 구간은 아주 짜고, 그 계정이 힘들어지는 곳부터 '소환서 조각'이 나옴.
+  /* ── 무한 원정 보상(2026-12-30 오너): 10웨이브마다 한 번. 쉬운 구간은 소환서 조각 1개뿐(기원석은 트리를 여는 재화라 파밍 대상이 되면 안 됨, 12-30 오후 56d), 힘들어지는 곳부터 기원석과 조각 여러 개.
      기준 웨이브 B = max(성장 트리 칸 수로 봇이 잰 예상 도달 E, 내 최고 기록 × 0.85) → 최고 기록이 오르면 쉬운 구간도 따라 올라가 되풀이가 손해.
-     w < B × 0.75 쉬움(조각 없음 · 기원석 1) · ~B 힘듦(조각 w/40 · 기원석 w/10) · B 이상 한계(조각 +1 · 기원석 w/5). 첫 도달은 한 번만 조각 +1 · 인장 2(100웨이브까지), 메달 50 · 70 · 90 · 110은 조각 5 */
-  M.ER = { E: [[0, 30], [40, 48], [63, 59], [92, 63], [117, 91], [133, 99], [141, 114], [160, 121], [178, 142]], pb: 0.85, lo: 0.75, div: 40, easy: 1, medal: [50, 70, 90, 110], mdSh: 5, NM: ['청동 메달', '은 메달', '백은 메달', '심연 메달'] };
+     w < B × 0.75 쉬움(조각 1뿐) · ~B 힘듦(조각 2 + w/50 · 기원석 w/10) · B 이상 한계(조각 +2 더 · 기원석 w/5). 첫 도달(쉬운 구간 빼고)은 한 번만 조각 +2 · 인장 2(100웨이브까지), 메달 50 · 70 · 90 · 110은 조각 5 · 10 · 15 · 20(구간과 상관없이 한 번). 조각은 100개에 소환 한 번(js/shard5.js) */
+  M.ER = { E: [[0, 30], [40, 48], [63, 59], [92, 63], [117, 91], [133, 99], [141, 114], [160, 121], [178, 142]], pb: 0.85, lo: 0.75, easy: 1, base: 2, div: 50, lim: 2, first: 2, medal: [50, 70, 90, 110], mdSh: [5, 10, 15, 20], NM: ['청동 메달', '은 메달', '백은 메달', '심연 메달'] };
   M.endExp = n => { const L = M.ER.E; for (let i = 1; i < L.length; i++) if (n <= L[i][0]) { const [a, x] = L[i - 1], [b, y] = L[i]; return x + (y - x) * Math.max(0, n - a) / (b - a); } return L[L.length - 1][1]; };
   M.endBase = META => { const n = Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length; return Math.max(M.endExp(n), ((META.md5 || {}).ebest || 0) * M.ER.pb); };
   /* 그 웨이브를 이기면 받는 것. tier 0 쉬움 · 1 힘듦 · 2 한계 · mul = 고른 땅의 기원석 배수 · B를 주면 그 기준으로 */
-  M.endRw = (META, w, mul, B) => { const K = M.ER, A = META.md5 || {}, q = w / (B || M.endBase(META)), tier = q < K.lo ? 0 : q < 1 ? 1 : 2, first = !((A.eg || {})[w]), md = K.medal.indexOf(w), medal = first && md >= 0 ? md : null, sh0 = tier ? Math.max(1, Math.round(w / K.div)) + (tier > 1 ? 1 : 0) : 0; return { w, tier, first, medal, sh: sh0 + (first ? 1 + (medal != null ? K.mdSh : 0) : 0), sh0, orig: Math.round((tier ? w / (tier > 1 ? 5 : 10) : K.easy) * (tier ? mul || 1 : 1)), mark: first && w <= 100 ? 2 : 0 }; };
+  M.endRw = (META, w, mul, B) => { const K = M.ER, A = META.md5 || {}, q = w / (B || M.endBase(META)), tier = q < K.lo ? 0 : q < 1 ? 1 : 2, first = !((A.eg || {})[w]), md = K.medal.indexOf(w), medal = first && md >= 0 ? md : null, sh0 = tier ? K.base + Math.round(w / K.div) + (tier > 1 ? K.lim : 0) : K.easy; return { w, tier, first, medal, sh: sh0 + (first && tier ? K.first : 0) + (medal != null ? K.mdSh[medal] : 0), sh0, orig: tier ? Math.round(w / (tier > 1 ? 5 : 10) * (mul || 1)) : 0, mark: first && tier && w <= 100 ? 2 : 0 }; };
   M.endMedal = A => M.ER.medal.filter(w => (A.eg || {})[w]).length;   /* 지금까지 받은 메달 수 */
   /* 한 판 안에서는 시작할 때의 기준(md.B)을 그대로 씀 — 잘할수록 앞쪽 칸이 깎이는 일이 없게 */
   M.endNext = (META, G, w0, n) => { const o = [], s = Math.floor(Math.max(0, w0 - 1) / 10) * 10 + 10; for (let i = 0; i < n; i++) o.push(M.endRw(META, s + i * 10, 1, G && G.mode && G.mode.B)); return o; };
