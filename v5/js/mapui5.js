@@ -28,7 +28,7 @@
     cv.globalAlpha = g0; if (X.P.qaBox) X.P.qaBox('p', 'map/' + c.id, p.x - 30, y - 18, 60, 36); }
   const paid = c => { const s = st(); return R.paid(M.acct(X.META), s.n, c.id) >= 1; };
   /* ───── 대표 유닛: 걷기 그림은 움직인 거리로 넘김(발 미끄러짐 없음) */
-  function hero(u, x, y, wk, sq) { const A = window.PX9[X.artOf(u).replace('v8_', '')]; if (!A) return; const a = wk ? A[wk.x < 0 ? 'walkL' : 'walk'] || A.walk : A.front, i = X.P.img(a.src), F0 = A.front, k = 47 / F0.h * (a.s && F0.s ? a.s / F0.s : 1); di(im('shadow'), x - 15, y - 5, 30, 10, 0.75); if (!i) return; let f = 0; if (wk && a.dx) { const sum = a.dx.reduce((p, v) => p + v, 0) * k; let d = wk.d % sum; while (f < a.n - 1 && d >= a.dx[f] * k) { d -= a.dx[f] * k; f++; } } else f = Math.floor(X.S.t * (a.fps || 6)) % (a.n || 1);
+  function hero(u, x, y, wk, sq) { const A = window.PX9[X.artOf(u).replace('v8_', '')]; if (!A) return; const a = wk ? A[wk.x < 0 ? 'walkL' : 'walk'] || A.walk : A.front, i = X.P.img(a.src), F0 = A.front, k = window.SIZE5 ? 0.6 * a.s : 47 / F0.h * (a.s && F0.s ? a.s / F0.s : 1); di(im('shadow'), x - 15, y - 5, 30, 10, 0.75); if (!i) return; let f = 0; if (wk && a.dx) { const sum = a.dx.reduce((p, v) => p + v, 0) * k; let d = wk.d % sum; while (f < a.n - 1 && d >= a.dx[f] * k) { d -= a.dx[f] * k; f++; } } else f = Math.floor(X.S.t * (a.fps || 6)) % (a.n || 1);
     const c = X.P.ctx, s = c.imageSmoothingEnabled; c.save(); c.imageSmoothingEnabled = true; c.translate(x, y); if (sq) c.scale(1 + sq * 0.14, 1 - sq * 0.16); c.drawImage(i, f * a.w, 0, a.w, a.h, -a.ax * k, -a.ay * k, a.w * k, a.h * k); c.restore(); c.imageSmoothingEnabled = s; }
   /* ───── 지도 전체 */
   const SP = 48;
