@@ -374,7 +374,9 @@
   // ── v6.11 난이도(슬롯바운드처럼): 스테이지마다 쉬움 10 · 보통 20 · 어려움 30웨이브. 몬스터 능력치는 같고 웨이브 수 · 마릿수 · 기원석 배수만 다르다. 앞 난이도를 깨야 다음 난이도, 보통을 깨야 다음 스테이지
   D.DIFF = [{ id: 'easy', name: '쉬움', en: 'EASY', waves: 10, orig: 1, cnt: 1 }, { id: 'normal', name: '보통', en: 'NORMAL', waves: 20, orig: 4, cnt: 1.1 }, { id: 'hard', name: '어려움', en: 'HARD', waves: 30, orig: 5, cnt: 1.2 }];
   /* v6.49 B-127: '첫 클리어 보너스'(30 × 배율 × 난이도)를 없애고 Slotbound식 '최초 도달' — 그 스테이지 · 난이도에서 처음 닿은 심판 · 보스 웨이브를 이기면 같은 값을 한 번 더(sim5 winWave · this.reach) */
-  D.waveOrig = (K, stage, diff) => (K.boss ? D.ORIG_WAVE.boss : K.judge ? D.ORIG_WAVE.judge : D.ORIG_WAVE.normal) * (D.ORIG_MUL[stage] || 1) * D.DIFF[diff].orig;
+  D.RW = 0.8;   /* 2026-12-31 오너 「보상 20% 줄이기」: 판을 해서 받는 기원석 · 인장, 탐험, 오늘의 임무에 곱하는 배수(업적 · 메달 · 성장 칸 설명에 적힌 덤은 그대로). 표 = autodev/보상정리_20261231.md · 측정 = autodev/보상20_20261231.md */
+  D.markCut = n => Math.round(n * D.RW);   /* 한 판에서 모은 인장 n개 → 받는 수(1 → 1 · 2 → 2 · 3 → 2 · 4 → 3 · 6 → 5) */
+  D.waveOrig = (K, stage, diff) => D.RW * (K.boss ? D.ORIG_WAVE.boss : K.judge ? D.ORIG_WAVE.judge : D.ORIG_WAVE.normal) * (D.ORIG_MUL[stage] || 1) * D.DIFF[diff].orig;
   D.condOf = c => ({ s: Math.floor(c / 3), d: c % 3 });
   D.condName = c => { const o = D.condOf(c); return D.STAGES[o.s].name + ' ' + D.DIFF[o.d].name; };
   // 계열 숙련(기원석을 되풀이해 쓰는 곳): 계열마다 Lv10까지, Lv당 그 계열 생명력 · 공격력 +2%. 한도 = 1 + 깬 스테이지 · 난이도 수(9개를 다 깨면 10)

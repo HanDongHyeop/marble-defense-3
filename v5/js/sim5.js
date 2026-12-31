@@ -721,10 +721,10 @@
       if (this.has('int')) { it = Math.min((5 + (this.has('int2') ? 3 : 0)) * (this.core('rich') ? 2 : 1), Math.floor(this.gold * 0.1)); }
       const K = this.kind(w); this.gold += g + it; const EW = D.ESS_WAVE || { n: 2, j: 4, b: 4 }, e = K.boss ? EW.b : K.judge ? EW.j : EW.n; this.ess += e;   /* v6.87 B-180 */
       if (this.has('gate') && (K.judge || K.boss)) this.lives += 1;   /* 트리 '관문 회복' */
-      const o1 = D.waveOrig(K, this.stage, this.diff), fr = o1 > 0 && w > (this.reach || 0), o = fr ? Math.round(o1 * (D.ORIG_FIRST || 2)) : o1; this.orig += o; if (fr) this.origFirst = (this.origFirst || 0) + (o - o1);   /* v6.64 B-146 ②: 처음 닿음 배수 D.ORIG_FIRST(1.5, 전 2) — first = 더 받은 몫 */   /* v6.49 B-127: 일반 웨이브 0 · 처음 닿은 심판 · 보스는 두 배(최초 도달) */
+      const oR = D.waveOrig(K, this.stage, this.diff), o1 = Math.round(oR), fr = o1 > 0 && w > (this.reach || 0), o = fr ? Math.round(oR * (D.ORIG_FIRST || 2)) : o1; this.orig += o; if (fr) this.origFirst = (this.origFirst || 0) + (o - o1);   /* v6.64 B-146 ②: 처음 닿음 배수 D.ORIG_FIRST(1.5, 전 2) — first = 더 받은 몫 */   /* v6.49 B-127: 일반 웨이브 0 · 처음 닿은 심판 · 보스는 두 배(최초 도달) */
       const top = this.units.filter(u => u.dealt).sort((x, y) => y.dealt - x.dealt).slice(0, 3).map(u => ({ id: u.id, v: u.dealt })); for (const u of this.units) { u.dead = false; u.tot = (u.tot || 0) + (u.dealt || 0); u.dealt = 0; }
       if (this.item('piggy')) this.emit({ t: 'iproc', k: 'piggy', hud: 1 });
-      this.reward = { gold: g, int: it, ess: e, orig: o, first: fr ? o - o1 : 0, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
+      this.reward = { gold: g, int: it, ess: e, orig: o, oR, first: fr ? o - o1 : 0, wave: w, deaths: this.deaths, escaped: this.escaped, top, fail };
       this.wave++; this.scrWave = 0; this.luck = null; this.luckUsed = false; this.gone = this.mons.filter(m => m.dead && !m.esc);   /* v7.67 owner 2026-12-23 (8): the monsters killed in the tick that ends the wave stay findable for the screen - before, the list was emptied first, so the LAST monster of every wave (usually the judge / boss wave's boss) vanished without its death effect */ this.mons = []; this.nudgeUsed = 0; this.wf = {};   /* v7.56 웨이브마다 한 번인 코어 표시 */
       if (this.wave > this.waves) { this.phase = 'win'; this.finish(true); return; }
       this.phase = 'prep'; if (this.wave % 2 === 1) this.rollShop();

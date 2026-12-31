@@ -186,8 +186,8 @@
   const bonus = g => { const R = g.reward; if (!R || R.t2) return; R.t2 = 1; const K = g.kind(R.wave), S = st(g); let gold = 0, ess = 0;
     if (R.fail && g.has('zs1')) gold += g.has('zs2') ? 15 : 10; if (g.has('zs4')) gold += 2; if (K.boss) gold += (g.has('zb4') ? 15 : 0) + (g.has('zb5') ? 15 : 0); if (K.judge && !K.boss && g.has('zb6')) ess = 1;
     g.gold += gold; R.gold += gold; g.ess += ess; R.ess += ess; if (g.mode) return;
-    const first = R.first > 0, o1 = R.orig - R.first; if (o1 > 0) { let add = first && g.has('zx7') ? Math.max(0, 3 * o1 - R.orig) : 0; g.origFirst = (g.origFirst || 0) + add; R.first += add; const pc = ['zx1', 'zx2', 'zx3', 'zx4'].filter(k => g.has(k)).length * 0.05; if (pc) { S.of += (R.orig + add) * pc; const n = Math.floor(S.of + 1e-6); S.of -= n; add += n; } R.orig += add; g.orig += add; }
-    if (K.boss) R.mark = (R.wave > (g.reach || 0) ? 2 : 1) + (g.has('zb11') ? 1 : 0); };
+    const first = R.first > 0, o1 = R.orig - R.first; if (o1 > 0) { let add = first && g.has('zx7') ? Math.max(0, Math.round(3 * (R.oR || o1)) - R.orig) : 0; g.origFirst = (g.origFirst || 0) + add; R.first += add; const pc = ['zx1', 'zx2', 'zx3', 'zx4'].filter(k => g.has(k)).length * 0.05; if (pc) { S.of += (R.orig + add) * pc; const n = Math.floor(S.of + 1e-6); S.of -= n; add += n; } R.orig += add; g.orig += add; }
+    if (K.boss) { const n0 = g.stat.mk0 || 0, n1 = n0 + (R.wave > (g.reach || 0) ? 2 : 1) + (g.has('zb11') ? 1 : 0); g.stat.mk0 = n1; R.mark = D.markCut(n1) - D.markCut(n0); } };   /* 인장도 20% 줄임: 이 판에서 모은 수 전체에 곱해 반올림한 만큼씩(보스마다 반올림하면 1개짜리가 안 줄거나 0이 됨) */
   W('winWave', function (o, a) { const r = o.apply(this, a); bonus(this); this.t2b = null; return r; });
   W('finish', function (o, a) { const win = a[0]; let n = 0; if (win) { bonus(this); if (!this.mode && this.has('zx6')) { n = Math.min(10, Math.floor(this.gold / 20)); this.reward.orig += n; this.orig += n; } } else if (!this.mode && this.has('zx5') && !(this.quit && this.wave <= 1)) { n = 2 + 2 * Math.floor((this.wave - 1) / 5); this.orig += n; }
     const r = o.apply(this, a); if (win) this.result.swap = n; else this.result.lesson = n; return r; });

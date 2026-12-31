@@ -8,7 +8,7 @@
    판 규칙 · 값은 한 줄도 안 건드린다. 화면 = js/expui5.js · 끄기 ?exp=0 · 관문 간격 확인 = EXPD=6 node tools/tree_curve5.js */
 (function (root) {
   const D = root.D5, Game = root.Game5; if (!D || !Game) return;
-  const X = root.EXP5 = { on: !(typeof location !== 'undefined' && /[?&]exp=0/.test(location.search)), GP: [1, 2, 4, 8, 16], LVC: 100, LVP: 0.6, CAPH: 8, V: { n0: 140, n1: 9000, nk: 0.8, h0: 1, h1: 34, hk: 0.7, tMax: 120, tMin: 40, mark: 16, fz: 40, fk: 2, hz: 50, hx: 1.2 } };
+  const X = root.EXP5 = { on: !(typeof location !== 'undefined' && /[?&]exp=0/.test(location.search)), GP: [1, 2, 4, 8, 16], LVC: 100, LVP: 0.6, CAPH: 8, V: { n0: 140, n1: 9000, nk: 0.8, h0: 1, h1: 34, hk: 0.7, tMax: 120, tMin: 40, rw: 0.8, mark: 20, fz: 40, fk: 2, hz: 50, hx: 1.2 } };
   X.pw = r => r ? X.GP[r.g] * (1 + Math.pow(Math.min(X.LVC, Math.max(1, r.lv)) / X.LVC, X.LVP)) : 0;
   X.better = (a, b) => !b || a.g > b.g || (a.g === b.g && a.lv > b.lv);
   X.acc = M => { const E = M.exp || (M.exp = {}); if (!E.rec) E.rec = {}; return E; };
@@ -28,10 +28,10 @@
   /* 구역 보스가 요구하는 전투력 · 구역의 상자. 5구역마다 큰 보스(전투력 한 단 더 · 인장 1) */
   X.big = z => X.ez(z) % 5 === 0; X.need = z => { const V = X.V, e = X.ez(z), q = (e - 1) / 44; return Math.round(V.n0 * Math.pow(V.n1 / V.n0, e <= 45 ? Math.pow(q, V.nk) : 1 + (q - 1) * 0.8) * (X.big(z) ? 1 + 0.05 / (z >= V.fz ? V.fk : 1) : 1) / 5) * 5; };
   /* z = 구역 → { min: 상자 하나에 걸리는 분, orig: 상자 하나의 기원석, h: 한 시간에 기원석 } */
-  X.calc = (z, plus) => { const V = X.V, q = Math.min(1.35, (X.ez(z) - 1) / 44), min = Math.round(V.tMax - (V.tMax - V.tMin) * Math.min(1, q)), qh = Math.min(q, (V.hz - 1) / 44), h = V.h0 * Math.pow(V.h1 / V.h0, Math.pow(qh, V.hk)) + V.hx * Math.max(0, X.ez(z) - V.hz) + (plus || 0), orig = h * min / 60; return { min, orig, h }; };   /* orig 는 소수 그대로(상자마다 반올림하면 구역이 올라도 시간당이 줄어 보였음) — 받을 때 정수만 주고 남은 소수는 E.fr 로 넘김 */
+  X.calc = (z, plus) => { const V = X.V, q = Math.min(1.35, (X.ez(z) - 1) / 44), min = Math.round(V.tMax - (V.tMax - V.tMin) * Math.min(1, q)), qh = Math.min(q, (V.hz - 1) / 44), h9 = V.h0 * Math.pow(V.h1 / V.h0, Math.pow(qh, V.hk)) + V.hx * Math.max(0, X.ez(z) - V.hz) + (plus || 0), h = h9 * V.rw, orig = h * min / 60; return { min, orig, h }; };   /* orig 는 소수 그대로(상자마다 반올림하면 구역이 올라도 시간당이 줄어 보였음) — 받을 때 정수만 주고 남은 소수는 E.fr 로 넘김 */
   X.first = z => ({ orig: Math.max(2, Math.round(X.calc(z).h * 0.6 / (z > X.V.fz ? X.V.fk : 1))), mark: X.big(z) ? 1 : 0 });   /* 보스를 이기면 바로 받는 것 */
   X.zone = M => { const E = X.acc(M), V = X.V; if (!E.fk) { if (E.z > V.fz) E.z = V.fz + (E.z - V.fz) * V.fk; E.fk = V.fk; }   /* V8.27까지의 저장: 40구역 뒤는 같은 자리의 새 번호로(시간당 보상 그대로) */
-    if (!E.z) { E.z = 1; if (Object.keys(E.rec).length) { const c = X.cp(M), p = X.sum(E.rec); while (E.z < 200 && c >= X.need(E.z)) E.z++; E.z = Math.max(1, E.z - 3); const m0 = Math.round(120 - 80 * Math.min(1, p / 190)), h0 = Math.max(1, Math.round(0.09 * Math.pow(p, 1.13) * m0 / 60)) * 60 / m0; E.bo = +Math.max(0, h0 - X.calc(E.z).h + 0.005).toFixed(2); } } return E.z; };   /* 전부터 하던 계정: 이길 수 있는 곳보다 세 구역 앞에서 시작(바로 세 번 이겨 봄) · bo = 옛 규칙(v8.02)이 보여 주던 시간당 기원석보다 적어지지 않게 채워 주는 몫(상자 반올림까지 셈) */
+    if (!E.z) { E.z = 1; if (Object.keys(E.rec).length) { const c = X.cp(M), p = X.sum(E.rec); while (E.z < 200 && c >= X.need(E.z)) E.z++; E.z = Math.max(1, E.z - 3); const m0 = Math.round(120 - 80 * Math.min(1, p / 190)), h0 = Math.max(1, Math.round(0.09 * Math.pow(p, 1.13) * m0 / 60)) * 60 / m0; E.bo = +Math.max(0, h0 - X.calc(E.z).h / X.V.rw + 0.005).toFixed(2); } } return E.z; };   /* 전부터 하던 계정: 이길 수 있는 곳보다 세 구역 앞에서 시작(바로 세 번 이겨 봄) · bo = 옛 규칙(v8.02)이 보여 주던 시간당 기원석보다 적어지지 않게 채워 주는 몫(상자 반올림까지 셈) */
   /* 2026-12-30: 60구역(ez = hz)부터 시간당은 구역마다 +0.6씩 끝없이 — 전에는 80구역에서 멈췄고, 각성(js/awake5.js)으로 거기까지 가면 그 사이가 너무 가팔랐음 */
   X.at = (M, z) => X.calc(z, X.acc(M).bo);   /* 이 계정이 그 구역에서 받는 상자 */
   X.boss = M => { const z = X.zone(M), cp = X.cp(M), need = X.need(z), r = cp / need; return { z, cp, need, r, win: cp >= need, left: r >= 1 ? 0 : Math.max(0.03, 1 - Math.pow(r, 1.6)) }; };

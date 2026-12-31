@@ -46,7 +46,7 @@
      5층마다 문지기(더 뒤의 보스). 실패해도 잃는 것 없음 · 보상은 처음 깰 때만 */
   M.TOWN = 30; M.TOWW = 10;
   M.towGate = n => n % 5 === 0; M.towTier = n => M.towGate(n) ? (n > 15 ? 2 : 1) : n > 20 ? (n % 2 ? 1 : 0) : 0;
-  M.towRew = n => ({ orig: Math.round((30 + n * 3.2) / 5) * 5, mark: M.towGate(n) ? (n >= 30 ? 5 : n >= 20 ? 3 : 2) : 0 });
+  M.towRew = n => ({ orig: Math.round((30 + n * 3.2) * D.RW / 5) * 5, mark: M.towGate(n) ? (n >= 30 ? 4 : 2) : 0 });   /* 2026-12-31 보상 20% 줄임(D.RW) · 문지기 인장 2 · 3 · 5 → 2 · 2 · 4 */
   M.floor = (n, tries) => { const r = rng(n * 131 + 7), B = Object.keys(M.TW).filter(k => !M.TW[k].good), k0 = n > 15 ? 3 : n > 5 ? 2 : 1, tr = []; const HARD = { camp: 1, gate: 1, lock: 1, cost: 1 };
     while (tr.length < k0) { const k = B[(r() * B.length) | 0]; if (tr.includes(k) || (HARD[k] && (n < 4 || tr.some(q => HARD[q])))) continue; tr.push(k); }   /* 살림을 조이는 시련은 한 층에 하나까지 */
     const fam = D.FAMS6[(r() * 6) | 0], r2 = rng(n * 977 + (tries || 0) * 61 + 3), G = Object.keys(M.TW).filter(k => M.TW[k].good && (!M.TW[k].pl || PLon()) && !tr.some(q => M.TW[q].no === k)), bl = []; while (bl.length < 3) bl.push(G.splice((r2() * G.length) | 0, 1)[0]);
@@ -113,7 +113,7 @@
   M.towSet = n => Math.min(2, Math.floor((n - 1) / 10));
   const wt = {}; M.wsum = (w, k) => wt[k + w] || (wt[k + w] = D.WAVE_SETS[w].reduce((s, L) => s + L.reduce((q, [m, c]) => q + c * D.MON[Array.isArray(m) ? m[0] : m][k], 0), 0) / D.WAVE_SETS[w].length);
   M.towWK = (w, k) => w % 5 === 0 || !M.towSet(M.cur.fl) ? 1 : Math.max(k === 'hp' ? 0.2 : 0.35, M.wsum(w, k) / M.wsum(w + 10 * M.towSet(M.cur.fl), k));
-  M.RUSH_ORIG = [6, 8, 10, 14, 18, 22, 28, 34, 40]; M.RUSH_MARK = { 3: 1, 6: 2, 9: 3 }; 
+  M.RUSH_ORIG = [6, 8, 10, 14, 18, 22, 28, 34, 40].map(v => Math.round(v * D.RW)); M.RUSH_MARK = { 3: 1, 6: 2, 9: 2 }; 
   /* ── 무한 원정 보상(2026-12-30 오너): 10웨이브마다 한 번. 쉬운 구간은 소환서 조각 1개뿐(기원석은 트리를 여는 재화라 파밍 대상이 되면 안 됨, 12-30 오후 56d), 힘들어지는 곳부터 기원석과 조각 여러 개.
      기준 웨이브 B = max(성장 트리 칸 수로 봇이 잰 예상 도달 E, 내 최고 기록 × 0.85) → 최고 기록이 오르면 쉬운 구간도 따라 올라가 되풀이가 손해.
      w < B × 0.75 쉬움(조각 1뿐) · ~B 힘듦(조각 2 + w/50 · 기원석 w/10) · B 이상 한계(조각 +2 더 · 기원석 w/5). 첫 도달(쉬운 구간 빼고)은 한 번만 조각 +2 · 인장 2(100웨이브까지), 메달 50 · 70 · 90 · 110은 조각 5 · 10 · 15 · 20(구간과 상관없이 한 번). 조각은 100개에 소환 한 번(js/shard5.js) */
@@ -121,17 +121,17 @@
   M.endExp = n => { const L = M.ER.E; for (let i = 1; i < L.length; i++) if (n <= L[i][0]) { const [a, x] = L[i - 1], [b, y] = L[i]; return x + (y - x) * Math.max(0, n - a) / (b - a); } return L[L.length - 1][1]; };
   M.endBase = META => { const n = Object.keys(META.nodes || {}).filter(k => META.nodes[k] && k.indexOf('m_') !== 0).length; return Math.max(M.endExp(n), ((META.md5 || {}).ebest || 0) * M.ER.pb); };
   /* 그 웨이브를 이기면 받는 것. tier 0 쉬움 · 1 힘듦 · 2 한계 · mul = 고른 땅의 기원석 배수 · B를 주면 그 기준으로 */
-  M.endRw = (META, w, mul, B) => { const K = M.ER, A = META.md5 || {}, q = w / (B || M.endBase(META)), tier = q < K.lo ? 0 : q < 1 ? 1 : 2, first = !((A.eg || {})[w]), md = K.medal.indexOf(w), medal = first && md >= 0 ? md : null, sh0 = tier ? K.base + Math.round(w / K.div) + (tier > 1 ? K.lim : 0) : K.easy; return { w, tier, first, medal, sh: sh0 + (first && tier ? K.first : 0) + (medal != null ? K.mdSh[medal] : 0), sh0, orig: tier ? Math.round(w / (tier > 1 ? 5 : 10) * (mul || 1)) : 0, mark: first && tier && w <= 100 ? 2 : 0 }; };
+  M.endRw = (META, w, mul, B) => { const K = M.ER, A = META.md5 || {}, q = w / (B || M.endBase(META)), tier = q < K.lo ? 0 : q < 1 ? 1 : 2, first = !((A.eg || {})[w]), md = K.medal.indexOf(w), medal = first && md >= 0 ? md : null, sh0 = tier ? K.base + Math.round(w / K.div) + (tier > 1 ? K.lim : 0) : K.easy; return { w, tier, first, medal, sh: sh0 + (first && tier ? K.first : 0) + (medal != null ? K.mdSh[medal] : 0), sh0, orig: tier ? Math.round(w / (tier > 1 ? 5 : 10) * (mul || 1) * D.RW) : 0, mark: first && tier && w <= 100 ? 2 : 0 }; };
   M.endMedal = A => M.ER.medal.filter(w => (A.eg || {})[w]).length;   /* 지금까지 받은 메달 수 */
   /* 한 판 안에서는 시작할 때의 기준(md.B)을 그대로 씀 — 잘할수록 앞쪽 칸이 깎이는 일이 없게 */
   M.endNext = (META, G, w0, n) => { const o = [], s = Math.floor(Math.max(0, w0 - 1) / 10) * 10 + 10; for (let i = 0; i < n; i++) o.push(M.endRw(META, s + i * 10, 1, G && G.mode && G.mode.B)); return o; };
   M.endPay = (META, G, w) => { if (w % 10) return null; const A = M.acct(META), md = G.mode, e = A.er || (A.er = {}); if (md.rid != null && e.r === md.rid && w <= e.w) return null; if (md.B == null) md.B = M.endBase(META); const r = M.endRw(META, w, M.pathMul(w), md.B); A.er = { r: md.rid, w }; (A.eg || (A.eg = {}))[w] = 1; if (root.SHARD5) root.SHARD5.add(META, r.sh); else META.shard = (META.shard || 0) + r.sh; pay(META, { orig: r.orig, mark: r.mark }); r.t = r.medal != null ? M.ER.NM[r.medal] : '원정 보상'; return r; };
-  M.DAILY_W = 15; M.dailyBonus = clears => 20 + 10 * Math.min(9, clears);
+  M.DAILY_W = 15; M.dailyBonus = clears => Math.round((20 + 10 * Math.min(9, clears)) * D.RW);
 
   /* ── 모드 만들기 */
   M.make = (id, o) => { o = o || {}; if (id === 'daily') return M.daily(o.day == null ? M.day() : o.day, o.open); if (id === 'rush') return { id, week: o.week == null ? M.week(M.day()) : o.week, stage: 0 }; if (id === 'tower') { const n = o.floor || 1, F = M.floor(n, o.tries), b = o.bless || F.bl[0]; return { id, fl: n, stage: F.stage, tier: F.tier, tw: [b].concat(F.tr), fam: F.fam }; } return { id: 'endless', stage: 0, lg: null, lgs: [], rid: (Math.random() * 1e9) | 0 }; };   /* rid = 판 번호: 저장을 되돌려 같은 웨이브 보상을 두 번 받지 못하게(M.endPay) */
   M.wavesOf = md => md.id === 'daily' ? M.DAILY_W : md.id === 'rush' ? 9 : md.id === 'tower' ? M.TOWW : 999;
-  M.start = (id, o) => { M.off(); const md = M.make(id, o), g = new Game(Object.assign({}, o, { stage: md.stage, diff: id === 'endless' ? 2 : id === 'rush' ? 1 : 1, reach: 1e9, seed: o && o.seed != null ? o.seed : id === 'daily' ? md.seed + (((o && o.tries) || 0) * 7919) : undefined }));
+  M.start = (id, o) => { M.off(); const md = M.make(id, o), g = new Game(Object.assign({}, o, { meta: Object.assign({}, o && o.meta), stage: md.stage, diff: id === 'endless' ? 2 : id === 'rush' ? 1 : 1, reach: 1e9, seed: o && o.seed != null ? o.seed : id === 'daily' ? md.seed + (((o && o.tries) || 0) * 7919) : undefined }));
     g.mode = md; g.dh = D.DIFF_HP0[g.diff]; M.cur = md; M.G = g; g.waves = M.wavesOf(md);
     if (md.tw) { const h = k => md.tw.includes(k); if (h('gold')) g.gold += 60; if (h('lock')) g.gold += 60; if (h('ess')) g.ess += 8; if (h('gate')) g.lives = 2; if (h('nudge')) g.np = g.npNeed(); if (h('core')) M.giveCore(g); if (h('fort')) { M.give(g, 'tower'); M.give(g, 'tower'); } if (h('field')) { M.give(g, 'mine'); M.give(g, 'mine'); M.give(g, 'thorn'); } }
     if (id === 'rush') { g.gold += M.V.rushGold; M.giveCore(g); g.rollShop(); }
@@ -181,9 +181,9 @@
   pre('resolve', function (o, a) { const p = this.pending[0]; if (p && p.type === 'road') { const k = p.opts[a[0] || 0] || p.opts[0], E = M.RD[k]; this.pending.shift(); this.lastRoad = { k, s: E.can(this) ? E.go(this) : '' }; this.emit({ t: 'road', k, s: this.lastRoad.s }); return; }
     if (p && p.type === 'path') { const q = p.opts[a[0] || 0] || p.opts[0], md = this.mode; this.pending.shift(); (md.path || (md.path = {}))[Math.floor((this.wave - 1) / 10)] = { st: q.st, tier: q.tier }; this.stage = q.st; this.emit({ t: 'path', st: q.st, tier: q.tier }); return; }
     if (!p || p.type !== 'legion') return o.apply(this, a); const k = p.opts[a[0] || 0] || p.opts[0]; this.pending.shift(); this.mode.lg = k; this.mode.lgs.push(k); this.emit({ t: 'legion', k }); M.LG[k].give(this); });
-  pre('save', function (o, a) { const s = o.apply(this, a); if (!s || !this.mode) return s; const j = JSON.parse(s); j.mode = this.mode; return JSON.stringify(j); });
+  pre('save', function (o, a) { const s = o.apply(this, a); if (!s || !this.mode) return s; const j = JSON.parse(s); j.mode = this.mode; j.mt = this.meta; return JSON.stringify(j); });   /* mt = 판을 시작할 때의 성장 트리(2026-12-31 오너: 나가서 트리를 올려도 하던 판은 그대로) */
   pre('kind', function (o, a) { return o.apply(this, a); });
-  const load0 = Game.load; Game.load = (str, meta) => { M.cur = null; M.G = null; const g = load0(str, meta); if (g.mode) { g.waves = M.wavesOf(g.mode); M.cur = g.mode; M.G = g; } return g; };
+  const load0 = Game.load; Game.load = (str, meta) => { M.cur = null; M.G = null; const mt = /"mt":\{/.test(str) ? JSON.parse(str).mt : null, g = load0(str, mt || meta); delete g.mt; if (g.mode) { g.waves = M.wavesOf(g.mode); M.cur = g.mode; M.G = g; } return g; };
   M.off = () => { M.cur = null; M.G = null; };
 
   /* ── 임무 · 업적. v = 모은 수(A = 계정 기록 META.md5) · 칸 = [목표, 기원석, 인장] */
@@ -226,6 +226,7 @@
   /* 업적 기원석 = 표의 60%(5 단위) — 트리 전체 값(약 20,000)의 15% 안쪽에 머물게 */ for (const a of M.ACH) for (const s of a.st) s[1] = Math.max(5, Math.round(s[1] * 0.6 / 5) * 5);
   M.MIS = [['kill', 'a_6', '몬스터 {n}마리 처치', 80, 10], ['pair', 'a_4', '같은 그림 2개 {n}번', 12, 8], ['nudge', 'a_11', '넛지 {n}번 성공', 4, 8], ['abs', 'c_14', '흡수 {n}번', 8, 8], ['star2', 'c_15', '2성 전직 {n}번', 3, 10], ['star3', 'a_15', '3성 전직 {n}번', 1, 12], ['clean', 'a_3', '놓친 적 없이 {n}웨이브', 8, 10], ['judge', 'c_12', '심판 웨이브 {n}번 승리', 2, 12], ['waves', 'c_10', '웨이브 {n}번 승리', 12, 8]];
   if (D.PL && D.PL.on) M.MIS.push(['put', 'p_7', '놓는 아이템 {n}개 사기', 3, 10]);
+  for (const m of M.MIS) m[4] = Math.round(m[4] * D.RW);   /* 2026-12-31 보상 20% 줄임: 8 · 10 · 12 → 6 · 8 · 10 */
   M.missions = day => { const r = rng(day * 31 + 5), L = M.MIS.map((x, i) => i), o = []; while (o.length < 3) o.push(L.splice((r() * L.length) | 0, 1)[0]); return o; };
   M.acct = META => { const A = META.md5 || (META.md5 = {}); A.c = A.c || {}; A.got = A.got || {}; return A; };
   /* 하루 · 한 주가 바뀌면 새로(META를 읽을 때마다 부름) */

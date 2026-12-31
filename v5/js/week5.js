@@ -5,7 +5,7 @@
 (function (root) {
   const D = root.D5, Game = root.Game5, M = D && D.MD; if (!M || M.wk) return; const P = Game.prototype, E = typeof process !== 'undefined' && process.env || {};
   const X = M.wk = { on: !(root.location && /[?&]week=0/.test(root.location.search)) };
-  const V = X.V = { hp: 3, g: 1.2, at: 1.8, ga: 1.1, from: 5, wp: 100, fast: 0.5, par: 40, last: 0.5, medal: [0.5, 0.8, 1.1] /* 그 주 봇 점수(가운데 값)의 몇 배 */, base: 22000, orig: [40, 60, 80], mark: [1, 1, 2] };
+  const V = X.V = { hp: 3, g: 1.2, at: 1.8, ga: 1.1, from: 5, wp: 100, fast: 0.5, par: 40, last: 0.5, medal: [0.5, 0.8, 1.1] /* 그 주 봇 점수(가운데 값)의 몇 배 */, base: 22000, orig: [40, 60, 80].map(v => Math.round(v * D.RW)), mark: [1, 1, 1] };   /* 2026-12-31 보상 20% 줄임: 40 · 60 · 80 → 32 · 48 · 64, 인장 4 → 3 */
   if (E.WV) Object.assign(V, JSON.parse(E.WV));
   /* 점수 규칙: n(G) = 지금까지 한 수 · p = 하나마다 점수 */
   const st = k => G => G.stat[k] || 0;
@@ -51,7 +51,7 @@
   pre('absorb', function (o, a) { const r = o.apply(this, a); X.score(this); return r; }); pre('resolve', function (o, a) { const r = o.apply(this, a); X.score(this); return r; });
   pre('winWave', function (o, a) { const md = this.mode, w = this.wave, t = this.t, n = this.units.length; const q = X.wave(w, t); md.ws = (md.ws || 0) + q.b; md.fs = (md.fs || 0) + q.f; if (n <= 3) md.few = (md.few || 0) + 1; md.fn = (md.fn || 0) + this.units.filter(u => u.fam === md.fam).length; md.sv = (md.sv || 0) + Math.min(10, Math.floor(this.gold / 10)); md.lw = { w, b: q.b, f: q.f };
     const r = o.apply(this, a); this.rs = h(md.seed, 5, w); X.score(this); return r; });
-  pre('finish', function (o, a) { if (!a[0]) { const md = this.mode, left = this.mons.filter(m => !m.dead).reduce((s, m) => s + Math.max(0, m.hp), 0) + this.queue.reduce((s, q) => s + q.hp, 0); md.lp = Math.round(this.wave * V.wp * V.last * Math.max(0, Math.min(1, 1 - left / Math.max(1, md.th || 1)))); } X.score(this); return o.apply(this, a); });
+  pre('finish', function (o, a) { if (!a[0] && this.phase === 'prep') this.mode.lp = 0; /* 준비 중에 나감 = 안 싸운 웨이브는 0점 */ else if (!a[0]) { const md = this.mode, left = this.mons.filter(m => !m.dead).reduce((s, m) => s + Math.max(0, m.hp), 0) + this.queue.reduce((s, q) => s + q.hp, 0); md.lp = Math.round(this.wave * V.wp * V.last * Math.max(0, Math.min(1, 1 - left / Math.max(1, md.th || 1)))); } X.score(this); return o.apply(this, a); });
 
   X.wave = (w, t) => ({ b: w * V.wp, f: Math.round(w * V.wp * V.fast * Math.max(0, Math.min(1, 1 - t / V.par)) / 5) * 5 });
   X.bonus = G => G.mode.pt.map(k => ({ k, n: X.PT[k].n(G), v: X.PT[k].n(G) * X.PT[k].p }));

@@ -21,7 +21,7 @@
     ['start', 'hard', sw ? 'rest' : 'heal', 'hard', 'mid', 'heal', 'hard', sw ? 'heal' : 'rest'].forEach((k, y) => put('C', y, k)); cells.C5.h = 1; if (cells.C2.k === 'heal') cells.C2.h = 0; if (cells.C7.k === 'heal') cells.C7.h = 0;
     for (const c of ['L', 'R']) for (let y = 0.5; y < 8; y++) put(c, y, y === 4.5 ? 'void' : 'easy');
     if (n > 1) { cells[s + pk([2.5, 6.5])].k = 'void'; const q = pk([1.5, 3.5, 5.5, 7.5]); cells[z + q].k = 'hard'; if (r() < 0.6) { const w = cells[s + pk([3.5, 5.5])]; if (w.k === 'easy') { w.k = 'heal'; w.h = 0; } } }
-    put('B', X.TOP, 'boss'); const q = 1 + 0.12 * (n - 1), R = v => Math.max(1, Math.round(v * q)); let g = 0;
+    put('B', X.TOP, 'boss'); const q = 1 + 0.12 * (n - 1), R = v => Math.max(1, Math.round(v * q * D.RW)); let g = 0;
     for (const c of Object.values(cells).sort((a, b) => a.y - b.y)) { if (!X.fight(c)) continue; c.tr = c.k === 'hard' ? pk(HARDT) : c.k === 'easy' ? pk(EASYT) : c.k === 'boss' ? 'boss' : null;
       if (c.k === 'hard' || c.k === 'mid') { c.core = X.core(r, meta, used); } else if (c.k === 'easy') { c.core = X.core(r, meta, used.slice(-6), 1); c.lend = 1; }
       c.rw = c.k === 'hard' ? { orig: R(7), gold: V.hg } : c.k === 'mid' ? { orig: R(12), ess: 3 } : c.k === 'boss' ? { orig: R(20), mark: 1 } : c.k === 'easy' ? (g++ % 3 === 2 ? { orig: R(2) } : g % 2 ? { gold: V.eg } : { ess: V.ess }) : {}; }
