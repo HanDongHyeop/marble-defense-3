@@ -10,8 +10,8 @@
   const R = root.RELIC5 = { on: !(WEB && /[?&]relics=0/.test(location.search)) };
   /* ★값(오너가 체감 수치를 고르면 여기만 바꿈). 줄 = Lv 0 1 2 3 */
   const V = R.V = { need: [0, 1, 2, 4], fp: [0, 0.1967, 0.2417, 0.2917], per: [7, 10, 14, 19], show: [0, 3, 7.5, 12.5], atk: [0, 15, 25, 45], crit: [0, 0, 0, 10], as: [0, 0, 0, 0], hp: [0, 15, 25, 45], weak: 15, plateWave: 10, own3: 3, miss: 6, spec: 0.2, rare: 0.5,
-    /* 계열마다 다른 값(없으면 위 줄). 기사 Lv3만 낮춤(오너 2026-12-30: 같은 +45% · 치명 +10%로 기사만 승률 +13.1%p → +9.1%p, 설정마다 4,032판) */
-    fam: { knight: { atk: [0, 15, 25, 30], hp: [0, 15, 25, 30], crit: [0, 0, 0, 5] } } };
+    /* 계열마다 다른 값(없으면 위 줄). 기사 Lv3만 낮춤(오너 2026-12-30: 같은 +45% · 치명 +10%로 기사만 승률 +13.1%p → +9.1%p, 설정마다 4,032판) · Lv2는 조금만 낮춤(오너 2026-12-31: 승률 +7.4 → +4.8%p. 능력치만 내려서는 목표 +4~5에 못 닿아 기사 몫도 14 → 12명) */
+    fam: { knight: { fp: [0, 0.1967, 0.2192, 0.2917], per: [7, 10, 12, 19], atk: [0, 15, 20, 30], hp: [0, 15, 20, 30], crit: [0, 0, 0, 5] } } };
   R.val = (k, f, l) => ((V.fam[f] || {})[k] || V[k])[l];   /* 계열 주사위 능력치는 모두 이 함수로 읽음(화면 글자도) */
   const F6 = D.FAMS6;
   R.SET = { fire: ['heart', 'fang', 'burner'], frost: ['horn', 'mirror', 'lantern'], storm: ['rod', 'jar', 'feather'], knight: ['shield', 'gauntlet', 'hilt'], sword: ['blade', 'pin', 'tsuba'], mech: ['gearheart', 'gauge', 'monocle'] };
@@ -77,7 +77,7 @@
   R.weak = G => { if (!R.on || G.mode) return []; return R.weakOf(G.stage, G.diff); };
   const wrap = (k, f) => { const o = P[k]; P[k] = function (...a) { return f.call(this, o, a); }; };
   /* 그림이 보일 몫만 바꿈: 그 그림 k면 : 다른 그림 20면씩 → 결과 확률은 dice5의 NORM이 기본값에 고정 */
-  wrap('wFaces', function (o, a) { const b = o.apply(this, a), q = rl(this); if (!q || !q.f || !q.L || a[2] || !b.includes(q.f)) return b; const n = b.filter(x => x !== q.f).length, k = Math.round(20 * n * V.fp[q.L] / (1 - V.fp[q.L])), r = []; let done = 0; for (const f of b) { if (f === q.f) { if (!done) { done = 1; for (let i = 0; i < k; i++) r.push(f); } } else for (let i = 0; i < 20; i++) r.push(f); } return r; });
+  wrap('wFaces', function (o, a) { const b = o.apply(this, a), q = rl(this); if (!q || !q.f || !q.L || a[2] || !b.includes(q.f)) return b; const n = b.filter(x => x !== q.f).length, k = Math.round(20 * n * R.val('fp', q.f, q.L) / (1 - R.val('fp', q.f, q.L))), r = []; let done = 0; for (const f of b) { if (f === q.f) { if (!done) { done = 1; for (let i = 0; i < k; i++) r.push(f); } } else for (let i = 0; i < 20; i++) r.push(f); } return r; });
   wrap('stats', function (o, a) { const s = o.apply(this, a), q = rl(this); if (isF(this, a[0])) { s.atk = Math.round(s.atk * (1 + R.val('atk', q.f, q.L) / 100) * 10) / 10; s.hp = Math.round(s.hp * (1 + R.val('hp', q.f, q.L) / 100)); } return s; });
   wrap('uAs', function (o, a) { const v = o.apply(this, a); return isF(this, a[0]) ? v * (1 + V.as[this.rl.L] / 100) : v; });
   for (const k of ['unitAttack', 'castSkill']) wrap(k, function (o, a) { const c = isF(this, a[0]) ? R.val('crit', this.rl.f, this.rl.L) : 0; if (!c) return o.apply(this, a); const c0 = this.critAdd || 0; this.critAdd = c0 + c / 100; try { return o.apply(this, a); } finally { this.critAdd = c0; } });

@@ -13,7 +13,7 @@
   const markIm = () => window.TREE5 && window.TREE5.gain ? X.P.img('img/i/orig_mark.png') : null;
   function coin(k, cx, cy, s) { if (k === 'orig') { const i = X.P.img('img/ui/lb4_ic_gem.png'); if (i) { const h = s, w = s * i.width / i.height; X.P.ctx.drawImage(i, cx - w / 2, cy - h / 2, w, h); return; } X.P.iconC('orig', cx, cy, 1, true); } else { const i = markIm(); if (i) X.P.ctx.drawImage(i, cx - s / 2, cy - s / 2, s, s); else ic('b_15', cx, cy, s); } }
   /* 보상 묶음(보석 n · 인장 n)을 오른쪽 끝 xr 에 맞춰. 폭을 돌려줌 */
-  function reward(xr, cy, o, k, dim) { const P = X.P; let x = xr; for (const [t, v] of [['mark', k], ['orig', o]]) { if (!v) continue; const s = String(v), w = P.tw(s); coin(t, x - w - 7, cy, 11); P.text(s, x, cy, dim ? '#9a94a8' : t === 'orig' ? '#a9ecff' : '#ffc3a0', { a: 'r', vc: true, ol: true }); x -= w + 17; } return xr - x; }
+  MU.coin = coin; function reward(xr, cy, o, k, dim) { const P = X.P; let x = xr; for (const [t, v] of [['mark', k], ['orig', o]]) { if (!v) continue; const s = String(v), w = P.tw(s); coin(t, x - w - 7, cy, 11); P.text(s, x, cy, dim ? '#9a94a8' : t === 'orig' ? '#a9ecff' : '#ffc3a0', { a: 'r', vc: true, ol: true }); x -= w + 17; } return xr - x; }
   const hm = ms => { const m = Math.max(0, Math.ceil(ms / 6e4)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? d + '일 ' + h % 24 + '시간' : h ? h + '시간 ' + m % 60 + '분' : m + '분'; };
   const acc = () => M.roll(X.META), open = id => M.isOpen(X.META, id), clears = () => acc().x.clears, stOpen = () => { let n = 1; for (let i = 1; i < 3; i++) if (X.stageOpen(i)) n = i + 1; return n; };
   /* 저장한 판: 날 · 주가 지난 판은 버림 */

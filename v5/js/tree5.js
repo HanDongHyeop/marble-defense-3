@@ -14,7 +14,7 @@
     onWave(META, G) { if (G.reward && G.reward.mark) this.gain(META, { mark: G.reward.mark }); },
     onEnd(META, G) { const R = G.result || {}; if (G.phase === 'win') this.onWave(META, G); else { if (R.lesson) this.gain(META, { orig: R.lesson }); const n = this.first3(META, G); if (n) { this.gain(META, { orig: n }); R.orig = (R.orig || 0) + n; } } },
     /* 2026-12-26 v7.87 첫 걸음: 성장 트리를 아직 안 연 계정이 본편에서 지면 가진 기원석을 3까지 채워 줌(봉인 해제 1 + 추가 목숨 2). 처음 하는 사람은 첫 판의 59~85%가 기원석 0으로 끝나 성장을 시작도 못 했음. 봉인을 열면 끝 — 모아 둘 수 없음 */
-    first3(META, G) { return G.mode || (META.nodes || {}).seal ? 0 : Math.max(0, 3 - (META.orig || 0)); }
+    first3(META, G) { return G.mode || G.quit && G.wave <= 1 || (META.nodes || {}).seal ? 0 : Math.max(0, 3 - (META.orig || 0)); }
   };
   if (!D.TREE2) return;
   const FN = { knight: '기사', fire: '불', frost: '서리', mech: '기계', storm: '번개', sword: '검객' };
@@ -70,9 +70,9 @@
   N('zs5', 'supply', '마지막 보루', '목숨이 하나 남으면 아군 공격력 +15%', 130, 'life3', 's_tower', { cond: 4, kind: 1 });
   N('zs6', 'supply', '추가 목숨 Ⅳ', '목숨 +1 더', 560, 'zs5', 't_heart', { cond: 8, m: 12, pips: 4 });
   /* 2026-12-30 오너: 입장 재화 최대 100 → 150 → 200 → 250(js/ent5.js V.up). 뒤 두 칸은 꽤 후반 */
-  N('ze1', 'supply', '식량 창고', '식량을 150개까지 모아 둠', 120, 'zs2', 'lunch', { cond: 3 });
-  N('ze2', 'supply', '식량 창고 Ⅱ', '식량을 200개까지 모아 둠', 360, 'ze1', 'lunch', { cond: 6, m: 6, pips: 2 });
-  N('ze3', 'supply', '식량 창고 Ⅲ', '식량을 250개까지 모아 둠', 700, 'ze2', 'lunch', { cond: 8, m: 12, pips: 3 });
+  N('ze1', 'supply', '에너지 창고', '에너지를 150개까지 모아 둠', 120, 'zs2', 'energy', { cond: 3 });
+  N('ze2', 'supply', '에너지 창고 Ⅱ', '에너지를 200개까지 모아 둠', 360, 'ze1', 'energy', { cond: 6, m: 6, pips: 2 });
+  N('ze3', 'supply', '에너지 창고 Ⅲ', '에너지를 250개까지 모아 둠', 700, 'ze2', 'energy', { cond: 8, m: 12, pips: 3 });
   // ── 유닛
   N('zu1', 'unit', '신병 훈련', '일반 등급 유닛의 생명력 · 공격력 +6%', 40, 'cap1', 'u_dummy', { cond: 0 });
   N('zu2', 'unit', '개전 함성', '전투 첫 4초 동안 아군 공격 속도 +12%', 50, 'zu1', 'u_horn', { cond: 1, kind: 1 });
@@ -189,6 +189,6 @@
     const first = R.first > 0, o1 = R.orig - R.first; if (o1 > 0) { let add = first && g.has('zx7') ? Math.max(0, 3 * o1 - R.orig) : 0; g.origFirst = (g.origFirst || 0) + add; R.first += add; const pc = ['zx1', 'zx2', 'zx3', 'zx4'].filter(k => g.has(k)).length * 0.05; if (pc) { S.of += (R.orig + add) * pc; const n = Math.floor(S.of + 1e-6); S.of -= n; add += n; } R.orig += add; g.orig += add; }
     if (K.boss) R.mark = (R.wave > (g.reach || 0) ? 2 : 1) + (g.has('zb11') ? 1 : 0); };
   W('winWave', function (o, a) { const r = o.apply(this, a); bonus(this); this.t2b = null; return r; });
-  W('finish', function (o, a) { const win = a[0]; let n = 0; if (win) { bonus(this); if (!this.mode && this.has('zx6')) { n = Math.min(10, Math.floor(this.gold / 20)); this.reward.orig += n; this.orig += n; } } else if (!this.mode && this.has('zx5')) { n = 2 + 2 * Math.floor((this.wave - 1) / 5); this.orig += n; }
+  W('finish', function (o, a) { const win = a[0]; let n = 0; if (win) { bonus(this); if (!this.mode && this.has('zx6')) { n = Math.min(10, Math.floor(this.gold / 20)); this.reward.orig += n; this.orig += n; } } else if (!this.mode && this.has('zx5') && !(this.quit && this.wave <= 1)) { n = 2 + 2 * Math.floor((this.wave - 1) / 5); this.orig += n; }
     const r = o.apply(this, a); if (win) this.result.swap = n; else this.result.lesson = n; return r; });
 })(typeof window !== 'undefined' ? window : globalThis);
